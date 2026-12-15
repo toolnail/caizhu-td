@@ -1,0 +1,52 @@
+/* Android touch layout */
+html,body{font-family:"Noto Sans SC","Noto Sans CJK SC","Droid Sans Fallback",sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#game *{ -webkit-touch-callout:none; }
+.key, .quickKeys{display:none!important}
+#intro{position:fixed;left:0;top:0;z-index:22;background:radial-gradient(ellipse at 50% 26%,#fffbd3 0%,#dff199 36%,#83c842 85%,#70ba39);font-size:4vmin;gap:1vmin}
+#intro b{font-size:9vmin;-webkit-text-stroke:.95vmin #643317;text-shadow:0 .8vmin #9b4b19}
+#intro img{width:30vmin;height:34vmin;filter:drop-shadow(0 .8vmin 0 #5c3e1636)}
+#intro span{margin-top:1vmin}
+#surround{inset:0;transform:scale(1.04);background-size:100% 100%;filter:blur(5px) brightness(.64) saturate(.92)}
+@media(max-aspect-ratio:10/11){#surround{left:50%;top:50%;bottom:auto;right:auto;width:100vh;height:100vw;transform:translate(-50%,-50%) rotate(90deg) scale(1.04)}}
+#veil{backdrop-filter:blur(2px)}
+.tools{gap:16px}
+.round{width:70px;height:66px}
+#speed{width:78px}
+.card .name{font-size:21px}
+.card .art{top:-29px;height:89px}
+.card .cost{font-size:22px}
+.card .cost svg{font-size:24px}
+.spell .name{font-size:24px}
+#preview{height:47px;font-size:19px}
+#tip{font-size:21px;line-height:1.42;max-width:422px}
+#tip strong{font-size:24px}
+#tip .accent{font-size:19px}
+#gameSub .pop{width:367px}
+#gameSub .pop .trade .btn{font-size:21px;min-height:54px}
+#gameSub .pop #towerText{font-size:18px;min-height:59px}
+#gameSub .pop #stats,#gameSub .pop #damage{font-size:16px}
+#gameSub .pop .smallx{width:46px;height:46px}
+#priority{padding:9px;font-size:17px}
+#monitor{font-size:19px}
+#monitor button{font-size:18px;padding:7px 15px}
+#coach{font-size:19px}
+.pausePanel .footnote{font-size:18px}
+.pausePanel .pauseLinks button{font-size:19px;min-height:98px}
+#pages .footnote{margin-top:18px}
+.briefList .brief p{font-size:17px}
+.wavePanel.dense .brief p{font-size:16px}
+#pages .tutorialGrid p{font-size:19px}
+#pages .tutorialGrid article{min-height:175px}
+#pages .quickKeys+ .footnote{font-weight:900}
+#game.playTouch #fieldButtons button{touch-action:none}
+@supports not (aspect-ratio:16/9){.mini{height:130px}}
+@supports not (inset:0px){
+  #map,#world,#hud,#fieldButtons,#gameSub,#veil,#intro{top:0;left:0;bottom:0;right:0}
+  #surround{top:0;bottom:0;left:0;right:0}
+  .mini img,.mini svg,.card:before{top:0;left:0;right:0;bottom:0}
+  .spell .cool{top:4px;left:4px;bottom:4px;right:4px}
+}
+@supports not (rotate:15deg){
+  #coach:after{transform:rotate(45deg)}
+  .crown .leafR,#maps .leafR{transform:scaleX(-1)}
+}

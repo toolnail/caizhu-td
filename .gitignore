@@ -1,0 +1,33 @@
+# Machine-specific files and signing material
+**/private/
+**/secrets/
+*.p12
+*.pfx
+*.pem
+*.jks
+*.key
+*.dpapi
+*.pk8
+*.keystore
+*.env
+.env*
+local.properties
+keystore.properties
+# Local build output
+node_modules/
+__pycache__/
+*.pyc
+*.apk
+*.aab
+*.zip
+*.idsig
+*.log
+android/app/release-assets/
+android/build/
+android/tools/
+android/testenv/
+dist/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

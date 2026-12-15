@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">菜猪来啦！</string>
+  <color name="forest">#254521</color>
+  <color name="warm">#FFF0A7</color>
+  <style name="GardenBase" parent="android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowNoTitle">true</item>
+    <item name="android:windowFullscreen">true</item>
+    <item name="android:windowActionBar">false</item>
+    <item name="android:windowBackground">@color/forest</item>
+    <item name="android:colorAccent">#F89B24</item>
+    <item name="android:windowDisablePreview">false</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:windowLightNavigationBar">false</item>
+    <item name="android:windowContentOverlay">@null</item>
+  </style>
+  <style name="GardenTheme" parent="GardenBase"/>
+</resources>
