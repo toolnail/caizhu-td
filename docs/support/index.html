@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8edc9">
+<meta name="description" content="如果你喜欢《菜猪来啦！乖巧宝宝守卫战》，可以用微信赞赏支持 Ada。游戏免费，赞赏完全自愿。">
+<title>赞赏 Ada · 菜猪来啦！</title>
+<link rel="icon" type="image/webp" href="baby.webp">
+<style>
+*{box-sizing:border-box}
+body{--ink:#562c15;margin:0;color:var(--ink);font:17px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;background:#90c449 url("garden.webp") center/cover fixed;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:clamp(17px,5vw,64px)}
+body:before{content:"";position:fixed;inset:0;background:linear-gradient(#7abd281c,#41631842);z-index:-1}
+main{width:min(980px,100%);padding:9px;border:4px solid var(--ink);background:linear-gradient(#ffc868,#b6601f);border-radius:40px;box-shadow:0 7px var(--ink),0 18px 44px #21350066}
+.sheet{display:grid;grid-template-columns:1fr 1.14fr;gap:clamp(16px,3vw,38px);align-items:center;border:3px solid #914217;padding:clamp(20px,3vw,40px);border-radius:29px;background:radial-gradient(ellipse at 50% 10%,#fffef0,#fff3c9 84%,#ffdfa0);box-shadow:inset 0 4px #fffefa,inset 0 -4px #f6c17c}
+.intro{text-align:center}
+.keeper{height:147px;width:150px;object-fit:contain;display:block;margin:auto;filter:drop-shadow(0 5px 0 #b7792532)}
+h1{margin:8px 0 12px;font-size:clamp(26px,3.15vw,40px);line-height:1.32;letter-spacing:-1px;font-weight:950}
+.badge{color:#a3431a;background:#ffe3a0;border-radius:50px;font-weight:800;font-size:15px;padding:4px 16px;display:inline-flex;gap:6px;align-items:center;margin-top:8px}
+.badge span{color:#e53e35;font-size:19px;line-height:1}
+p{margin:5px auto;max-width:21em}
+p.small{font-size:15px;color:#7b4826}
+figure{margin:0;text-align:center;min-width:0}
+#adaCode{display:block;width:100%;height:auto;border-radius:18px;border:2px solid #b67128;background:#fff;box-shadow:0 4px #e7be76}
+figcaption{font-size:15px;font-weight:650;margin:14px auto 0;color:#71411d}
+a{color:#753a14;text-underline-offset:3px}
+a:focus-visible{outline:4px solid #0d7493;outline-offset:4px}
+nav{margin:26px auto 2px;display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap}
+.btn{padding:10px 22px 14px;display:inline-block;text-decoration:none;color:#592e13;border:3px solid var(--ink);font-weight:900;background:linear-gradient(#ffe777,#ffb329);box-shadow:inset 0 4px #fff3a6,inset 0 -5px #dd7b18,0 3px var(--ink);border-radius:17px;line-height:1.35}
+.play{background:linear-gradient(#c3f561,#82cd20);box-shadow:inset 0 4px #efffbb,inset 0 -5px #509b0f,0 3px var(--ink);color:#2f4b0a}
+.btn:active{transform:translateY(2px)}
+@media (max-width:750px){
+ body{background-attachment:scroll;background-position:52% center;padding:20px 14px;font-size:15px}
+ main{max-width:495px;border-radius:27px;padding:6px;border-width:3px}
+ .sheet{grid-template-columns:1fr;gap:14px;border-radius:19px;padding:17px 16px 22px}
+ .intro{display:contents}
+ .heading{order:0}
+ .keeper{height:76px;width:80px}
+ .badge{font-size:13px;padding:2px 10px;margin-top:4px}
+ h1{font-size:24px;margin:4px 0}
+ figure{order:1;max-width:348px;justify-self:center}
+ nav{order:2;margin:0;gap:10px}
+ .btn{padding:10px 16px 12px;font-size:15px}
+ figcaption,p.small{font-size:13px}
+ figcaption{margin-top:10px}
+}
+</style>
+</head>
+<body>
+<main>
+ <div class="sheet">
+  <section class="intro">
+   <div class="heading">
+    <img class="keeper" src="baby.webp" alt="" width="150" height="147">
+    <div class="badge"><span aria-hidden="true">♥</span> 菜猪来啦！ · 赞赏作者</div>
+    <h1>谢谢你来守护菜园！</h1>
+    <p>喜欢这款小游戏的话，可以用微信扫一扫，给 Ada 一份鼓励。</p>
+    <p class="small">赞赏完全自愿，所有关卡都能免费玩。</p>
+   </div>
+   <nav aria-label="赞赏码和游戏">
+    <a id="saveOriginal" class="btn" href="ada.jpg" download="Ada-support.jpg">保存赞赏码</a>
+    <a class="btn play" href="../">回到菜园</a>
+   </nav>
+  </section>
+  <figure>
+   <a href="ada.jpg" aria-label="打开赞赏码原图"><img src="ada.jpg" id="adaCode" width="1034" height="1034" alt="Ada 的微信赞赏码"></a>
+   <figcaption>同一部手机上可以保存图片，再打开微信「扫一扫」，从相册选择这张图。</figcaption>
+  </figure>
+ </div>
+</main>
+</body>
+</html>

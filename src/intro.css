@@ -1,0 +1,4 @@
+#intro{position:fixed;left:0;top:0;z-index:22;background:radial-gradient(ellipse at 50% 26%,#fffbd3 0%,#dff199 36%,#83c842 85%,#70ba39);font-size:3.6vmin;gap:1vmin}
+#intro b{font-size:8vmin;-webkit-text-stroke:.95vmin #643317;text-shadow:0 .8vmin #9b4b19}
+#intro img{width:30vmin;height:34vmin;filter:drop-shadow(0 .8vmin 0 #5c3e1636)}
+#intro span{margin-top:1vmin}

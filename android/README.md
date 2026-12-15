@@ -1,6 +1,6 @@
 # 安卓版
 
-[下载已签名的 APK](https://github.com/toolnail/caizhu-td/releases/download/v1.0.0/Caizhu-1.0.0.apk) 即可游玩。最低系统为 Android 8.0，需有可用的较新系统 WebView。已在 Android 16 模拟器中验证离线安装、建塔、换装、暂停与存档恢复。
+[下载已签名的 APK](https://github.com/toolnail/caizhu-td/releases/download/v1.1.0/Caizhu-1.1.0.apk) 即可游玩。最低系统为 Android 8.0，需有可用的较新系统 WebView。已在 Android 16 模拟器中验证离线安装、建塔、换装、暂停与存档恢复。
 
 ## 在本地构建
 

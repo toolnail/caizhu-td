@@ -46,6 +46,7 @@ new Function(code);
 const data=read('../src/index.html')
  .replace(/(<div id="intro"[^>]*>.*?<\/div>)\s*<\/main>/,"</main>\n$1")
  .replace('/*CSS*/',()=>read('../src/style.css')+'\n'+read('mobile.css'))
+ .replace('/*SUPPORT_IMAGE*/', () => JSON.stringify(require('../support-image.cjs')))
  .replace('/*ASSETS*/',()=>JSON.stringify(assets)).replace('/*SCRIPTS*/',()=>code)
  .replace('<b>菜猪来啦！</b><span>正在布置菜园…</span>','<img src="baby0.webp" alt=""><b>菜猪来啦！</b><span>正在布置菜园…</span>')
  .replace('<script>','<script>document.addEventListener("DOMContentLoaded",function(){if(!window.gardenBack)document.getElementById("intro").innerHTML="<b>菜猪来啦！</b><span>请更新 Android 系统 WebView 后重试</span>"})</script>\n<script>');

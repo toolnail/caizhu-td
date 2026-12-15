@@ -133,7 +133,7 @@ function openDialog(kind,title,cls,body,close=true,art=''){
  if(document.activeElement?.tagName==='BUTTON')document.activeElement.blur();
 }
 function trapFocus(e){
- const buttons=[...$('veil').querySelectorAll('button:not(:disabled)')];
+ const buttons=[...$('veil').querySelectorAll('button:not(:disabled),a[href]')];
  if(!buttons.length)return;
  const ix=buttons.indexOf(document.activeElement);
  e.preventDefault();buttons[(ix+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus()
@@ -146,6 +146,7 @@ function popDown(){
 function backDialog(){
  if(!modal)return;
  if(modal==='end')return;
+ if(modal==='supportZoom'){supportMenu();return}
  if(modal==='confirm'){if($('cancel'))$('cancel').click();return}
  if(dialogParent==='pause'&&modal!=='pause'){pauseMenu();return}
  if(game.finished){endScreen();return}
@@ -160,7 +161,7 @@ function pauseMenu(){
  const toggle=(id,text,on)=>'<button class="toggle '+(on?'on':'')+'" aria-pressed="'+on+'" id="'+id+'"><span>'+text+'</span><i></i></button>';
  const body='<p class="subline">'+game.m.name+'　·　'+MODES[game.mode].name+'　·　第 '+game.shownWave+' 波</p>'+
    '<div class="pauseOpts">'+toggle('muting','游戏声音',prefs.audio)+toggle('bgm','背景音乐',prefs.music&&prefs.audio)+toggle('auto','自动出战',prefs.auto)+toggle('motion','减少动效',prefs.reduce)+'</div>'+
-   '<div class="pauseLinks"><button id="pickMap">'+ico('map')+'选择关卡</button><button id="ward">'+pic('baby'+game.hero)+'宝宝衣柜</button><button id="handbook">'+pic('book')+'玩法图鉴</button><button id="full">'+ico('expand')+(document.fullscreenElement?'退出全屏':'全屏游戏')+'</button></div>'+
+   '<div class="pauseLinks"><button id="pickMap">'+ico('map')+'选择关卡</button><button id="ward">'+pic('baby'+game.hero)+'宝宝衣柜</button><button id="handbook">'+pic('book')+'玩法图鉴</button><button id="supportBtn">'+ico('heart')+'赞赏作者</button><button id="full">'+ico('expand')+(document.fullscreenElement?'退出全屏':'全屏游戏')+'</button></div>'+
    '<div class="actions"><button id="again" class="btn amber">'+ico('retry')+'重新开始</button><button id="resume" class="btn green">'+ico('play')+'继续游戏</button></div>'+
    '<p class="footnote">自动保存到本波开始前　·　空格键可暂停或继续</p>';
  openDialog('pause','休息一下','pausePanel',body,true);
@@ -170,6 +171,7 @@ function pauseMenu(){
  $('pickMap').onclick=()=>levelMenu();
  $('ward').onclick=()=>wardrobe();
  $('handbook').onclick=()=>guide();
+ $('supportBtn').onclick=supportMenu;
  $('muting').onclick=()=>{toggleSound();pauseMenu()};
  $('bgm').onclick=()=>{
    if(!prefs.audio){prefs.audio=true;prefs.music=true;initSound()}
@@ -188,6 +190,27 @@ function pauseMenu(){
      else await document.documentElement.requestFullscreen();
      if(modal==='pause')pauseMenu()
    }catch{document.querySelector('.footnote').textContent='此浏览器未开启全屏功能，可试试按 F11'}
+ };
+}
+function supportMenu(){
+ dialogParent='pause';
+ const canSave=typeof window.gardenBack!=='function';
+ const note=canSave?'点击保存原图，在微信「扫一扫」中从相册选择。':'点击赞赏码放大并截图，在微信「扫一扫」中从相册选择。';
+ const save=canSave?'<a id="saveSupport" class="btn cream" download="Ada-support.jpg" href="'+SUPPORT_IMAGE+'">保存原图</a>':'';
+ const content='<div class="supportCard">'+
+  '<button id="zoomSupport" aria-label="放大赞赏码"><img id="supportImage" alt="Ada 的微信赞赏码" src="'+SUPPORT_IMAGE+'"></button>'+
+  '<div class="supportCopy">'+pic('baby0')+
+  '<h3>谢谢你来守护菜园！</h3><p>喜欢这款游戏的话，可以用微信扫一扫，给 Ada 一份鼓励。</p>'+
+  '<p class="how">'+note+'</p><p class="optional">赞赏完全自愿，所有关卡都能免费玩。</p>'+
+  '<div class="supportActions">'+save+'<button id="returnPause" class="btn green">返回菜单</button></div></div></div>';
+ openDialog('support','赞赏作者','supportPanel',content);
+ $('backDialog').setAttribute('aria-label','返回暂停菜单');
+ $('returnPause').onclick=backDialog;
+ $('zoomSupport').onclick=()=>{
+    $('veil').innerHTML='<button id="unzoomSupport" aria-label="收起赞赏码"><img alt="Ada 的微信赞赏码" src="'+SUPPORT_IMAGE+'"><span>轻触返回</span></button>';
+    modal='supportZoom';
+    $('unzoomSupport').onclick=supportMenu;
+    $('unzoomSupport').focus({preventScroll:true})
  };
 }
 function ask(title,msg,accept,cancel,yes='确认'){

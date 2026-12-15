@@ -213,6 +213,7 @@ function setupInput(){
    if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
    let k=e.key.toLowerCase();initSound();
    if(k==='escape'){e.preventDefault();if(modal){backDialog();return}if(aim||picked>=0||select>=0||routePin>=0||game.focus){clearSelection();game.focus=null}else pauseGame();return}
+   if((modal==='support'||modal==='supportZoom')&&k!=='tab')return;
    if(k==='m'){toggleSound();if(modal==='pause')pauseMenu();return}
    if(k===' '||k==='p'){e.preventDefault();if(!modal||modal==='pause')pauseGame();return}
    if(modal){if(k==='tab')trapFocus(e);return}
@@ -265,8 +266,31 @@ function loop(now){
  pumpMusic();
  requestAnimationFrame(loop)
 }
+// Only the hosted edition loads the four large backgrounds on demand.
+// The offline HTML and Android package still contain every map.
+const hostedMaps = !ASSETS.field.startsWith('data:');
+const pendingMaps = new Map();
+function loadBackdrop(name){
+ if(images[name])return Promise.resolve();
+ if(pendingMaps.has(name))return pendingMaps.get(name);
+ const retry=new Image();
+ retry.src=ASSETS[name];
+ const job=retry.decode().then(()=>{
+   images[name]=retry;
+   if(game?.m.bg===name){initBackdrop();drawScene()}
+ }).catch(()=>{
+   // An offline or slow connection can still play on the illustrated path.
+ }).finally(()=>pendingMaps.delete(name));
+ pendingMaps.set(name,job);
+ return job
+}
 async function boot(){
- await Promise.all(Object.keys(ASSETS).map(async key=>{
+ const keys=Object.keys(ASSETS).filter(key=>!hostedMaps||!STAGES.some(m=>m.bg===key));
+ if(hostedMaps){
+   loadBackdrop((STAGES[getLocal(SAVE)?.stage]||STAGES[0]).bg);
+   window.addEventListener('online',()=>{if(game)loadBackdrop(game.m.bg)})
+ }
+ await Promise.all(keys.map(async key=>{
    const img=new Image();img.src=ASSETS[key];await img.decode();images[key]=img
  }));
  initHUD();setupInput();

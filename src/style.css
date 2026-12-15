@@ -165,10 +165,31 @@ h1,h2,h3,p{margin:0}
 .toggle i:after{content:"";display:block;position:absolute;left:1px;top:0;border-radius:50%;width:24px;height:24px;background:linear-gradient(#fff,#ffe4a2);box-shadow:0 2px 0 #834a28;transition:left .15s;border:1px solid #683615}
 .toggle.on i{background:linear-gradient(#60b224,#9ee544);border-color:#577013}
 .toggle.on i:after{left:28px}
-.pauseLinks{display:grid;grid-template-columns:repeat(4,1fr);width:100%;gap:10px}
+.pauseLinks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;gap:8px}
 .pauseLinks button{flex-direction:column;gap:7px;padding:10px 4px;border-radius:16px;font-size:19px;background:#ffefa8;border:2px solid #ab661c;box-shadow:inset 0 3px #fffde1,0 3px #d5943d}
 .pauseLinks button .ico,.pauseLinks button img{height:48px;width:48px}
 .pausePanel .actions{margin:25px 0 19px}
+.pauseLinks #supportBtn{background:linear-gradient(#fff6e0,#ffd5bd);border-color:#b94c31}
+.supportPanel{width:1010px}
+.supportPanel .inside{padding:46px 29px 25px}
+.supportCard{display:grid;grid-template-columns:526px 1fr;align-items:center;gap:27px;width:100%}
+#zoomSupport{border-radius:21px;overflow:hidden;box-shadow:0 0 0 3px #b67128,0 6px #eab969;background:#fff;cursor:zoom-in}
+#zoomSupport img{height:526px;width:526px}
+.supportCopy{text-align:center;line-height:1.6;color:#6b351b;font-size:22px;display:flex;flex-direction:column;align-items:center}
+.supportCopy img{height:127px;width:131px;filter:drop-shadow(0 4px #9a50222b)}
+.supportCopy h3{font-size:30px;margin:10px auto 12px;color:#512709}
+.supportCopy p{margin:0 6px}
+.supportCopy .how{border-radius:18px;margin:15px 0 13px;padding:13px 15px;font-size:20px;background:#ffebac;color:#723e18}
+.supportCopy .optional{font-size:18px;color:#824822}
+.supportActions{display:flex;justify-content:center;align-items:center;gap:14px;margin:22px auto 8px}
+.supportActions .btn{display:inline-flex;align-items:center;justify-content:center;padding:5px 22px 9px;font-size:22px;min-height:61px;text-decoration:none}
+#saveSupport{color:#6e3916}
+#saveSupport:focus-visible{outline:4px solid #b74713;outline-offset:4px}
+#unzoomSupport{position:absolute;inset:0;left:0;top:0;width:100%;height:100%;background:#251407ed;cursor:zoom-out}
+#unzoomSupport:active{scale:1;translate:0 0!important}
+#unzoomSupport:focus-visible{outline:none}
+#unzoomSupport img{height:804px;width:804px}
+#unzoomSupport span{position:absolute;right:55px;font-size:24px;border-radius:60px;background:#ffe99e;padding:14px 23px}
 .pausePanel .actions>.btn{min-width:235px}
 .confirmPanel .query{font-size:22px;line-height:1.65;font-weight:850;display:flex;flex-direction:column;align-items:center;text-align:center}
 .confirmPanel .query img{width:126px;height:121px;margin:0 0 13px}

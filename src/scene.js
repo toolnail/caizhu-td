@@ -173,7 +173,12 @@ function initBackdrop(){
  const c=map.getContext('2d'),m=game.m;
  c.setTransform(graphScale,0,0,graphScale,0,0);c.imageSmoothingQuality="high";
  c.lineJoin='round';c.lineCap='round';
- c.drawImage(images[m.bg],0,0,W,H);addRoad(c,m);
+ if(images[m.bg])c.drawImage(images[m.bg],0,0,W,H);
+ else{
+   c.fillStyle=['#b3e142','#abdd6b','#b6e6ff','#4e5b98'][game.stage];
+   c.fillRect(0,0,W,H);loadBackdrop(m.bg)
+ }
+ addRoad(c,m);
  for(let r of m.paths){
    const p=r.first;
    shadow(c,p.x,p.y+10,68,16);
@@ -185,7 +190,7 @@ function initBackdrop(){
  const fog=gradient(c,0,628,0,810,'#1f381200','#152e0715','#12250260');c.fillStyle=fog;c.fillRect(0,620,W,193);
  let rnd=rngSeed(m.seed);skies=Array.from({length:game.stage===2?57:game.stage===3?66:25},(_,i)=>({x:rnd()*W,y:rnd()*H,r:rnd()*3+1.5,a:rnd()*TAU,speed:6+rnd()*18,i}));
  renderedStage=game.stage;
- $('surround').style.backgroundImage='url("'+ASSETS[m.bg]+'")';
+ $('surround').style.backgroundImage=images[m.bg]?'url("'+ASSETS[m.bg]+'")':'none';
 }
 function ambient(c,t){
  for(const f of skies){

@@ -1,6 +1,6 @@
 # 菜猪来啦！乖巧宝宝守卫战
 
-**[在线试玩](https://toolnail.github.io/caizhu-td/)**　·　**[下载安卓 APK](https://github.com/toolnail/caizhu-td/releases/download/v1.0.0/Caizhu-1.0.0.apk)**　·　[下载离线网页版](https://github.com/toolnail/caizhu-td/releases/download/v1.0.0/Caizhu-1.0.0.html)　·　[版本与校验值](https://github.com/toolnail/caizhu-td/releases/latest)
+**[在线试玩](https://toolnail.github.io/caizhu-td/)**　·　**[下载安卓 APK](https://github.com/toolnail/caizhu-td/releases/download/v1.1.0/Caizhu-1.1.0.apk)**　·　[下载离线网页版](https://github.com/toolnail/caizhu-td/releases/download/v1.1.0/Caizhu-1.1.0.html)　·　[♥ 赞赏作者](https://toolnail.github.io/caizhu-td/support/)　·　[版本与校验值](https://github.com/toolnail/caizhu-td/releases/latest)
 
 菜猪穿着蔬菜装闯进了菜园。让冰沙杯冻住拐角的队伍，用电星星在两条路之间弹射，再给乖巧宝宝换上喜欢的衣服，守住最后一颗爱心！
 
@@ -41,6 +41,10 @@
 
 </details>
 
+## 赞赏作者
+
+在游戏里点右上角的暂停按钮，选择「赞赏作者」。也可以[打开 Ada 的微信赞赏码](https://toolnail.github.io/caizhu-td/support/)或[查看原图](docs/support/ada.jpg)。在手机上可先保存图片，再打开微信「扫一扫」，从相册中选择。赞赏完全自愿，不影响任何关卡、装扮或存档。
+
 ## 从源码构建
 
 网页构建和规则测试仅依赖 Node.js 内置模块。在仓库根目录执行下面的命令。
@@ -50,7 +54,7 @@ node test/mechanics.cjs
 node rebuild.cjs
 ```
 
-打开 [docs/index.html](docs/index.html) 即可本地运行。该文件也是 GitHub Pages 的发布入口。修改源码或素材后，请重新构建以更新网页。安卓构建步骤见 [android/README.md](android/README.md)。
+双击生成的 `dist/Caizhu-1.1.0.html` 可离线游玩。GitHub Pages 使用 [docs/index.html](docs/index.html) 作为入口，按需载入当前关卡背景。修改源码或素材后，请重新构建以更新网页。安卓构建步骤见 [android/README.md](android/README.md)。
 
 | 路径 | 内容 |
 | --- | --- |
