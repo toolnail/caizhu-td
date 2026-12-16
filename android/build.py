@@ -21,6 +21,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-tools", type=Path, default=SDK / "build-tools" / "36.0.0")
     parser.add_argument("--platform", type=Path, default=SDK / "platforms" / "android-36" / "android.jar")
+    parser.add_argument("--preview", action="store_true",
+                        help="Use a separate application id, keeping the release installation intact.")
     args = parser.parse_args()
     tools, platform = args.build_tools.resolve(), args.platform.resolve()
     if "JAVA_HOME" not in os.environ:
@@ -37,7 +39,7 @@ def main():
     run("node", "pack-web.cjs")
     out = ROOT / "build"
     out.mkdir(exist_ok=True)
-    apk = out / "caizhu-unsigned.apk"
+    apk = out / ("caizhu-preview-unsigned.apk" if args.preview else "caizhu-unsigned.apk")
     with tempfile.TemporaryDirectory(dir=out) as folder:
         temp = Path(folder)
         classes, dex = temp / "classes", temp / "dex"
@@ -52,13 +54,20 @@ def main():
         res = temp / "res.zip"
         base = temp / "base.apk"
         run(aapt, "compile", "--dir", "app/res", "-o", res)
-        run(aapt, "link", "-I", platform, "--manifest", "app/AndroidManifest.xml",
+        variant = ["--rename-manifest-package", "com.caiyuanshouwei.caizhu.preview"] if args.preview else []
+        run(aapt, "link", *variant, "-I", platform, "--manifest", "app/AndroidManifest.xml",
             "-A", "app/release-assets", "--no-auto-version", "--min-sdk-version", "26",
             "--target-sdk-version", "36", "-o", base, res)
-        with zipfile.ZipFile(base, "a") as package:
+        # Write the local headers and central directory together. An in-place
+        # append can drop aapt2's ZIP flags in just the central directory.
+        assembled = temp / "assembled.apk"
+        with zipfile.ZipFile(base, "r") as resources, zipfile.ZipFile(assembled, "w") as package:
+            for entry in resources.infolist():
+                content = resources.read(entry)
+                package.writestr(entry, content)
             package.write(dex / "classes.dex", "classes.dex", compress_type=zipfile.ZIP_DEFLATED)
         aligned = temp / "aligned.apk"
-        run(align, "-f", "-P", "16", "4", base, aligned)
+        run(align, "-f", "-P", "16", "4", assembled, aligned)
         run(align, "-c", "-P", "16", "4", aligned)
         shutil.copyfile(aligned, apk)
     print(f"Unsigned package created at {apk}")

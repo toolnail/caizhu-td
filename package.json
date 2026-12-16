@@ -1,0 +1,12 @@
+{
+  "name": "caizhu-td",
+  "version": "2.3.1",
+  "private": true,
+  "description": "保卫咸鸭蛋！双人和单人均可玩护送蛋车与经典守点",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "node rebuild.cjs",
+    "start": "node server.cjs",
+    "test": "node --test test/mechanics.cjs test/invaders.cjs test/plants.cjs test/rooms.cjs test/escort.cjs test/gait.cjs test/placement.cjs test/babies.cjs test/territory.cjs test/crossings.cjs test/road.cjs"
+  }
+}

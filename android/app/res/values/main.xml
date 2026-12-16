@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="app_name">菜猪来啦！</string>
-  <color name="forest">#254521</color>
-  <color name="warm">#FFF0A7</color>
+  <string name="app_name">保卫咸鸭蛋！</string>
+  <color name="forest">#322A20</color>
+  <color name="warm">#F4DC95</color>
   <style name="GardenBase" parent="android:style/Theme.Material.Light.NoActionBar">
     <item name="android:windowNoTitle">true</item>
     <item name="android:windowFullscreen">true</item>

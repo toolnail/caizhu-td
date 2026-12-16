@@ -1,0 +1,200 @@
+/* A single full-board layout on phones. All sizes below use design pixels
+   at 810 high; the native view and the browser scale the same coordinate grid. */
+#mapName{margin-right:18px}
+#waveLabel{margin-right:auto;white-space:nowrap}
+.handheld #hud{left:12px;right:12px;top:4px;height:73px;gap:14px;justify-content:center}
+.handheld .resources,.handheld .wave{height:72px;box-shadow:0 3px var(--shadow)}
+.handheld .resources{flex:none;gap:10px;padding:0 14px 0 0}
+.handheld .resources .row{font-size:39px;gap:4px}
+.handheld .resources .row img{width:46px;height:46px}
+.handheld .resources .hp small{font-size:28px}
+.handheld .resources .avatar{height:72px;width:75px}
+.handheld .resources .avatar img{height:71px;width:71px}
+.handheld #mySeat{bottom:-4px;left:-6px;min-width:46px;height:34px;font-size:24px}
+.handheld .combat-tools{flex:none;gap:12px}
+.handheld .combat-tools .circle{height:74px;width:74px}
+.handheld .combat-tools .icon{width:43px!important;height:43px!important}
+.handheld .speed{font-size:35px}
+.handheld #connStatus{white-space:nowrap;padding:12px 14px;font-size:29px;gap:7px}
+.handheld #waveBar{position:relative;left:auto;transform:none;flex:1;min-width:0;width:auto;height:73px;
+ display:flex;align-items:center;flex-direction:row;justify-content:center;gap:18px;padding:0 18px;white-space:nowrap}
+.handheld #waveBar.with-hint{padding-bottom:29px}
+.handheld .wave-numbers,.handheld .on-road .wave-numbers{gap:17px;line-height:1.08;font-size:34px}
+.handheld #mapName{margin:0}
+.handheld .wave-note,.handheld .on-road .wave-note{font-size:30px}
+.handheld .on-road #mapName,.handheld.slim #mapName{display:none}
+.handheld .wave .progress{flex:auto;min-width:20px;height:17px;border-radius:10px}
+.handheld .on-road .route-info{font-size:30px;gap:18px}
+.handheld #callout{position:absolute;left:7px;right:7px;bottom:1px;transform:none;padding:0;background:none;
+ border:0;box-shadow:none;line-height:1.13;font-size:26px;text-align:center;color:#735129;overflow:hidden;text-overflow:ellipsis}
+.handheld #msg:not(.over){top:4px;left:var(--bar-x);width:var(--bar-width);min-height:73px;
+ bottom:auto;transform:none;display:grid;place-items:center;text-align:center;line-height:1.1;padding:2px 10px;font-size:30px}
+.handheld:not(.broad-rail) #waveBar{gap:12px;padding-left:12px;padding-right:12px}
+.handheld:not(.broad-rail) #waveBar .wave-numbers,.handheld:not(.broad-rail) #waveBar .route-info{gap:12px;font-size:30px}
+.handheld:not(.broad-rail) #waveBar .wave-note{font-size:28px}
+.handheld.slim .resources{gap:7px;padding-right:10px}
+.handheld.slim .resources .row{font-size:36px}
+.handheld.slim .resources .row img{width:39px;height:39px}
+.handheld.slim .resources .hp small{font-size:25px}
+.handheld.slim #waveBar{gap:10px}
+.handheld.slim #connStatus{font-size:26px}
+.handheld.slim #waveBar .wave-numbers,.handheld.slim #waveBar .route-info{font-size:28px;gap:9px}
+.handheld.slim #waveBar .wave-note{font-size:26px}
+.handheld.slim .combat-tools,.handheld.slim #hud{gap:9px}
+.handheld.slim .two-player .combat-tools [data-do=sound]{display:none}
+.handheld.slim #callout{font-size:24px}
+
+.handheld #tray .rack,.handheld #tray .controls{top:92px;height:700px;gap:13px;width:var(--rail)}
+.handheld #tray .rack{left:var(--gutter)}
+.handheld #tray .controls{right:var(--gutter)}
+.handheld .tile kbd{display:none}
+.handheld .group-select{min-height:75px;gap:4px;font-size:32px;font-weight:900}
+.handheld #cards{gap:12px}
+.handheld #cards .seed-card{padding:3px 2px}
+.handheld #cards .seed-card.marked{transform:none}
+.handheld #cards .coins{font-size:30px;gap:2px}
+.handheld #cards .coins img{width:30px;height:30px}
+.handheld.wide #cards .seed-card{grid-template-columns:46% 54%;padding:4px}
+.handheld.wide #cards .seed{width:100%;height:100%;max-height:94px}
+.handheld.wide .duo #cards .seed{max-height:119px}
+.handheld.wide .card-name{font-size:30px;white-space:nowrap}
+.handheld.wide .card-tag{font-size:23px;white-space:nowrap}
+.handheld.broad-rail .card-name,.handheld.broad-rail #cards .coins{font-size:34px}
+.handheld.broad-rail .card-tag{font-size:26px}
+.handheld.broad-rail #cards .coins img{height:33px;width:33px}
+.handheld.compact-rail #cards .seed{height:58px;width:100%}
+.handheld.compact-rail #cards .coins{font-size:27px;line-height:1}
+.handheld.compact-rail #cards .coins img{height:25px;width:25px}
+.handheld.compact-rail .duo #cards .seed{height:64px}
+.handheld.compact-rail .duo #cards .card-name{display:block;font-size:26px;margin-bottom:3px}
+.handheld.compact-rail .group-select{font-size:28px;gap:1px}
+.handheld.compact-rail .group-select svg{width:21px;height:25px}
+.handheld .controls #skills{gap:13px}
+.handheld .controls .skill{height:130px;font-size:31px;gap:7px}
+.handheld .controls .skill img{height:82px;width:82px;object-fit:contain}
+.handheld .duo .controls .skill{height:112px}
+.handheld .controls .actions,.handheld .controls .coop-actions{gap:14px}
+.handheld .controls .actions>.btn,.handheld .controls .coop-actions .btn{font-size:32px;height:102px;gap:7px}
+.handheld .controls .actions>.btn{height:141px;font-size:36px}
+.handheld .actions small{font-size:29px}
+.handheld .controls .friend{gap:5px;padding:6px 4px;font-size:26px}
+.handheld .controls .friend #allyLook img{width:43px;height:43px}
+.handheld .controls .friend .coins img{width:29px;height:29px}
+.handheld #tray .friend .their-cards img{max-width:49px}
+.handheld #tray .friend .coins{font-size:27px}
+.handheld #tray .route-key{flex-basis:125px;font-size:30px;line-height:1.07}
+.handheld #tray .route-key small{font-size:23px}
+.handheld.wide #tray .route-key{grid-template-columns:29% 1fr}
+.handheld.wide #tray .route-key :is(svg,img){width:55px;height:55px}
+.handheld.broad-rail #tray .route-key{font-size:34px}
+.handheld.broad-rail #tray .route-key small{font-size:26px}
+.handheld .on-road .duo .skill{height:94px;font-size:30px;gap:8px}
+.handheld .on-road .duo .skill img{width:72px;height:72px}
+.handheld #tray.duo .coop-actions .btn{height:85px;font-size:30px}
+.handheld.wide #tray.duo .coop-actions .icon{width:42px!important;height:42px!important}
+.handheld.compact-rail #tray .skill{gap:2px;font-size:27px}
+.handheld.compact-rail #tray .skill img{width:68px;height:68px}
+.handheld.compact-rail #tray.duo .skill{height:102px}
+.handheld.compact-rail #tray.duo .skill img{width:59px;height:59px}
+.handheld.compact-rail #tray .route-key{font-size:25px;gap:1px}
+.handheld.compact-rail #tray .route-key small{white-space:normal;font-size:20px}
+.handheld.compact-rail #tray .route-key :is(svg,img){width:43px;height:43px}
+.handheld.compact-rail .actions>.btn{font-size:29px;line-height:1.12}
+.handheld.compact-rail #tray.duo .coop-actions .btn{font-size:25px;gap:3px;line-height:1.08}
+.handheld.compact-rail #tray.duo .friend{font-size:24px;padding:4px 0}
+.handheld.compact-rail #tray.duo .friend #allyLook img{width:36px;height:36px}
+.handheld.compact-rail #tray.duo .friend .coins{font-size:24px}
+.handheld.compact-rail #tray.duo .friend .coins img{width:24px;height:24px}
+.handheld.compact-rail #tray.duo .friend .buddy-link{gap:1px}
+.handheld.compact-rail #tray.duo .actions{gap:11px}
+
+/* Readable labels and generous hit boxes, including the compact phone width. */
+.handheld #home .home-sub{top:315px;font-size:32px}
+.handheld #home .home-nav{width:462px;top:392px;gap:22px}
+.handheld #home .home-nav .btn{font-size:44px;min-height:107px;padding:0 29px}
+.handheld #home .home-nav .btn .icon:first-child{width:49px!important;height:49px!important}
+.handheld #home .home-tools .plain{font-size:33px;padding:6px;min-height:83px;gap:7px}
+.handheld #home .home-tools{gap:11px}
+.handheld #home .home-corner .circle,.handheld .panel-head .circle{width:83px;height:83px}
+.handheld .home-version{font-size:26px}
+.handheld #home .home-nav,.handheld #home .home-sub{left:calc(var(--outer) + 32px - min(78px,var(--outer)*.44))}
+.handheld .panel{max-width:calc(100% - 40px)}
+.handheld .panel .btn{font-size:32px;min-height:85px}
+.handheld .panel .btn.xs,.handheld .panel .plain{font-size:29px;min-height:73px}
+.handheld .panel .panel-head h2{font-size:41px}
+.handheld .panel-head{margin-bottom:12px}
+.handheld .panel .note{font-size:27px;line-height:1.36}
+.handheld .panel .badge,.handheld .panel .tag{font-size:25px}
+.handheld .panel .tabs button{font-size:30px;min-height:70px}
+.handheld .panel .route-tabs button{font-size:29px}
+.handheld .panel .menu-foot{font-size:28px}
+.handheld .panel.lobby{width:1400px}
+.handheld .lobby:not(.typing) .coop-left p{font-size:29px;line-height:1.45}
+.handheld .lobby .coop-left small,.handheld .lobby #networkError,.handheld .net-note,.handheld .lan-row{font-size:26px}
+.handheld .lobby:not(.typing) .coop-right input{font-size:50px;height:95px}
+.handheld .lobby:not(.typing) .coop-right .btn{font-size:34px;min-height:89px}
+.handheld .lobby .coop-right .resume{min-height:58px;font-size:28px}
+.handheld .waiting{width:1350px}
+.handheld .room-key{font-size:106px}
+.handheld .wait-right,.handheld .waiting-body .btn{font-size:30px}
+.handheld .qr{height:298px;width:298px}
+.handheld .panel.pause,.handheld .panel.result,.handheld .panel.support{width:1160px;padding:23px 36px 30px}
+.handheld .status-row{font-size:32px;margin-bottom:19px}
+.handheld .pause-tools{margin:23px 0;gap:18px}
+.handheld .slip.switch{height:88px;font-size:31px}
+.handheld .switch strong{font-size:28px}
+.handheld .panel.confirm{width:1010px}
+.handheld .panel.confirm .note{font-size:31px}
+.handheld .panel:is(.stages,.wardrobe,.book,.trial){width:calc(100% - 42px);max-width:1675px}
+.handheld .stage-pick{grid-template-columns:minmax(0,1fr) clamp(408px,calc(380px + var(--outer)*.56),510px);gap:21px}
+.handheld .card-caption{font-size:29px}
+.handheld .map-card .tag,.handheld .mini-caption{font-size:24px}
+.handheld .map-grid{grid-template-rows:repeat(2,249px);gap:16px}
+.handheld .stage-info small,.handheld .outfit-link small{font-size:25px}
+.handheld .outfit-link{font-size:30px}
+.handheld .stages .menu-foot{margin-top:15px}
+.handheld .stage-info .tabs button{font-size:28px;padding:0 9px}
+.handheld .closet{grid-template-columns:minmax(0,1fr) clamp(430px,calc(430px + var(--outer)*.45),515px)}
+.handheld .outfit{font-size:29px;padding:11px 6px}
+.handheld .outfit small{font-size:24px}
+.handheld .outfit-desc strong{font-size:28px}
+.handheld .outfit-desc .invader-link{font-size:27px;min-height:64px}
+.handheld .outfit-desc .closet-help{font-size:25px}
+.handheld .outfit-desc .live-keeper{height:204px}
+.handheld .book-layout{grid-template-columns:minmax(0,1fr) clamp(525px,calc(520px + var(--outer)*.5),642px);gap:17px}
+.handheld .book .detail p,.handheld .book .detail-title small{font-size:26px;line-height:1.3}
+.handheld .book .detail-title h3{font-size:36px}
+.handheld .book .evolution,.handheld .book .evolution td:first-child,
+.handheld .book .detail .growth,.handheld .field-note b{font-size:25px}
+.handheld .book .detail .test-row .btn{font-size:27px;min-height:74px}
+.handheld .book .shelf button{font-size:28px;min-height:67px}
+.handheld .specimen .label-set{font-size:29px}
+.handheld .specimen small{font-size:24px}
+.handheld .specimen .card-price,.handheld .specimen .index-no{font-size:25px}
+.handheld .compact .label-set,.handheld .short-labels .label-set,.handheld .parade .label-set{font-size:26px;gap:4px}
+.handheld .parade .index-no,.handheld .parade .card-price{font-size:22px}
+.handheld .see-move{min-height:58px;font-size:26px}
+.handheld .trial .menu-foot{margin-top:10px}
+.handheld .visitor-demo #trialBoard{height:273px}
+.handheld .visitor-demo .trial-card p{font-size:27px;line-height:1.4}
+.handheld .visitor-demo .keeper-note p,.handheld .visitor-demo #moveStatus{font-size:25px}
+.handheld #panel{width:625px}
+.handheld #panel .portrait{width:85px;height:85px}
+.handheld #panel b{font-size:35px}
+.handheld #panel p{font-size:29px;line-height:1.32;margin:11px 0}
+.handheld #panel em,.handheld #panel small,.handheld #panel .statline,.handheld #panel .paired-note,.handheld #panel .owner-note{font-size:26px}
+.handheld #panel .btn{font-size:29px;min-height:82px}
+.handheld #panel .tools .icon{width:33px!important;height:33px!important}
+.handheld #panel .circle,.handheld #foldout .circle{width:76px;height:76px}
+.handheld #tip{width:565px}
+.handheld .pop-tip{font-size:29px;line-height:1.36}
+.handheld .pop-tip b{font-size:35px}
+.handheld .pop-tip .tag,.handheld .pop-tip small{font-size:27px}
+.handheld #foldout{font-size:34px;top:96px}
+.handheld #foldout .rack-list{grid-template-columns:repeat(4,196px)}
+.handheld #foldout .rack-list button{height:194px;font-size:32px}
+.handheld #foldout .rack-list img.portrait{width:121px;height:121px}
+.handheld #foldout.buddy-fold{top:188px}
+.handheld #foldout.buddy-fold .rack-list{grid-template-columns:repeat(5,182px)}
+.handheld #foldout.buddy-fold .rack-list button{height:222px}
+.handheld #teamTraits{font-size:27px}

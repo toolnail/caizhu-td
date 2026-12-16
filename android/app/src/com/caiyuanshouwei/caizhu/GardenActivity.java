@@ -31,15 +31,16 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 
-/** A self-contained, offline host for the original garden game. */
+/** Built-in game page. WebRTC signaling is used only after a multiplayer action. */
 @SuppressWarnings("deprecation")
 public final class GardenActivity extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net/caizhu/";
     private static final String PAGE = ORIGIN + "index.html";
     private static final String EXIT = ORIGIN + "save-and-exit";
-    private static final int BASE_COLOR = 0xff254521;
+    private static final int BASE_COLOR = 0xff322a20;
     private FrameLayout root;
     private WebView game;
+    private NearbyGarden nearby;
     private boolean pageReady;
     private int reloads;
 
@@ -97,6 +98,9 @@ public final class GardenActivity extends Activity {
             return;
         }
         game = web;
+        if (nearby != null) nearby.stop();
+        nearby = new NearbyGarden(getAssets());
+        web.addJavascriptInterface(nearby, "NearbyGarden");
         WebView.setWebContentsDebuggingEnabled(false);
         web.setBackgroundColor(BASE_COLOR);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -122,7 +126,7 @@ public final class GardenActivity extends Activity {
         settings.setAllowFileAccessFromFileURLs(false);
         settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setBlockNetworkLoads(true);
+        settings.setBlockNetworkLoads(false);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         settings.setMediaPlaybackRequiresUserGesture(true);
         if (Build.VERSION.SDK_INT >= 29 && Build.VERSION.SDK_INT < 33) {
@@ -157,6 +161,9 @@ public final class GardenActivity extends Activity {
 
         @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
             String url = request.getUrl().toString();
+            if (!request.isForMainFrame() && "GET".equals(request.getMethod())
+                    && "https".equals(request.getUrl().getScheme())
+                    && "0.peerjs.com".equals(request.getUrl().getHost())) return null;
             if (!"GET".equals(request.getMethod()) || !url.startsWith(ORIGIN)) return missing();
             String name = url.substring(ORIGIN.length());
             boolean html = "index.html".equals(name);
@@ -168,8 +175,9 @@ public final class GardenActivity extends Activity {
                 headers.put("X-Content-Type-Options", "nosniff");
                 if (html) {
                     headers.put("Content-Security-Policy",
-                            "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; " +
-                            "script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'");
+                            "default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; " +
+                            "script-src 'unsafe-inline'; connect-src wss://0.peerjs.com https://0.peerjs.com; " +
+                            "base-uri 'none'; form-action 'none'");
                 }
                 return new WebResourceResponse(html ? "text/html" : "image/webp", html ? "UTF-8" : null,
                         200, "OK", headers, stream);
@@ -199,6 +207,7 @@ public final class GardenActivity extends Activity {
 
         @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
             if (view != game) return true;
+            if (nearby != null) nearby.stop();
             root.removeView(view);
             game = null;
             pageReady = false;
@@ -283,6 +292,7 @@ public final class GardenActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (nearby != null) nearby.stop();
         if (game != null) {
             root.removeView(game);
             game.destroy();

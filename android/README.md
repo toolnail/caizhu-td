@@ -1,28 +1,31 @@
-# 安卓版
+# 安卓版 · 保卫咸鸭蛋！ 2.3.1
 
-[下载已签名的 APK](https://github.com/toolnail/caizhu-td/releases/download/v1.1.0/Caizhu-1.1.0.apk) 即可游玩。最低系统为 Android 8.0，需有可用的较新系统 WebView。已在 Android 16 模拟器中验证离线安装、建塔、换装、暂停与存档恢复。
+支持横屏的 Android 8.0 及以上设备，需要较新的系统 WebView。体验包采用独立包名 `com.caiyuanshouwei.caizhu.preview`，和原版分别安装和存档。本次体验版的 versionCode 为 10，采用联机协议 30。已装过同签名旧体验版的手机可覆盖安装，两人需要使用相同版本。签名密钥不随源码提供。
 
-## 在本地构建
+- 手机横屏默认一屏展示整个战场。战斗提示放在顶栏，卡牌、技能、升级面板、图鉴和房间操作均按屏幕宽度排版。普通移动、过弯、冰冻与击退使用相同的道路落点。两端只同步战局数据，各自按屏幕比例绘制。
+- 房间码直连使用 PeerJS 配对，由房主的 WebView 运行战局。两人都打开同版游戏，点「双人联机」，房主选择「护送蛋车」或「经典守点」并创建房间，另一人输入 6 位码加入。房主需保持应用在前台。
+- 「同网建房 · 扫码玩」在手机上临时运行本地 HTTP 房间。朋友使用相同 Wi-Fi 或手机热点，用浏览器打开二维码指向的地址并点加入。无需相机或通讯录权限。只在可信网络中使用，退出房间会关闭本地服务。
+- 每次双人开局、换图再战时，房间会等概率抽取全图共建或分区防守。分区的上下或左右半场由地图决定，选塔后只在自己的空地上显示加号。放塔和换防都由房间核对归属，射击和清障可跨区。普通重连不会重新抽签。
+- 护送时可以在出发前点虚线或右侧按钮选路。车边炮塔自动协防，点车摇铃。开局和抵达中途站各给一次免费换防，点己方塔再点青色空格，保留等级。点桥查看机关，点上方护送进度看规则。旧版单人护送存档沿用原路线。
+- 单人存档保存在应用内。系统返回键能收起菜单或打开战斗菜单，双人游戏继续进行。卸载、清除应用数据会影响存档。
 
-准备 Node.js、Python 3.9 或更新版本、JDK 21、Android SDK Platform 36 及 Build Tools 36.0.0。将 `JAVA_HOME` 设为 JDK 目录，`ANDROID_HOME` 设为 SDK 根目录。在仓库根目录运行以下命令。
+## 构建
+
+准备 Node.js 18 或以上、Python 3.9 或以上、JDK 21、Android SDK Platform 36 和 Build Tools 36.0.0。设置 `JAVA_HOME` 和 `ANDROID_HOME`，在仓库根目录运行下列命令，生成独立包名的未签名体验版。
 
 ```sh
-python android/build.py
+python android/build.py --preview
 ```
 
-构建脚本先用 `node android/pack-web.cjs` 生成触屏版游戏，再编译原生活动与资源，生成已对齐的**未签名**文件 `android/build/caizhu-unsigned.apk`。也可以用 `--build-tools` 和 `--platform` 分别指定工具目录及 `android.jar` 文件。
-
-自行构建的 APK 需要用自己的密钥签名才能安装。如果已有签名库，可将 Build Tools 目录加入 PATH 后执行以下命令，将示例路径改为自己的密钥库路径。
+如需使用主包名，去掉 `--preview`。可以用 `--build-tools` 和 `--platform` 指定工具目录和 android.jar 文件。脚本会编译资源、合入 dex，运行 zipalign 并校验。使用个人签名库签署后才能安装。密钥请保管在仓库外，使用实际路径替换下面的示例路径。
 
 ```sh
-apksigner sign --ks /path/to/your-key.jks --out android/build/caizhu-local.apk android/build/caizhu-unsigned.apk
+apksigner sign --ks /path/to/your-key.jks --out android/build/caizhu-local.apk android/build/caizhu-preview-unsigned.apk
 apksigner verify --verbose android/build/caizhu-local.apk
 ```
 
-请将密钥库留在仓库之外。使用不同签名的版本不能直接覆盖已安装的发行版，建议在单独的模拟器里测试自编译版本，以免丢失存档。
+## 工程结构
 
-## 代码结构
-
-- [GardenActivity.java](app/src/com/caiyuanshouwei/caizhu/GardenActivity.java) 处理横屏、窗口大小、系统返回和前后台切换。游戏内容从 APK 内部读取，不请求联网权限。
-- [mobile.js](mobile.js) 与 [mobile.css](mobile.css) 处理长按说明、保存退出、触屏菜单和字号。
-- [pack-web.cjs](pack-web.cjs) 复用主目录的游戏和资源，生成 `app/release-assets/`。桌面版和手机版共享同一套关卡与逻辑。
+- [GardenActivity.java](app/src/com/caiyuanshouwei/caizhu/GardenActivity.java) 负责横屏、窗口边距、返回键、WebView 资源和应用生命周期。
+- [NearbyGarden.java](app/src/com/caiyuanshouwei/caizhu/NearbyGarden.java) 负责手机同网建房、邀请链接和客方消息。
+- [pack-web.cjs](pack-web.cjs) 复用根目录的构建逻辑。游戏、图集和触屏输入都来自主项目。旧版单独的 mobile.js 与 mobile.css 已不参与打包。

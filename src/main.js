@@ -1,305 +1,564 @@
-const SAVE='GardenPiglets.v2',REC='GardenPiglets.profile.v2';
-function getLocal(key){
- try{return JSON.parse(localStorage.getItem(key))}catch{return null}
-}
-function setLocal(key,value){
- try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}
-}
-let profile=getLocal(REC)||{},prefs=Object.assign({audio:true,music:true,speed:1,auto:false,reduce:window.matchMedia('(prefers-reduced-motion:reduce)').matches},profile.prefs);
+const SAVE='GardenPiglets.v3',REC='GardenPiglets.profile.v2';
+function getLocal(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
+function setLocal(k,value){try{localStorage.setItem(k,JSON.stringify(value));return true}catch{return false}}
+let profile=getLocal(REC)||{},records=profile.records||{};
+let prefs=Object.assign({audio:true,music:true,speed:1,reduce:matchMedia('(prefers-reduced-motion:reduce)').matches},profile.prefs,{auto:profile.autoV3??true});
 if(![1,2,3].includes(prefs.speed))prefs.speed=1;
-const records=profile.records||{};
-let autoTimer=-1,uiScale=1,portrait=false,prevFrame=0,suppress=0,dirtySave=false,savedTime=0,credit='';
-const recKey=(s,d)=>s+'-'+d;
-function storePrefs(){profile.prefs=prefs;profile.records=records;setLocal(REC,profile)}
-function clearedMaps(){return STAGES.reduce((n,s,i)=>n+Number(MODES.some((_,k)=>records[recKey(i,k)]?.stars>0)),0)}
+let game=null,me=0,net=null,modal='',drag=null,mouse={x:-100,y:-100},aim='',routePin=-1,bridgePin=-1;
+let group=0,picked=-1,selected=0,point=null,portrait=false,uiScale=1,outer=0,prevFrame=0,lastRender=0,accumulator=0;
+let autoTimer=0,endTime=0,toastUntil=0,suppress=0,longTimer=0,saveAt=0,receiveAt=0,tweenDuration=100;
+function storePrefs(){
+ profile.prefs=prefs;profile.records=records;profile.autoV3=prefs.auto;profile.hero=menuHero;
+ setLocal(REC,profile);
+}
+function validSave(){
+ try{return Battle.resume(getLocal(SAVE))}catch{return null}
+}
 function saveGame(){
- if(!game)return;
- dirtySave=false;savedTime=performance.now();
- const data=game.play==='ready'||game.play==='win'?game.snapshot():game.startSnap;
- setLocal(SAVE,data)
+ if(!game||game.duo)return;
+ const state=game.play==='ready'||game.play==='win'?game.snapshot():game.startSnap;
+ if(state&&!setLocal(SAVE,state))message('本机无法写入存档，关闭页面后进度可能丢失',2.7,true);
+ saveAt=0;
 }
-function onEvent(ev,data){
- animEvent(ev,data);
- if(!['fire','arc','frost','splash','pop','daze','poof','aura','shower'].includes(ev))uiDirty=true;
- if(ev==='start'){
-   autoTimer=-1;hint=false;
-   saveGame();sound(data.boss?'boss':'wave');
-   message('第 <b>'+data.wave+'</b> 波'+(data.boss?' · 南瓜大王出动！':'　菜猪来啦！'),1.42);
- }else if(ev==='round'){
-   autoTimer=prefs.auto?4:-1;
-   message('第 '+game.wave+' 波守住了！　<b>+'+data.reward+' 金</b>'+(game.plan.boss?'　下波有首领':''));
-   sound('clear');
-   if(game.endless)saveRecord(false);
-   if(aim||drag)clearSelection();saveGame()
- }else if(ev==='end'){
-   clearSelection();endTimer=.88;
-   autoTimer=-1;credit='';
-   if(data.win||game.endless)saveRecord(data.win);
-   if(data.win){
-     for(let i=0;i<(prefs.reduce?14:85);i++)makeFx('confetti',1.5+Math.random()*1.2,{x:W*.5+(Math.random()-.5)*1150,y:100*Math.random(),dx:(Math.random()-.5)*500,dy:Math.random()*430-160,a:Math.random()*4,w:Math.random()*10,col:['#ffcc41','#e76aff','#87dff4','#fff9c4','#ff5749'][i%5]});
-   }
-   saveGame();sound(data.win?'win':'lose')
- }else if(ev==='leak')uiDirty=true;
- else if(!game.combat&&['gold','build','upgrade','sell','clear'].includes(ev))dirtySave=true;
+// The original four maps used numbered sockets. Migrate the wave and its budget
+// once, place equivalent towers on nearby grass, keep the old key intact.
+function migrateSave(){
+ if(getLocal(SAVE))return;
+ const s=getLocal('GardenPiglets.v2');
+ if(s?.rev!==2||!Array.isArray(s.board)||s.stage<0||s.stage>3)return;
+ const old=[
+  [[333,277],[454,277],[647,179],[647,324],[646,475],[449,480],[201,511],[843,262],[845,413],[846,577],[991,275],[1051,475],[1187,475],[1224,211]],
+  [[169,375],[390,222],[386,480],[495,272],[491,562],[702,275],[759,478],[979,296],[975,174],[991,476],[1216,291],[1214,458],[728,374],[975,588]],
+  [[245,378],[342,253],[340,489],[553,266],[552,476],[700,260],[720,482],[854,264],[895,469],[1093,242],[1049,476],[1172,479],[1180,331]],
+  [[260,276],[356,476],[359,277],[545,169],[543,472],[730,287],[740,476],[911,273],[915,466],[1044,278],[1157,475],[1237,260],[550,280],[643,476]]
+ ];
+ try{
+   const g=new Battle(s.stage,s.mode,s.hero);g.sites=g.sites.filter(t=>t.object);
+   for(const field of ['hp','wave','endless','kills','built','damage','battleTime'])g[field]=s[field];
+   g.players[0].gold=s.gold;g.players[0].cd=s.cd.slice();
+   s.board.forEach((a,i)=>{
+     if(a?.t==null)return;
+     const [x,y]=old[s.stage][i],k=[0,1,2,3,TYPES.garlic,TYPES.sun][a.t];
+     // A full legacy board has more plants than the new opening has beds.
+     // Preserve all paid towers by clearing a nearby ordinary patch if necessary.
+     const ordered=plots(g.m).slice().sort((b,c)=>dist2(b,{x,y})-dist2(c,{x,y}));
+     const loc=ordered.find(p=>{
+       const block=g.section(p.x,p.y);
+       return (!block||block.feature>0&&!isCamp(block))&&
+         !g.sites.some(s=>!s.object&&s.x===p.x&&s.y===p.y);
+     });
+     if(!loc)throw Error('旧进度没有合适的空地');
+     const block=g.section(loc.x,loc.y);
+     if(block)g.sites.splice(g.sites.indexOf(block),1);
+     const t=newSite(++g.serial,loc.x,loc.y,k,0);
+     t.total=TOWERS[k].cost.slice(0,a.l+1).reduce((u,v)=>u+v,0);
+     t.l=a.l;t.mode=Number.isInteger(a.m)?a.m%PRIORITY.length:0;t.hits=a.hits||0;g.sites.push(t);
+   });
+   if(s.won)g.play='win';g.updateAura();const snap=g.snapshot();Battle.resume(snap);
+   setLocal(SAVE,snap);
+ }catch{/* malformed legacy saves stay untouched */}
 }
-function saveRecord(win){
- const n=clearedMaps(),k=recKey(game.stage,game.mode);
- const r=records[k]||{stars:0,high:0};
- if(win)r.stars=Math.max(r.stars||0,game.stars);
- if(game.endless)r.high=Math.max(r.high||0,game.wave-(game.play==='loss'?1:0));
- records[k]=r;storePrefs();
- if(n<3&&clearedMaps()>n)credit='新装扮解锁 · '+HERO[n+3].name
+function message(text,secs=1.8,error=false){
+ const m=$('msg');m.textContent=text;m.className=(error?'error ':'')+(modal||!game?'over':'');m.hidden=false;
+ toastUntil=performance.now()+secs*1000;$('game').classList.add('showing-notice');
 }
-function adopt(g,fresh=false){
- game=g;game.fx=onEvent;
- effects=[];shake=0;baseFlash=0;simAccumulator=0;endTimer=-1;autoTimer=-1;hint=game.stage===0&&!game.wave&&!game.built&&!profile.learned;
- modal='';dialogParent='';show($('veil'),false);$('veil').innerHTML='';
- hideTip();show($('msg'),false);clearSelection();
- hoverSite=-1;hoverCard=-1;drag=null;
- setGeometry();refreshHUD(true);drawScene();if(fresh)saveGame();
-}
-function newRun(stage=game.stage,diff=game.mode){
- adopt(new Battle(stage,diff,game.hero,onEvent),true);sound('wave')
+function onEvent(ev){
+ animEvent(ev);
+ if(game?.cart)roadEvent(ev);
+ if(['round','start','end','build','sell','upgrade','gold','leak','gift','clear'].includes(ev.kind))hudDirty=true;
+ if(ev.kind==='start'){
+   autoTimer=0;
+   if(!game.duo)saveGame();
+   sound(ev.boss?'boss':'wave');
+   if(ev.boss||!game.duo||ev.wave===1)message(ev.boss?'第 '+ev.wave+' 波 · '+CAST[ev.skin].name+'出动！':'第 '+ev.wave+' 波 · 抢蛋队来啦！',1.28);
+ }else if(ev.kind==='round'){
+   autoTimer=prefs.auto?3:0;message('第 '+ev.wave+' 波守住了！　+'+ev.reward+' 金',1.7);
+   sound('clear');saveGame();if(game.endless)recordResult();
+ }else if(ev.kind==='end'){
+   if(!game.duo)finishUI();sound(ev.win?'win':'lose');
+ }else if(ev.kind==='gift')message(ev.owner===me?'已送给同伴 50 金币':'同伴送来了 50 金币！',1.6);
+ else if(ev.kind==='ping'&&ev.owner!==me)message('同伴标记了一处位置',1.2);
+ else if(!game.duo&&!game.combat&&['gold','build','sell','upgrade','clear'].includes(ev.kind))saveAt=performance.now()+290;
 }
 function clearSelection(){
- picked=select=routePin=hoverLane=-1;aim=false;drag=null;hoverCard=-1;
- $('gameSub').innerHTML='';hideTip();uiDirty=true;
+ picked=-1;selected=0;routePin=-1;bridgePin=-1;orderFrom=0;aim='';point=null;drag=null;
+ if($('foldout'))$('foldout').hidden=true;
+ hideTip();hudDirty=true;$('panel').hidden=true;clearTimeout(longTimer);
 }
-function changeSpeed(){
- prefs.speed=prefs.speed%3+1;uiDirty=true;sound('tap');storePrefs()
+function setGeometry(){
+ const w=innerWidth,h=innerHeight;portrait=w<h;
+ uiScale=portrait?Math.min(h/W,w/H):Math.min(w/W,h/H);
+ const margin=Math.round(cap((Math.max(w,h)/uiScale-W)*.5,0,360));
+ const orientationChanged=portrait!==$('game').classList.contains('upright');
+ const resized=outer!==margin||orientationChanged;outer=margin;
+ const shell=$('game');
+ shell.style.width=(W+2*outer)+'px';
+ shell.style.setProperty('--outer',outer+'px');
+ shell.classList.toggle('upright',portrait);
+ const oldStyle=handheld;
+ setupBoardLayout();
+ const changed=resized||oldStyle!==handheld;
+ $('game').style.transform='translate(-50%,-50%) rotate('+(portrait?90:0)+'deg) scale('+uiScale+')';
+ const want=cameraPixels();
+ if(changed||Math.abs(want-resolution)>.02){
+   resolution=want;
+   if(game){bakeGround(game.m);if(changed){panelSignature=lastWaveLabel='';renderHUD()}drawScene()}
+ }
 }
-function toggleSound(){
- prefs.audio=!prefs.audio;uiDirty=true;
- if(prefs.audio){initSound();sound('tap')}
- updateAudio();storePrefs()
+function toUI(x,y){
+ let a=x-innerWidth*.5,b=y-innerHeight*.5;
+ return portrait?{x:W*.5+b/uiScale,y:H*.5-a/uiScale}:{x:W*.5+a/uiScale,y:H*.5+b/uiScale};
+}
+function adopt(g){
+ game=g;game.fx=onEvent;if(!g.duo){me=0;menuHero=g.hero;menuStage=g.stage;menuMode=g.mode;menuEscort=!!g.cart}
+ $('home').hidden=true;$('battle').hidden=false;$('msg').hidden=true;
+ group=0;autoTimer=0;accumulator=0;endTime=0;saveAt=0;receiveAt=0;effects=[];heroJump=0;
+ closeModal();clearSelection();panelSignature='';calloutState='';$('callout').hidden=true;
+ bakeGround(g.m);renderHUD();drawScene();
+ if(!g.duo)saveGame();
+ if(g.finished)endTime=performance.now()+50;
+}
+function newRun(){
+ adopt(new Battle(menuStage,menuMode,menuHero,onEvent,false,Math.floor(Math.random()*2**30),menuEscort));
+ sound('wave');
 }
 function go(){
- if(modal||game.finished)return;
+ if(!game||game.duo||modal||game.finished)return;
  if(game.combat){
-   prefs.auto=!prefs.auto;autoTimer=-1;message(prefs.auto?'自动出战已开启，每波间隔 4 秒':'已关闭自动出战');
-   storePrefs();sound('tap');return;
+   prefs.auto=!prefs.auto;storePrefs();hudDirty=true;message(prefs.auto?'单机自动接波已开启':'单机自动接波已关闭');return;
  }
- clearSelection();show($('msg'),false);
- game.start()
+ clearSelection();game.start();
 }
-function noClick(){return performance.now()<suppress||!!modal||game.finished}
-function showShortfall(k){
- if(k===5&&game.count(5)>=2)message('蜂蜜罐最多建 2 座，光环不叠加',1.7,true);
- else message('还差 '+Math.max(0,TOWERS[k].cost[0]-game.gold)+' 金币',1.4,true);
- sound('error')
+function act(cmd){
+ if(!game||game.finished&&cmd.op!=='again')return false;
+ if(game.duo){net?.send(cmd);return true}
+ const err=game.act(0,cmd);
+ if(err){message(err,1.55,true);sound('error');return false}
+ if(!game.combat)saveAt=performance.now()+290;
+ hudDirty=true;return true;
 }
-function purchase(i,k){
- if(!game.canBuy(k)){showShortfall(k);return}
- if(game.buy(i,k)){
-   clearSelection();show($('msg'),false);hint=false;
-   if(!profile.learned){profile.learned=true;storePrefs()}
+function toggleSound(){
+ prefs.audio=!prefs.audio;if(prefs.audio){initSound();sound('tap')}
+ updateAudio();storePrefs();
+ document.querySelectorAll('[data-do=sound]').forEach(b=>b.innerHTML=ico(prefs.audio?'sound':'mute',27));
+}
+function changeSpeed(){
+ if(!game||game.duo)return;
+ prefs.speed=prefs.speed%3+1;$('hud').querySelector('.speed').textContent=prefs.speed+'×';storePrefs();
+}
+function pointError(k){
+ const err=game.buyError(k,me);
+ if(err){message(err,1.5,true);sound('error');return true}return false;
+}
+function groundPoint(pos){
+ const p=gridAt(pos.x,pos.y);
+ return p?{x:p.x,y:p.y}:{x:pos.x,y:pos.y};
+}
+function purchase(k,pt,keep=false){
+ if(pointError(k))return;
+ const {x,y}=groundPoint(pt);const err=game.placeError(x,y,me);
+ if(err){
+   const site=game.section(x,y);
+   if(site)focusFeature(site);else message(err,1.25,true);return;
+ }
+ if(act({op:'plant',k,x,y})){
+   clearSelection();if(!profile.learned){profile.learned=true;storePrefs()}
+   if(keep&&!game.buyError(k,me))picked=k;
  }
 }
-function cardPress(k){
- if(game.finished||modal)return;
- hideTip();hint=false;uiDirty=true;
- if(!game.canBuy(k)){showShortfall(k);return}
- if(select>=0&&!game.sites[select].t&&!game.sites[select].o){purchase(select,k);return}
- const prev=picked;clearSelection();picked=prev===k?-1:k;game.focus=null;sound('select')
-}
-function sitePress(i){
- if(game.finished||modal)return;
- let s=game.sites[i];hint=false;hideTip();uiDirty=true;
- if(s.o){
-   clearSelection();
-   if(!game.canReach(s.o)){message('附近没有炮塔能打到它，先在旁边建一座吧',2);return}
-   game.lock(s.o);return
- }
- game.focus=null;
- if(picked>=0&&!s.t){purchase(i,picked);return}
- const prev=select;clearSelection();
- if(prev===i)return;
- select=i;sound('select');if(s.t)openTower(i)
-}
-function beginDrag(e,k){
- if(e.button!==0||modal||!game.canBuy(k)||game.finished)return;
- mouse=toLocal(e.clientX,e.clientY);
- drag={k,from:mouse,id:e.pointerId,active:false};
-}
-function toLocal(x,y){
- let a=x-innerWidth*.5,b=y-innerHeight*.5;
- return portrait?{x:W*.5+b/uiScale,y:H*.5-a/uiScale}:{x:W*.5+a/uiScale,y:H*.5+b/uiScale}
-}
-function inSite(p,includeLocked=false){
- let best=-1,close=58**2;
- for(let s of game.sites){
-   if((s.t||s.o)&&!includeLocked)continue;
-   let d=(s.x-p.x)**2+(s.y-(s.t?25:s.o?15:0)-p.y)**2;
-   if(d<close){close=d;best=s.i}
- }
- return best
-}
-function castAtEvent(e,fallback){
- const p=e?.detail?toLocal(e.clientX,e.clientY):fallback;
- if(!p)return;
- if(game.cast(1,cap(p.x,45,W-45),cap(p.y,96,641)))clearSelection();
- else message('等菜猪冒头再放技能吧',1.2);
-}
-function doSkill(i){
- if(modal||game.finished)return;
+function card(k){
  hideTip();
- if(game.cd[i]>0){message('技能还需冷却 '+Math.ceil(game.cd[i])+' 秒',1.24);return}
- if(!game.combat||!game.foes.length){message(SKILLS[i].desc+'，菜猪出现时可用',2);return}
- let was=aim;clearSelection();game.focus=null;
- if(!i)game.cast(0);
- else{aim=!was;mouse={x:W*.5,y:375};sound('select')}
+ if(picked===k){clearSelection();sound('select');return}
+ if(pointError(k))return;
+ if(point){purchase(k,point);return}
+ clearSelection();picked=k;sound('select');
 }
-function clickMap(e){
- if(noClick())return;
- const p=toLocal(e.clientX,e.clientY);
- if(aim){castAtEvent(e,p);return}
- let closest=null,dmin=Infinity;
- for(const n of game.foes){
-   const d=Math.hypot(n.x-p.x,n.y-18-p.y);
-   if(d<(n.boss?59:40)&&d<dmin){closest=n;dmin=d}
- }
- if(closest){clearSelection();game.lock(closest);return}
- const idx=inSite(p);
- if(picked>=0&&idx>=0){sitePress(idx);return}
- if(!game.combat){
-   const lane=gateAt(p);
-   if(lane>=0){toggleLane(lane);return}
- }
- clearSelection();game.focus=null;
+function doSkill(k){
+ if(!game||game.finished||modal)return;
+ const p=game.players[me];
+ if(p.cd[k]>0){message('还需 '+Math.ceil(p.cd[k])+' 秒',1.15);return}
+ if(!game.combat||!game.foes.length){message(SKILLS[k].desc+'，等敌人出现再用',1.6);return}
+ const prev=aim;clearSelection();
+ if(k){aim=prev==='cast'?'':'cast';mouse={x:W*.5,y:364}}else act({op:'cast',k:0});
 }
-function toggleLane(i){
- const prev=routePin;
- clearSelection();game.focus=null;routePin=prev===i?-1:i;
- if(routePin>=0){hint=false;sound('select')}
+function selectSite(site){
+ const prev=selected;clearSelection();selected=prev===site.id?0:site.id;sound('select');refreshHUD(true);
+}
+function focusFeature(site){
+ const already=game.focusFor(me)===site;
+ clearSelection();
+ if(already){act({op:'focus',id:0});return}
+ if(!game.shooters(me,site).length){
+   selected=site.id;
+   message(FEATURES[site.feature].name+' · 射程不够，先在附近放一座塔',1.7,true);
+   sound('error');refreshHUD(true);return;
+ }
+ if(act({op:'focus',id:site.id})){
+   selected=site.id;sound('select');refreshHUD(true);
+ }
+}
+function worldPress(pt,shift=false){
+ if(!game||game.finished||modal)return;
+ if(!$('foldout').hidden){$('foldout').hidden=true;return}
+ if(aim==='move'||aim==='chooseTower'){finishOrder(pt);return}
+ if(aim){
+   const cmd=aim==='cast'?{op:'cast',k:1,...pt}:{op:'ping',...pt};act(cmd);clearSelection();return;
+ }
+ const cell=gridAt(pt.x,pt.y);
+ const site=cell&&(game.section(cell.x,cell.y)||game.sites.find(s=>!s.object&&s.x===cell.x&&s.y===cell.y));
+ if(picked>=0){if(cell)purchase(picked,cell,shift);else clearSelection();return}
+ // The bell stays on the road so it never steals taps from adjacent grass.
+ if(game.cart&&overBell(pt)){clearSelection();act({op:'bell'});return}
+ // A bare cell remains tappable even when no card is selected.
+ if(cell&&!site&&!game.placeError(cell.x,cell.y)){
+   if(game.zone&&game.zone.cells[cell.index]!==me){
+     clearSelection();message('这里归队友，你负责'+regionName(game,me),1.2);return;
+   }
+   const same=point?.x===cell.x&&point?.y===cell.y;
+   clearSelection();if(!same)point=cell;
+   sound('select');refreshHUD(true);return;
+ }
+ // A badge tap opens the matching panel, never spends on first touch.
+ const affordable=game.sites.find(t=>game.canUpgrade(t,me)&&Math.hypot(pt.x-t.x-30,pt.y-t.y+33)<(handheld?22:18));
+ if(affordable){selectSite(affordable);return}
+ if(game.cart){
+   if(groundError(game.m,pt.x,pt.y)&&Math.hypot(game.goal.x-pt.x,game.goal.y-18-pt.y)<49){
+     clearSelection();act({op:'bell'});return;
+   }
+ }
+ // A tall hood can overlap a tower on the verge. The tile under the
+ // tower and the runner's feet on the road must both stay tappable.
+ if(site&&!site.object){selectSite(site);return}
+ let foe=null,best=Infinity;
+ for(const e of game.foes){
+   if(Math.abs(e.x-pt.x)>74)continue;
+   const y=enemyY(e),dy=pt.y-cap(pt.y,y,e.y+8),range=Math.max(24,enemySize(e)*.42);
+   const gap=(pt.x-e.x)**2+dy*dy,score=gap+.12*(pt.y-y)**2;
+   if(gap<range*range&&score<best){foe=e;best=score}
+ }
+ if(foe){clearSelection();act({op:'focus',id:foe.id});return}
+ if(site){focusFeature(site);return}
+ for(const s of game.sites)if(s.object&&s.feature===6&&tunnelVisible(s)){
+   const z=game.land.parcels[s.zone],path=game.m.paths[z.route];
+   if(near(pt,path.at(z.d),36)||near(pt,path.at(z.exit),36)){focusFeature(s);return}
+ }
+ const bridge=game.crossings.find(b=>onBridge(b,pt));
+ if(bridge){
+   const prev=bridgePin;clearSelection();bridgePin=prev===bridge.index?-1:bridge.index;
+   sound('select');refreshHUD(true);return;
+ }
+ if(game.cart&&!game.cart.locked&&game.m.ways){
+   const alt=game.m.ways[1-game.cart.road].track;
+   if(alt.distance2(pt.x,pt.y)<42**2&&game.way.track.distance2(pt.x,pt.y)>47**2){routeAction();return}
+ }
+ const route=game.m.paths.findIndex(a=>Math.hypot(a.first.x-pt.x,a.first.y-22-pt.y)<39);
+ if(route>=0){const prev=routePin;clearSelection();routePin=prev===route?-1:route;return}
+ const hadSelection=!!selected||point||routePin>=0||bridgePin>=0;
+ clearSelection();
+ if(!hadSelection&&game.focusFor(me))act({op:'focus',id:0});
+}
+function tweenFrames(old,fresh){
+ const now=performance.now();tweenDuration=cap(now-receiveAt,35,140);receiveAt=now;
+ if(old.cart&&fresh.cart&&old.cart.stop===fresh.cart.stop&&Math.abs(fresh.cart.d-old.cart.d)<80)fresh.cart.tween=[old.cart.d,fresh.cart.d];
+ for(const key of ['foes','missiles','sites','fields']){
+   const prev=new Map(old[key].map(e=>[e.id,e]));
+   for(const e of fresh[key]){
+     const a=prev.get(e.id);
+     if(!a||e.object||dist2(a,e)>130**2)continue;
+     // A route change or tunnel is instantaneous, even when the exit is
+     // just across a narrow strip of grass from the entrance.
+     if(key==='foes'&&(a.r!==e.r||old.cart?.road!==fresh.cart?.road||Math.abs(e.d-a.d)>125))continue;
+     const data=[];
+     for(const k of key==='foes'?['d','flank','march','hop','pulse','glide','charge','dash','hit','drop','bite']:key==='sites'?['wind','aim','jump']:['x','y','age','angle']){
+       let start=a[k],end=e[k];
+       if(k==='angle'||k==='aim')start=end-Math.atan2(sin(end-start),cos(end-start));
+       if(key==='sites'&&e.shots!==a.shots)continue;
+       if(['hop','pulse','glide','charge','dash','hit'].includes(k)&&end-start>.14)continue;
+       data.push([k,start,end]);
+     }
+     e.tween=data;
+   }
+ }
+}
+function interpolate(now){
+ const t=cap((now-receiveAt)/tweenDuration,0,1);
+ if(game.cart?.tween){
+   const a=game.cart;a.d=lerp(a.tween[0],a.tween[1],t);game.goal=game.way.track.at(a.d);
+   if(t>=1)a.tween=null;
+ }
+ for(const list of [game.foes,game.missiles,game.sites,game.fields])for(const e of list)if(e.tween){
+   for(const [k,a,b] of e.tween)e[k]=lerp(a,b,t);
+   if(list===game.foes)Object.assign(e,roadPose(game.way.paths[e.r],e.d,e.flank));
+   if(t>=1)e.tween=null;
+ }
+}
+async function action(key){
+ const [a,value]=key.split(':'),n=Number(value);
+ switch(a){
+ case 'sound':toggleSound();return;
+ case 'lobby':lobby();return;
+ case 'digit':enterDigit(value);return;
+ case 'create':case 'join':case 'nearby':connectRoom(a);return;
+ case 'rejoin':connectRoom('resume');return;
+ case 'copyCode':copyValue(net.code);return;
+ case 'copyLink':copyValue(inviteURL(net.code,linkIndex));return;
+ case 'nextIP':linkIndex=(linkIndex+1)%(net.localLinks||ROOM_SERVER.links).length;waitingRoom();return;
+ case 'settings':settingsMenu();return;
+ case 'back':backDialog();return;
+ case 'pause':pauseMenu();return;
+ case 'leave':confirmLeave();return;
+ case 'leaveNow':leaveRoom();return;
+ case 'again':act({op:'again'});return;
+ case 'home':showHome();return;
+ case 'pref':
+   if(value==='audio')toggleSound();else{prefs[value]=!prefs[value];storePrefs();updateAudio()}
+   if(modal==='settings')settingsMenu();else pauseMenu();return;
+ case 'full':
+   try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+   catch{message('浏览器没有允许全屏，可以横屏游玩',2,true);return}
+   setGeometry();if(modal==='pause')pauseMenu();else settingsMenu();return;
+ case 'exitApp':window.gardenExit();return;
+ case 'support':backTo=modal;supportMenu();return;
+ case 'zoomSupport':modal='zoomSupport';$('veil').innerHTML=btn('back','<img alt="Ada 的微信赞赏码" src="'+SUPPORT_IMAGE+'">','big-code','点击返回');return;
+ case 'scenario':{
+   menuEscort=!!n;
+   if(modal==='lobby')lobby($('roomCode')?.value||'');else stageMenu();return;
+ }
+ case 'solo':{
+   const saved=validSave();menuStage=game?.stage??saved?.stage??menuStage;menuMode=game?.mode??saved?.mode??menuMode;
+   stageMenu();return;
+ }
+ case 'choose':menuStage=n;stageMenu();return;
+ case 'diff':menuMode=n;stageMenu();return;
+ case 'random':menuStage=(menuStage+1+Math.floor(Math.random()*(STAGES.length-1)))%STAGES.length;stageMenu();return;
+ case 'page':menuStage=(menuStage+6*n+STAGES.length)%STAGES.length;stageMenu();return;
+ case 'newRun':confirmSolo();return;
+ case 'forceRun':newRun();return;
+ case 'resume':case 'retry':{
+   const s=validSave();
+   if(s)adopt(s);else if(a==='retry'&&game.startSnap)adopt(Battle.resume(game.startSnap));
+   else message('未能恢复单机进度',1.8,true);return;
+ }
+ case 'endless':if(game.toEndless())adopt(game);return;
+ case 'nextStage':menuStage=(game.stage+1)%STAGES.length;newRun();return;
+ case 'guide':openGuide();return;
+ case 'bookTab':bookTab=n;bookItem=bookPage=0;guide();return;
+ case 'bookItem':if(bookTab===1&&CAST[n].family&&bookItem===n){startVisitorTrial(n);return}if(!bookTab&&bookItem===n){startTrial(n);return}bookItem=n;guide();return;
+ case 'trial':startTrial(n);return;
+ case 'visitorTrial':startVisitorTrial(n);return;
+ case 'trialLevel':startTrial(bookItem,n);return;
+ case 'trialNext':
+   if(trial?.star)startVisitorTrial(PARADE_ORDER[(PARADE_ORDER.indexOf(bookItem)+n+PARADE_ORDER.length)%PARADE_ORDER.length]);
+   else startTrial((bookItem+n+TOWERS.length)%TOWERS.length,trial?.level??0);
+   return;
+ case 'bookPage':bookPage=n;bookItem=bookNumber(browseEntries()[0]);guide();return;
+ case 'counter':case 'readPlant':if(a==='readPlant'){backTo='';$('foldout').hidden=true;}bookTab=0;bookItem=n;bookPage=Math.floor(n/6);guide();return;
+ case 'usePlant':if(pointError(n))return;closeModal();clearSelection();group=Math.floor(n/6);renderCards();card(n);return;
+ case 'invader':
+   wardrobeParent=backTo;backTo='wardrobe';bookTab=1;bookItem=n;
+   bookPage=CAST_PAGES.findIndex(start=>n>=start&&n<start+9);
+   guide();return;
+ case 'wardrobe':backTo=modal;outfitPage=Math.floor(menuHero/9);wardrobe();return;
+ case 'outfitPage':outfitPage=n;wardrobe();return;
+ case 'outfit':
+   if(!game?.duo&&game?.combat&&backTo!=='stages'){message('当前对局不能更换装扮');return}
+   if(!unlocked(n)){message('通关 '+(n-2)+' 张不同地图后解锁');return}
+   menuHero=n;storePrefs();
+   if(game&&!game.finished&&backTo!=='stages'){
+     if(game.duo)act({op:'look',k:n});
+     else{
+       game.hero=n;game.players[0].look=n;
+       if(game.perkId===12&&!game.meal&&!game.wave){game.meal=true;game.players[0].gold+=90}
+       game.updateAura();saveGame();
+     }
+     renderHUD();drawScene();
+   }
+   wardrobe();return;
+ case 'go':go();return;
+ case 'groups':case 'buddy':showRack(a==='buddy');return;
+ case 'fold':$('foldout').hidden=true;return;
+ case 'tab':if(game.duo)return;{
+   const pt=point;clearSelection();point=pt;group=n;renderCards();return;
+ }
+ case 'card':card(n);return;
+ case 'skill':doSkill(n);return;
+ case 'gift':act({op:'gift'});return;
+ case 'road':routeAction();return;
+ case 'move':beginMove();return;
+ case 'tripHelp':if(game?.cart){backTo='';bookTab=4;guide()}return;
+ case 'ping':{const prev=aim;clearSelection();aim=prev==='ping'?'':'ping';return}
+ case 'speed':changeSpeed();return;
+ case 'clear':clearSelection();return;
+ case 'mode':case 'sell':case 'upgrade':
+   if(selected&&act({op:a,id:selected})&&a==='sell')clearSelection();return;
+ }
+}
+function keyPress(e){
+ if(e.repeat||e.altKey||e.metaKey||e.ctrlKey)return;
+ const k=e.key.toLowerCase();
+ if((k==='enter'||k===' ')&&e.target.dataset?.do==='tripHelp'&&!modal){e.preventDefault();action('tripHelp');return}
+ if(k==='escape'){
+   e.preventDefault();
+   if(modal){backDialog();return}
+   if(!game)return;
+   if(aim||picked>=0||point||selected||routePin>=0||bridgePin>=0||!$('foldout').hidden)clearSelection();
+   else if(game.focusFor(me))act({op:'focus',id:0});else pauseMenu();
+   return;
+ }
+ if(modal==='lobby'&&$('roomPad')&&!$('roomPad').hidden&&!e.target.matches('input')){
+   if(/^[0-9]$/.test(k)||k==='backspace'||k==='delete'){
+     e.preventDefault();enterDigit(k==='backspace'?'erase':k==='delete'?'reset':k);return;
+   }
+   if(k==='enter'&&!e.target.matches('button')){e.preventDefault();connectRoom('join');return}
+ }
+ if(e.target.matches('input')){
+   if(k==='enter'&&modal==='lobby'){e.preventDefault();connectRoom('join')}return;
+ }
+ if(modal){
+   if(k==='tab'){
+     const list=[...$('veil').querySelectorAll('input,button:not(:disabled),a')].filter(n=>n.offsetWidth);
+     if(!list.length)return;
+     e.preventDefault();
+     const idx=list.indexOf(document.activeElement);
+     list[(idx+(e.shiftKey?-1:1)+list.length)%list.length].focus();
+   }
+   if(modal==='trial'&&(k==='arrowleft'||k==='arrowright'))action('trialNext:'+(k==='arrowleft'?-1:1));
+   if(modal==='pause'&&(k===' '||k==='p')&&!game.duo){e.preventDefault();closeModal()}
+   return;
+ }
+ initSound();
+ if(k==='m'){toggleSound();return}
+ if(k==='b'){openGuide();return}
+ if(!game||game.finished)return;
+ if(k===' '||k==='p'){e.preventDefault();if(!game.duo)pauseMenu();return}
+ if(k==='enter'&&!game.duo&&!game.combat&&!e.target.matches('button')){e.preventDefault();go();return}
+ if(k>='1'&&k<=(game.duo?'5':'6')&&k.length===1)card(game.duo?game.hands[me][Number(k)-1]:group*6+Number(k)-1);
+ if(k==='d'&&game.cart)routeAction();
+ if(k==='v'&&game.cart)act({op:'bell'});
+ if(k==='q'||k==='e')doSkill(k==='q'?0:1);
+ if(k==='r'&&game.duo)action('ping');
+ if(k==='f')changeSpeed();
+ if(k==='u'&&selected&&!game.getSite(selected)?.object)action('upgrade');
 }
 function setupInput(){
- world.onpointerleave=()=>{hoverLane=-1};
  document.addEventListener('pointerdown',e=>{
-   initSound();
-   if(e.target.closest('button')&&!e.target.closest('#fieldButtons'))sound('tap');
-   if(e.button===2){clearSelection();game.focus=null}
- },{capture:true});
- $('game').addEventListener('contextmenu',e=>{e.preventDefault();clearSelection();game.focus=null});
- document.addEventListener('pointermove',e=>{
-   if(modal)return;
-   mouse=toLocal(e.clientX,e.clientY);
-   if(drag&&drag.id===e.pointerId){
-     if(!drag.active&&dist2(mouse,drag.from)>11**2){
-       let d=drag;clearSelection();drag=d;drag.active=true;picked=drag.k;game.focus=null;hint=false;
-     }
-     if(drag.active)hoverSite=inSite(mouse)
-   }else if(e.target===world){
-     hoverSite=picked>=0?inSite(mouse):-1;
-     let hand=game.foes.some(a=>Math.hypot(mouse.x-a.x,mouse.y-a.y+18)<42);
-     hoverLane=e.pointerType==='mouse'?gateAt(mouse):-1;
-     if(hoverLane>=0)hand=true;
-     world.style.cursor=aim?'crosshair':hand||hoverSite>=0?'pointer':'default'
+   initSound();clearTimeout(longTimer);hideTip();
+   const button=e.target.closest('button[data-do]');
+   if(button)sound('tap');
+   if(modal||!game||game.finished)return;
+   if(e.button===2){clearSelection();if(game.focusFor(me))act({op:'focus',id:0});return}
+   const action=button?.dataset.do;
+   if(e.button!==0)return;
+   if(!action)return;
+   if(action.startsWith('card:')){
+     const k=+action.split(':')[1];
+     drag={id:e.pointerId,from:toLocal(e.clientX,e.clientY),k,active:false};
    }
+   if(e.pointerType!=='mouse'&&(action.startsWith('card:')||action.startsWith('skill:'))){
+     longTimer=setTimeout(()=>{suppress=performance.now()+5000;drag=null;showTip(action,button)},450);
+   }
+ },{capture:true});
+ document.addEventListener('pointermove',e=>{
+   if(modal||!game||game.finished)return;
+   mouse=toLocal(e.clientX,e.clientY);
+   if(drag&&drag.id===e.pointerId&&dist2(drag.from,mouse)>19**2&&!drag.active){
+     clearTimeout(longTimer);hideTip();
+     const d=drag;
+     clearSelection();drag=d;drag.active=true;
+     if(!pointError(d.k))picked=d.k;
+   }
+   if(e.target===world)world.style.cursor=aim||picked>=0?'crosshair':openCells.some(a=>a.index===gridKey(mouse.x,mouse.y))||game.sites.some(a=>near(mouse,{x:a.x,y:a.y-20},38))||game.foes.some(a=>near(mouse,{x:a.x,y:enemyY(a)},37))?'pointer':'default';
  });
+ document.addEventListener('pointerover',e=>{
+   if(e.pointerType!=='mouse'||drag||modal||!game)return;
+   const el=e.target.closest('button[data-do]');
+   if(el)showTip(el.dataset.do,el);
+ });
+ document.addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&e.target.closest('button'))hideTip()});
  document.addEventListener('pointerup',e=>{
-   if(!drag||drag.id!==e.pointerId)return;
-   let d=drag;drag=null;
-   if(d.active){
-     suppress=performance.now()+160;
-     let p=toLocal(e.clientX,e.clientY),i=inSite(p);hoverSite=-1;
-     if(i>=0)purchase(i,d.k);
-     else clearSelection()
+   clearTimeout(longTimer);
+   if(suppress>performance.now()+900){suppress=performance.now()+310;return}
+   if(drag&&drag.id===e.pointerId){
+     const d=drag;drag=null;
+     if(!d.active)return;
+     suppress=performance.now()+130;
+     const pos=toLocal(e.clientX,e.clientY);
+     if(picked>=0&&gridAt(pos.x,pos.y))purchase(d.k,pos,e.shiftKey);else clearSelection();
+     if(!e.shiftKey&&picked>=0)clearSelection();
    }
  },true);
- document.addEventListener('pointercancel',()=>{if(drag)clearSelection()});
- world.addEventListener('click',clickMap);
+ document.addEventListener('pointercancel',()=>{clearTimeout(longTimer);if(drag)clearSelection();suppress=0});
+ document.addEventListener('click',e=>{
+   if(performance.now()<suppress)return;
+   const b=e.target.closest('[data-do]');
+   if(b&&!b.disabled&&(!modal||$('veil').contains(b))){action(b.dataset.do);return}
+   if(e.target===world&&!modal)worldPress(toLocal(e.clientX,e.clientY),e.shiftKey);
+ });
+ $('game').addEventListener('contextmenu',e=>e.preventDefault());
+ document.addEventListener('keydown',keyPress);
  window.addEventListener('resize',setGeometry);
- document.addEventListener('keydown',e=>{
-   if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
-   let k=e.key.toLowerCase();initSound();
-   if(k==='escape'){e.preventDefault();if(modal){backDialog();return}if(aim||picked>=0||select>=0||routePin>=0||game.focus){clearSelection();game.focus=null}else pauseGame();return}
-   if((modal==='support'||modal==='supportZoom')&&k!=='tab')return;
-   if(k==='m'){toggleSound();if(modal==='pause')pauseMenu();return}
-   if(k===' '||k==='p'){e.preventDefault();if(!modal||modal==='pause')pauseGame();return}
-   if(modal){if(k==='tab')trapFocus(e);return}
-   if(game.finished)return;
-   if(k>='1'&&k<='6'&&k.length===1){cardPress(+k-1);return}
-   if(k==='q')doSkill(0);if(k==='e')doSkill(1);
-   if(k==='f')changeSpeed();
-   if(k==='u'&&select>=0&&game.sites[select]?.t)upgradeSite(select);
-   if(k==='enter'&&!document.activeElement?.matches('button')){e.preventDefault();if(!game.combat)go()}
-   if(k==='b')guide();
+ window.addEventListener('pagehide',e=>{
+   saveGame();
+   // Abort the local stream without forfeiting the seat on refresh.
+   if(!e.persisted&&net?.stream){net.stream.onerror=null;net.stream.close()}
  });
- window.addEventListener('pagehide',saveGame);
  document.addEventListener('visibilitychange',()=>{
-   if(document.hidden){
-     if(game.combat&&!modal)pauseGame(true);
-     else if(game.finished&&endTimer>0){endTimer=-1;endScreen()}
-     saveGame();prevFrame=0
-   }
-   updateAudio();
+   if(document.hidden)window.gardenSuspend();else window.gardenResume();
  });
 }
+window.gardenBack=()=>{
+ if(modal==='end'){if(game.duo)leaveRoom();else showHome();return true}
+ if(modal){backDialog();return true}
+ if(!game)return false;
+ if(aim||picked>=0||point||selected||routePin>=0||bridgePin>=0||!$('foldout').hidden){clearSelection();return true}
+ pauseMenu();return true;
+};
+window.gardenSuspend=()=>{
+ if(game&&!game.duo&&!game.finished&&!modal&&(game.combat||autoTimer>0))pauseMenu();
+ saveGame();prevFrame=0;updateAudio();if(audio?.state==='running')audio.suspend().catch(()=>{});
+};
+window.gardenResume=()=>{
+ prevFrame=0;setGeometry();updateAudio();
+ if(prefs.audio&&audio?.state==='suspended')audio.resume().catch(()=>{});
+};
+window.gardenExit=()=>{if(ANDROID){saveGame();location.href='https://appassets.androidplatform.net/caizhu/save-and-exit'}};
 function loop(now){
- const dt=prevFrame?Math.min(.1,(now-prevFrame)/1000):.016;
- prevFrame=now;
- if(!modal){
-   visual+=dt*(prefs.reduce?.42:1);
-   if(!game.finished){
-     simAccumulator+=dt*prefs.speed;
-     while(simAccumulator>=STEP&&!game.finished){
-       game.step();simAccumulator-=STEP
+ const dt=prevFrame?Math.min(.15,(now-prevFrame)/1000):.016;prevFrame=now;
+ if(game&&(!modal||game.duo)){
+   visual+=dt*(prefs.reduce?.5:1);
+   if(!game.duo&&!game.finished){
+     accumulator+=dt*prefs.speed;
+     while(accumulator>=STEP&&!game.finished){
+       if(!prefs.reduce){
+         for(const e of game.foes)trackStart(e);
+         for(const a of game.missiles)trackStart(a);
+       }
+       game.step();accumulator-=STEP;
      }
-     if(autoTimer>0&&game.play==='ready'){
-       autoTimer-=dt;
-       if(autoTimer<=0)go()
-     }
-   }else if(endTimer>0){
-     endTimer-=dt;
-     if(endTimer<=0)endScreen()
-   }
-   const delta=dt*(1+.45*(prefs.speed-1));
-   if(select>=0&&game.sites[select]?.t&&Math.floor(visual*4)!==Math.floor((visual-dt)*4))refreshPanel()
-   for(let f of effects)f.life+=delta;
-   effects=effects.filter(f=>f.life<f.duration);
-   baseFlash=Math.max(0,baseFlash-delta);
-   shake=Math.max(0,shake-delta);
-   refreshHUD();drawScene();
-   if(dirtySave&&now-savedTime>800)saveGame()
+     if(autoTimer>0&&!game.combat){autoTimer-=dt;if(autoTimer<=0)go()}
+   }else if(game.duo)interpolate(now);
+   if(game.finished&&endTime>0&&now>=endTime){endTime=0;endScreen()}
+   for(const e of effects)e.age+=dt;
+   effects=effects.filter(e=>e.age<e.duration);
+   heroJump=Math.max(0,heroJump-dt);
+   if(saveAt&&now>=saveAt)saveGame();
+   refreshHUD();
+   const cadence=prefs.reduce||(!game.combat&&!drag?.active)?32:14;
+   if(now-lastRender>=cadence){drawScene();lastRender=now}
  }
- if(toastUntil&&now>toastUntil){show($('msg'),false);toastUntil=0}
- pumpMusic();
- requestAnimationFrame(loop)
-}
-// Only the hosted edition loads the four large backgrounds on demand.
-// The offline HTML and Android package still contain every map.
-const hostedMaps = !ASSETS.field.startsWith('data:');
-const pendingMaps = new Map();
-function loadBackdrop(name){
- if(images[name])return Promise.resolve();
- if(pendingMaps.has(name))return pendingMaps.get(name);
- const retry=new Image();
- retry.src=ASSETS[name];
- const job=retry.decode().then(()=>{
-   images[name]=retry;
-   if(game?.m.bg===name){initBackdrop();drawScene()}
- }).catch(()=>{
-   // An offline or slow connection can still play on the illustrated path.
- }).finally(()=>pendingMaps.delete(name));
- pendingMaps.set(name,job);
- return job
+ if(modal==='trial'&&trial)runTrial(dt);
+ if(modal||bookPreview)advancePortrait(dt);
+ if(toastUntil&&now>=toastUntil){$('msg').hidden=true;toastUntil=0}
+ if($('msg').hidden&&$('game').classList.contains('showing-notice'))$('game').classList.remove('showing-notice');
+ pumpMusic();requestAnimationFrame(loop);
 }
 async function boot(){
- const keys=Object.keys(ASSETS).filter(key=>!hostedMaps||!STAGES.some(m=>m.bg===key));
- if(hostedMaps){
-   loadBackdrop((STAGES[getLocal(SAVE)?.stage]||STAGES[0]).bg);
-   window.addEventListener('online',()=>{if(game)loadBackdrop(game.m.bg)})
- }
- await Promise.all(keys.map(async key=>{
-   const img=new Image();img.src=ASSETS[key];await img.decode();images[key]=img
- }));
- initHUD();setupInput();
- let saved=getLocal(SAVE),fresh;
- if(saved)try{fresh=Battle.resume(saved,onEvent)}catch{saved=null;setLocal(SAVE,null)}
- adopt(fresh||new Battle(0,1,0,onEvent));
- show($('intro'),false);
- if(fresh?.play==='win')endScreen();
- else if(fresh&&(game.wave||game.built||game.clears))message('已恢复进度 · 第 '+game.shownWave+' 波准备中',2.6);
- requestAnimationFrame(loop)
+ setGeometry();migrateSave();menuHero=Number.isInteger(profile.hero)&&HERO[profile.hero]&&unlocked(profile.hero)?profile.hero:0;
+ const cover=new Image();cover.src=COVER;
+ await Promise.all([cover.decode(),Art.load()]);
+ setupInput();showHome();$('intro').hidden=true;
+ const code=new URLSearchParams(location.hash.slice(1)).get('room');
+ if(code&&validCode(code))lobby(code);
+ requestAnimationFrame(loop);
 }
-boot().catch(e=>{console.error(e);$('intro').innerHTML='<b>菜园加载失败</b><span>请用新版 Edge、Chrome 或 Safari 重新打开文件</span>'});
+boot().catch(e=>{console.error(e);$('intro').textContent='菜园加载失败，请用最新版浏览器或 Android 系统 WebView 打开。'});

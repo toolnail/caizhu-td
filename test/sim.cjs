@@ -1,95 +1,166 @@
-const {Battle,TOWERS,STAGES,STEP,dist2}=require('./common.cjs');
-function randomize(seed){return ()=>{seed=(1664525*seed+1013904223)>>>0;return seed/2**32}}
-const plans={
- mix:[2,3,5,1,0,4,3,2,1,0,3,4,3,0],
- plain:[2,0,3,2,1,0,3,0,1,2,0,2,3],
- gold:[5,2,5,3,1,2,4,0,3,1,3,0],
- chain:[3,1,3,5,3,1,3,4,3,1,3,0],
- peas:[0],ice:[1],tomato:[2],star:[3],fungi:[4],none:[],chaos:[3,1,0,1,0,2,0,4,2,5,3,0]
+// A reproducible, non-omniscient player. Spots are scored from the accessible roads,
+// not future spawns. Compare a varied build to spamming one plant and to idle play.
+const {Battle,STAGES,TOWERS,TYPES,GROUND_ONLY,isCamp,FEATURES,plots,near,STEP,rngSeed}=require('./common.cjs');
+const spots=new Map();
+function ranked(m){
+ if(spots.has(m))return spots.get(m);
+ const paths=m.paths.map(r=>Array.from({length:54},(_,j)=>r.at((j+.5)*r.length/54)));
+ const scores=plots(m).map(p=>{
+   let score=0;
+   for(const row of paths){
+     let visible=0;
+     for(let i=0;i<row.length;i++)if(near(row[i],p,182))visible+=.88+.24*i/row.length;
+     score+=Math.sqrt(visible);
+   }
+   return {...p,score};
+ }).sort((a,b)=>b.score-a.score);
+ spots.set(m,scores);return scores;
 }
-function run({stage=0,mode=1,hero=0,tactic='mix',seed=0,skill=0,report=false,inter=false,score=true,long=0}={}){
- let total=0,last=0,hp=12,leaks={},n=0,used=[],timeline=[],waves=[],moves=[];
- const rng=randomize(seed*927+184),plan=plans[tactic];
- const g=new Battle(stage,mode,hero,(ev,a)=>{if(ev==='leak')leaks[a.e.type]=(leaks[a.e.type]||0)+1});
- const space=g.sites.map(s=>{
-   let covered=0,buff=0;
-   for(let p of g.m.paths)for(let d=0;d<p.length;d+=6)if(dist2(s,p.at(d))<=215*215)covered+=6/g.m.paths.length;
-   for(let s1 of g.sites)if(s1!==s&&dist2(s1,s)<=211**2)buff++;
-   return {covered,buff};
- });
- const buy=()=>{
-   if(!plan.length)return;
-   while(true){
-     let acts=[];
-     for(let s of g.sites){
-       if(s.o||s.t?.l>=2)continue;
-       const k=s.t?.k??plan[n%plan.length],l=s.t?s.t.l+1:0;
-       if(k===5&&!s.t&&g.count(5)>=2)continue;
-       const cost=TOWERS[k].cost[l];
-       let rank=(k===5?320+space[s.i].buff*110:space[s.i].covered);
-       rank*=s.t?(s.t.k===5?.80:s.t.k===1?.75:1.01):1.05;
-       if(tactic==='chaos')rank=rng()*680+100;
-       else if(!score)rank=200;
-       else rank*=.87+rng()*.26;
-       if(l===2&&g.wave<2)rank*=.77;
-       if(k===5&&g.wave>8)rank*=.4;
-       acts.push({s,k,cost,l,rank});
+const builds={
+ mixed:['tomato','corn','cactus','rose','bamboo','osmanthus','pine','cherry','mint','apple','aloe','pea','grape','lotus','canola','garlic'],
+ basic:['pea','tomato','corn','mint','cactus','sun','pea','tomato','mint','cactus','corn'],
+ burst:['tomato','cactus','corn','grape','osmanthus','pumpkin','chili','pine','onion','apple','cactus','lotus','canola','grape','grape']
+};
+// Evaluate visible roads and partner bonuses instead of picking the same
+// crowded bend over and over. No wave composition or path of future enemies
+// is consulted. Consider both partners when spotting an undefended lane.
+function planner(g){
+ const rows=g.way.paths.map(path=>Array.from({length:44},(_,i)=>path.at(path.length*(i+.5)/44)));
+ let key='',heat;
+ return function place(k,available,owner){
+   const towers=g.sites.filter(t=>!t.object);
+   const signature=towers.map(t=>t.id+'-'+t.l).join(',');
+   if(signature!==key){
+     key=signature;
+     heat=rows.map(path=>{
+       const samples=path.map(p=>{
+         let power=0,air=0;
+         for(const t of towers)if(near(p,t,g.radius(t))){
+           const n=1+.72*t.l;power+=n;
+           if(!GROUND_ONLY.has(TOWERS[t.k].id))air+=n;
+         }
+         return {p,power,air};
+       });
+       const coverage=samples.reduce((a,t)=>a+t.power,0)/samples.length;
+       return {samples,coverage};
+     });
+   }
+   const air=!GROUND_ONLY.has(TOWERS[k].id);
+   let best,high=-1;
+   for(const s of available){
+     if(towers.some(t=>near(t,s,1)))continue;
+     const radius=g.rangeAt(k,s);
+     let score=0;
+     for(const {samples,coverage} of heat){
+       let n=0;
+       for(const a of samples)if(near(a.p,s,radius)){
+         n+=(1+Number(air&&a.air<1)*.38)/(1+a.power*.23);
+       }
+       score+=(Math.sqrt(n)+.12*n)/(1+.63*coverage);
      }
-     if(!acts.length)return;
-     acts.sort((a,b)=>b.rank-a.rank);
-     let a=acts.find(a=>a.cost<=g.gold && a.rank>=acts[0].rank*.81);
-     if(!a)return;
-     if(a.s.t)g.upgrade(a.s.i);
-     else{g.buy(a.s.i,a.k);n++}
-     used.push(a.s.i+'-'+a.k+':'+a.l);moves.push([g.combat?g.wave:g.wave+1,g.combat?g.time:0,a.s.i,a.k,a.l])
+     if(g.partnerAt(s,k,owner))score*=1.18;
+     if([TYPES.aloe,TYPES.osmanthus,TYPES.willow].includes(k)){
+       const n=towers.filter(t=>near(t,s,radius)&&t.k!==k).length;
+       score*=1+Math.min(5,n)*.17;
+     }
+     if(high<score){high=score;best=s}
+   }
+   return best;
+ };
+}
+function bot(g,style='mixed',skill=1,random=rngSeed(5)){
+ const order=builds[style]||[style],choices=ranked(g.m);
+ const landPriority=new Map();
+ for(const spot of choices){
+   const b=g.section(spot.x,spot.y);
+   if(b&&!landPriority.has(b.zone))landPriority.set(b.zone,spot.score);
+ }
+ const bought=[0,0],place=skill===2?planner(g):null;
+ return function play(){
+   const grass=choices.filter(p=>!g.placeError(p.x,p.y));
+   const old=g.foes.reduce((a,b)=>Math.min(b.left,a),Infinity);
+   for(let owner=0;owner<g.players.length;owner++){
+     const available=g.zone?grass.filter(p=>g.zone.cells[p.index]===owner):grass;
+     const p=g.players[owner],defending=old<(skill===2?780:470)||g.foes.length>16;
+     const focus=g.focusFor(owner);
+     if(focus&&defending&&focus.object)g.act(owner,{op:'focus',id:0});
+     else if(!focus&&(!g.combat||!defending&&(available.length<4||skill>0))){
+       const priority=s=>{
+         let v=landPriority.get(s.zone)||0;
+         if(!s.feature)v+=5;
+         if(isCamp(s))v+=(s.opens<=g.shownWave+1?4:0) + (s.feature===6?1:0);
+         if(skill===2)v+=FEATURES[s.feature].bounty/12;
+         return v+.2*g.shooters(owner,s).length-s.hp*.0013;
+       };
+       const options=g.sites.filter(s=>s.object&&g.shooters(owner,s).length&&
+         (!g.combat||!s.feature||available.length<4||isCamp(s)&&s.opens<=g.shownWave+skill&&skill));
+       options.sort((a,b)=>priority(b)-priority(a));
+       if(options.length&&(skill||!available.length)){
+         const choice=options[0];g.act(owner,{op:'focus',id:choice.id});
+       }
+     }
+     if(skill&&g.foes.length>=6){
+       const first=g.foes.reduce((a,b)=>a.left<b.left?a:b);
+       if(!p.cd[0]&&(first.left<500||g.foes.length>15)&&!g.foes.some(e=>e.freeze>0))g.act(owner,{op:'cast',k:0});
+       if(!p.cd[1]&&(first.left<310||g.foes.length>12)){
+         const dense=g.foes.filter(e=>e.left<=first.left+900).map(e=>({e,n:g.foes.filter(b=>near(e,b,100)).length})).sort((a,b)=>b.n-a.n)[0].e;
+         g.act(owner,{op:'cast',k:1,x:dense.x,y:dense.y});
+       }
+     }
+     const need=g.sites.filter(s=>s.owner===owner&&s.l<2);
+     const plan=skill===2?[owner?0:1,2,owner?1:0,3,4,0,1,0,2,1,4,0,1,0]:[0,1,2,3,4,1,0,2,0,1];
+     const idx=bought[owner];
+     let k=g.duo?g.hands[owner][plan[idx%plan.length]]:TYPES[order[idx%order.length]];
+     if(g.count(k,owner)>=TOWERS[k].limit)k=g.duo?g.hands[owner][0]:TYPES.pea;
+     const cost=TOWERS[k].cost[0];
+     if(need.length>=4||g.count(k,owner)>=TOWERS[k].limit){
+       need.sort((a,b)=>(b.hits+50)/(b.l+1)**2-(a.hits+50)/(a.l+1)**2);
+       const t=need[0];
+       if(t&&p.gold>=TOWERS[t.k].cost[t.l+1]){g.act(owner,{op:'upgrade',id:t.id});continue}
+       if(need.length>=5||!t)continue;
+     }
+     if(p.gold>=cost){
+       let skip=Math.floor(random()*(skill===2?1:skill?9:52));
+       let best;
+       if(place)best=place(k,available,owner);
+       else for(const n of available)if(!g.placeError(n.x,n.y)){
+         best=n;if(!skip--)break;
+       }
+       if(best){
+         // Snap the same way that a tap on the pad would in the client.
+         const spot=available.find(pad=>near(best,pad,39)&&!g.placeError(pad.x,pad.y))||best;
+         if(!g.act(owner,{x:spot.x,y:spot.y,op:'plant',k}))bought[owner]++;
+       }else if(need.length&&p.gold>=TOWERS[need[0].k].cost[need[0].l+1]){
+         g.act(owner,{op:'upgrade',id:need[0].id});
+       }
+     }
    }
  };
- while(g.play==='ready'){
-  if(long>0&&g.wave>=long)break;
-  let coins=g.gold;
-  buy();
-  g.start();
-  let count=0,maxD=0,uses=0;
-  while(g.combat&&count++<12000){
-   if(count%30===0){
-     let top=Math.max(...g.foes.map(e=>1-e.left/e.path.length));
-     if(inter)buy();
-     maxD=Math.max(maxD,top);
-     if(skill&&top>(skill===1?.72:.55)){
-       if(!g.cd[0]&&(g.foes.length>=3||top>.87)){if(g.cast(0)){uses++;moves.push([g.wave,g.time,-1,0])}}
-       let v=g.foes.find(e=>e.boss)||g.foes.slice().sort((a,b)=>a.left-b.left)[0];
-       if(v&&!g.cd[1]&&(top>.77||v.boss)){if(g.cast(1,v.x+Math.cos(v.angle)*38,v.y+Math.sin(v.angle)*38)){uses++;moves.push([g.wave,g.time,-1,1,v.x+Math.cos(v.angle)*38,v.y+Math.sin(v.angle)*38])}}
+}
+function run(stage,duo,style='mixed',skill=1,mode=1,seed=1572){
+ const g=new Battle(stage,mode,0,()=>{},duo,seed),act=bot(g,style,skill,rngSeed(seed));
+ let peak=0;
+ for(let i=0;i<60000&&!g.finished;i++){
+   if(i%30===0&&style!=='idle')act();
+   if(!duo&&!g.combat){
+     if(style!=='idle'){
+       for(let j=0;j<4;j++)act();
+       for(let j=0;j<(g.wave?105:375);j++){if(j%30===0)act();g.step()}
      }
+     g.start();
    }
-   g.step(STEP);
-  }
-  if(count>=12000)throw Error('stuck');
-  total+=Math.round(g.time);
-  waves.push([g.wave,g.hp,Math.round(g.time),Math.round(maxD*100),g.gold,Math.round(g.damage-last),uses]);
-  if(report)console.log([g.wave,g.hp,Math.round(g.time),Math.round(maxD*100)+'%',coins+' -> '+g.gold,Math.round(g.damage-last),uses,used.join(' ')].join('\t'));
-  used=[];last=g.damage;hp=g.hp;
-  if(long>g.wave&&g.play==='win')g.toEndless();
-  timeline.push(g.hp);
+   g.step();
+   peak=Math.max(peak,g.foes.length);
  }
- if(report)console.log('HP / time',g.hp,total,leaks,'damage per site',g.sites.map(s=>s.t?s.t.k+'='+Math.round(s.t.hits):null).join(' '));
- return {wave:g.wave,total,health:g.hp,kills:g.kills,leaks,timeline,waves,moves,board:g.sites.map(s=>s.t?[s.t.k,s.t.l]:null)};
+ return {stage:g.m.name,mode:duo?'双':'单',play:g.play,w:g.wave,hp:g.hp,peak,built:g.built,t:Math.round(g.battleTime),dmg:Math.round(g.damage)};
 }
-if(!module.parent){
- if(process.argv[2]==='sample'){
-  run({stage:+process.argv[3]||0,mode:+(process.argv[4]??1),tactic:process.argv[5]||'mix',hero:+process.argv[6]||0,skill:+process.argv[7]||0,seed:+process.argv[8]||0,report:true,inter:process.argv[9]==='1',long:+process.argv[10]||0});
- }else{
-  const reps=+process.argv[2]||3;
-  for(let stage=0;stage<4;stage++){
-   console.log(STAGES[stage].name,'  wave.hp - no skill  / with skills');
-   for(let tactic of (process.argv[4]||'mix,plain,chaos,gold,chain,peas,ice,tomato,star,fungi').split(',')){
-    let parts=[];
-    for(let skill of [0,1]){
-     const sims=Array.from({length:reps},(_,seed)=>run({stage,tactic,seed,mode:+(process.argv[3]??1),skill}));
-     parts.push(sims.map(v=>v.wave+'.'+String(v.health).padStart(2,'0')).join('  '));
-    }
-    console.log(tactic.padEnd(8),...parts.map(x=>'   '+x));
-   }
-  }
+module.exports={run,bot};
+if(require.main===module){
+ const style=process.argv[2]||'mixed',skill=+(process.argv[3]||'1'),mode=+(process.argv[4]||'1');
+ const results=[];
+ for(const {stage} of STAGES){
+   if(process.argv[5]!=='duo')results.push(run(stage,false,style,skill,mode));
+   if(stage>0&&process.argv[5]!=='solo')results.push(run(stage,true,style,skill,mode));
  }
+ console.table(results);
 }
-module.exports=run;

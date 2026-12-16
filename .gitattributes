@@ -3,3 +3,4 @@
 *.webp binary
 *.apk binary
 *.zip binary
+*.cmd text eol=crlf

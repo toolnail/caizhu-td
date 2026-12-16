@@ -1,288 +1,441 @@
-let confirmSell=-1,sellUntil=0;
-function openTower(i){
- confirmSell=-1;
- const s=game.sites[i],t=s.t,q=TOWERS[t.k];
- const x=s.x>W/2?s.x-432:s.x+79,y=cap(s.y-135,106,390);
- html($('gameSub'),'<section class="pop clickable" id="towerPop" style="left:'+x+'px;top:'+y+'px;--tint:'+q.bg+'">'+
-   '<div class="row topname"><div class="smIcon">'+pic('tower'+t.k)+'</div><div><h3>'+q.name+' <span id="tier"></span></h3><span id="stats"></span></div></div>'+
-   '<div id="towerText"></div><div class="row priority"><button id="priority">'+ico('aim')+'<span id="pref"></span>'+ico('retry')+'</button><span id="damage"></span></div>'+
-   '<div class="row trade"><button id="up" class="btn green"></button><button id="sell" class="btn amber"></button></div>'+
-   '<button class="smallx" aria-label="关闭炮塔面板" id="unpick">'+ico('cross')+'</button></section>');
- $('unpick').onclick=clearSelection;
- $('up').onclick=()=>upgradeSite(i);
- $('sell').onclick=()=>{
-   if(confirmSell!==i||performance.now()>sellUntil){
-     confirmSell=i;sellUntil=performance.now()+2600;
-     $('sell').textContent='确定卖出';$('sell').classList.add('red');return
-   }
-   game.sell(i);clearSelection()
- };
- $('priority').onclick=()=>{
-   t.mode=(t.mode+1)%PRIORITY.length;refreshPanel(true);sound('select')
- };
- refreshPanel(true)
+let menuStage=0,menuMode=1,menuHero=0,menuPage=0,outfitPage=0,bookPage=0,bookTab=0,bookItem=0;
+let menuEscort=true,wardrobeParent='';
+function routeTabs(){
+ return '<div class="tabs route-tabs">'+btn('scenario:1',ico('flag',25)+'护送蛋车',menuEscort?'on':'')+btn('scenario:0','经典守点',!menuEscort?'on':'')+'</div>';
 }
-function guide(tab=0){
- if(modal==='pause')dialogParent='pause';
- const body='<div class="tabs">'+['怎么玩','炮塔图鉴','菜猪图鉴'].map((txt,i)=>'<button id="tab'+i+'">'+txt+'</button>').join('')+'</div><div id="pages"></div>';
- openDialog('guide','菜园手册','guidePanel',body);
- const sections=[
-   ['tower0','先在弯道建塔','点木桩上的「＋」，再选下方炮塔。也可拖动炮塔建造。点猪洞能看路线。点已建的塔升级、出售或改优先目标。'],
-   ['obj0','清障赚金币','点宝箱、木箱、石堆或草莓丛，射程内的塔会集火清理。清空后既得金币，也能多建一座塔。'],
-   ['pig4','点菜猪，集中火力','菜猪走到宝宝面前就会扣爱心。点一只猪集火，再点一次取消。守住整关就赢，满血得三星，剩 7 心以上得两星。'],
-   ['comet','危急时放技能','冰雪风暴冻住全场。糖果流星需要再点一下落点。技能免费，战斗时才会冷却。点宝宝可以换装，获得不同加成。']
- ];
- const update=()=>{
-   for(let i=0;i<3;i++){
-     $('tab'+i).classList.toggle('active',tab===i);
-     $('tab'+i).onclick=()=>{tab=i;update()}
-   }
-   if(tab===0)html($('pages'),'<div class="tutorialGrid">'+sections.map(([key,h,desc])=>'<article>'+pic(key)+'<div><h3>'+h+'</h3><p>'+desc+'</p></div></article>').join('')+'</div>'+
-    '<div class="quickKeys">'+[['1 – 6','选塔'],['Q / E','技能'],['U','升级'],['空格','暂停'],['F','倍速'],['Esc','取消']].map(([k,t])=>'<span><kbd>'+k+'</kbd>'+t+'</span>').join('')+'</div>'+
-    '<p class="footnote">战斗时点右下角可自动出战。通关后可继续挑战无尽模式。</p>');
-   else if(tab===1)html($('pages'),'<div class="towerGrid">'+TOWERS.map((q,i)=>
-    '<article><div class="row">'+pic('tower'+i)+'<div><h3>'+q.name+'<em>'+q.tag+'</em></h3><div class="price">'+money(q.cost[0])+'　射程 '+game.range(i,0)+'</div></div></div><p>'+q.tip+'</p><small>升级需要 '+q.cost[1]+' / '+q.cost[2]+' 金</small></article>').join('')+'</div>');
-   else html($('pages'),'<div class="pigGrid">'+PIGS.map((q,i)=>
-    '<article>'+pic('pig'+i)+'<div><h3>'+q.name+'<em>'+q.tag+'</em></h3><p>'+q.tip+'</p></div></article>').join('')+'</div>')
- };update()
+function clearedKey(st,d,escort){return (escort?'road-':'')+st+'-'+d}
+let linkIndex=0,backTo='',returnPage='',lastTrigger=null;
+const chooseText=['入门','进阶','困难','险境'];
+function showHome(){
+ if(game&&!game.duo)saveGame();
+ game=null;me=0;modal='';backTo='';hideTip();
+ $('battle').hidden=true;$('veil').hidden=true;$('msg').hidden=true;toastUntil=0;
+ const home=$('home');home.hidden=false;home.style.backgroundImage='url("'+COVER+'")';
+ home.innerHTML=`<h1 class="home-sub">一起护送咸鸭蛋回家</h1>
+ <div class="row home-corner">${circle('sound',prefs.audio?'sound':'mute','声音开关')}${circle('settings','settings','游戏设置')}</div>
+ <nav class="home-nav">
+ ${btn('lobby',ico('users',43)+'双人联机'+ico('arrow',35),'btn primary')}
+ ${btn('solo',ico('single',41)+'单人闯关'+ico('next',32),'btn')}
+ <div class="home-tools">${btn('guide',ico('book',29)+'菜园图鉴','plain')}<i class="sep"></i>${btn('wardrobe',ico('bell',28)+'宝宝衣柜','plain')}</div>
+ </nav><small class="home-version">v${VERSION}</small>`;
+ updateAudio();
 }
-function waveInfo(){
- const g=game,plan=g.plan;
- let remaining=plan.events.slice(g.combat?g.pointer:0).map(p=>p.type);
- if(g.combat)remaining.push(...g.foes.map(e=>e.type));
- const types=[...new Set(remaining)].sort((a,b)=>b-a);
- const lines=types.map(i=>{
-   const q=PIGS[i];
-   return '<div class="brief">'+pic('pig'+i)+'<b>'+q.name+'</b><strong>× '+remaining.filter(k=>k===i).length+'</strong><span>'+q.tag+'</span><p>'+q.tip+'</p></div>'
- }).join('');
- const stage=g.endless?'无尽挑战':g.m.name;
- const body='<div class="subline">'+stage+'　·　第 '+g.shownWave+' 波　·　'+(g.combat?'剩余':'来袭')+' '+remaining.length+' 只'+(plan.boss?'　·　首领波':'')+'</div>'+
-  '<div class="briefList">'+lines+'</div><p class="footnote">本波 '+g.m.paths.length+' 个入口　·　'+(g.combat?'数量包含场上菜猪和待出场队伍':'出场顺序')+'</p>'+
-  (!g.combat?'<div class="queue">'+plan.events.slice(0,32).map(e=>pic('pig'+e.type)).join('')+(plan.events.length>32?'…':'')+'</div>':'')+
-  '<div class="actions"><button class="btn amber" id="know">返回战场</button></div>';
- openDialog('wave','菜猪情报','wavePanel'+(types.length>=7?' dense':''),body);
- $('know').onclick=backDialog;
-}
-function endScreen(){
- const g=game,win=g.play==='win',end=g.endless;
- const mins=Math.floor(g.battleTime/60),secs=String(Math.floor(g.battleTime)%60).padStart(2,'0');
- let line=win?'守住了 '+g.m.name+'！':end?'无尽挑战 · 守住 '+(g.wave-1)+' 波':'在第 '+g.wave+' 波被菜猪挤进来了';
- let text=win?(credit||(g.stars===3?'一颗爱心都没丢，完美守护！':'换个布阵，试试满血三星吧！')):end?'无尽最高纪录 · '+(records[recKey(g.stage,g.mode)]?.high||g.m.waves)+' 波':'试试在转弯处放冰沙杯，再让电星星连锁攻击。';
- let buttons=win?'<button class="btn cream" id="choose">选关</button><button class="btn amber" id="extend">无尽挑战</button><button class="btn green" id="nextLevel">'+(g.stage<3?'下一关':'再玩一次')+'</button>':
-  '<button class="btn cream" id="choose">选关</button><button class="btn amber" id="again">重开本关</button><button class="btn green" id="retryWave">'+ico('retry')+'重试本波</button>';
- openDialog('end',win?'守护成功':end?'无尽战绩':'差一点点','endPanel',
-  '<div class="endArt">'+pic(win?'baby'+g.hero:g.endless?'pig8':'pig0')+(win?stars(g.stars):'')+'</div><h3>'+line+'</h3>'+
-  '<div class="endStats"><div>爱心<b>'+g.hp+' / 12</b></div><div>击退菜猪<b>'+g.kills+' 只</b></div><div>战斗用时<b>'+mins+':'+secs+'</b></div></div>'+
-  '<p class="subline reward">'+text+'</p><div class="actions">'+buttons+'</div>',false);
- $('choose').onclick=()=>levelMenu();
- if(win){
-   $('extend').onclick=()=>{g.toEndless();popDown();saveGame();message('无尽开始！每波都会变得更难')};
-   $('nextLevel').onclick=()=>{popDown();newRun(Math.min(3,g.stage+1),g.mode)}
- }else{
-   $('again').onclick=()=>{popDown();newRun()};
-   $('retryWave').onclick=()=>{
-     let old=g.startSnap;popDown();adopt(Battle.resume(old,onEvent),true);message('已回到第 '+game.shownWave+' 波开始前，请重新布阵')
-   }
+function dialog(id,title,icon,body,cls='',head='',close='back'){
+ if(id!=='trial')trial=null;
+ hideTip();$('msg').hidden=true;toastUntil=0;drag=null;
+ const v=$('veil');
+ if(!modal)lastTrigger=document.activeElement;
+ // Solo freezes the scene behind a dialog. Remove transient placement ink first.
+ if(game&&(picked>=0||point||aim==='move'||aim==='chooseTower'||bridgePin>=0)){
+   clearSelection();refreshHUD(true);drawScene();
  }
+ modal=id;v.hidden=false;
+ v.innerHTML=`<section class="panel ${cls}" role="dialog" aria-modal="true" aria-label="${title}">
+ <div class="panel-head"><span class="stamp">${ico(icon,29)}</span><h2>${title}</h2>${head}<i class="grow"></i>
+ ${close?circle(close,'close','关闭',24):''}</div>${body}</section>`;
+ updateAudio();
 }
-function refreshPanel(force=false){
- const p=$('towerPop'),s=game.sites[select],t=s?.t;if(!p||!t)return;
- const q=TOWERS[t.k],l=t.l,cost=q.cost[l+1]||0;
- const dmg='累计伤害 '+num(t.hits);
- if($('damage').textContent!==dmg)$('damage').textContent=dmg;
- if(confirmSell>=0&&performance.now()>sellUntil){confirmSell=-1;force=true}
- if(!force&&p.dataset.check===[l,game.gold>=cost,t.perk,game.hp].join('/'))return;
- p.dataset.check=[l,game.gold>=cost,t.perk,game.hp].join('/');
- $('tier').textContent='★'.repeat(l+1);
- let val=num(q.dmg[l]*(game.hero===3?(game.hp<7?1.18:1.1):1));
- $('stats').textContent='攻击 '+val+'　射程 '+game.radius(s)+'　'+String(num(q.rate[l]/(1+t.perk)*100)/100)+' 秒';
- $('towerText').innerHTML=q.effect[l]+(t.perk?'<b>　蜜速 +'+num(t.perk*100)+'%</b>':'');
- $('pref').textContent='优先'+PRIORITY[t.mode];
- $('up').innerHTML=cost?ico('upgrade')+'升级　'+money(cost):'★ 已满级';
- $('up').disabled=!cost;$('up').classList.toggle('dim',cost>game.gold||!cost);
- if(confirmSell!==select){
-   $('sell').innerHTML='出售 '+money(game.refund(t));
-   $('sell').classList.remove('red')
- }
- $('up').onpointerenter=e=>{
-   if(e.pointerType!=='mouse'||!cost)return;
-   tipAt($('up'),'<strong>升到 '+(l+2)+' 级</strong>'+q.effect[l+1]+'<div class="accent">攻击 '+num(q.dmg[l+1]*(game.hero===3?(game.hp<7?1.18:1.1):1))+'　射程 '+game.range(t.k,l+1)+'</div>')
- };$('up').onpointerleave=hideTip;
-}
-function upgradeSite(i){
- const t=game.sites[i].t;if(!t)return;
- const cost=TOWERS[t.k].cost[t.l+1];
- if(!cost){message('已经满级啦！',1.3);return}
- if(!game.upgrade(i)){sound('error');message('升级还差 '+(cost-game.gold)+' 枚金币',1.45,true);return}
- confirmSell=-1;hideTip();refreshPanel(true)
-}
-function openDialog(kind,title,cls,body,close=true,art=''){
- if(!modal){
-   clearSelection();show($('msg'),false);dialogParent='';
-   $('hud').inert=true;$('fieldButtons').inert=true;
- }
- modal=kind;hideTip();updateAudio();
- const veil=$('veil');
- html(veil,'<section role="dialog" aria-label="'+title+'" aria-modal="true" class="panel '+cls+'">'+
-  '<div class="crown wood"><span class="leafL">'+ico('leaf')+'</span><h2 class="stroke">'+title+'</h2><span class="leafR">'+ico('leaf')+'</span></div>'+
-  (art?'<div class="popArt">'+pic(art)+'</div>':'')+
-  (close?'<button class="close red btn" id="backDialog" aria-label="返回游戏">'+ico('cross')+'</button>':'')+
-  '<div class="inside">'+body+'</div></section>');
- show(veil,true);veil.onclick=e=>{if(e.target===veil&&close)backDialog()};
- if(close)$('backDialog').onclick=backDialog;
- if(document.activeElement?.tagName==='BUTTON')document.activeElement.blur();
-}
-function trapFocus(e){
- const buttons=[...$('veil').querySelectorAll('button:not(:disabled),a[href]')];
- if(!buttons.length)return;
- const ix=buttons.indexOf(document.activeElement);
- e.preventDefault();buttons[(ix+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus()
-}
-function popDown(){
- modal='';dialogParent='';show($('veil'),false);$('veil').innerHTML='';$('veil').onclick=null;
- $('hud').inert=false;$('fieldButtons').inert=false;
- uiDirty=true;prevFrame=0;hoverSite=-1;updateAudio()
+function closeModal(){
+ trial=null;modal='';backTo='';$('veil').hidden=true;$('veil').innerHTML='';prevFrame=0;
+ if(lastTrigger?.isConnected)lastTrigger.focus({preventScroll:true});
+ updateAudio();
 }
 function backDialog(){
- if(!modal)return;
- if(modal==='end')return;
- if(modal==='supportZoom'){supportMenu();return}
- if(modal==='confirm'){if($('cancel'))$('cancel').click();return}
- if(dialogParent==='pause'&&modal!=='pause'){pauseMenu();return}
- if(game.finished){endScreen();return}
- popDown()
+ if(modal==='lobby'&&$('roomPad')&&!$('roomPad').hidden){roomDial(false);return}
+ switch(modal){
+   case 'end':return;
+   case 'trial':trial=null;guide();return;
+   case 'waiting':case 'connecting':leaveRoom();lobby();return;
+   case 'leave':case 'restart':case 'settings':case 'guide':case 'wardrobe':case 'support':
+     if(backTo==='wardrobe'){backTo=wardrobeParent;wardrobe();return}
+     if(backTo==='pause'){pauseMenu();return}
+     if(backTo==='settings'){settingsMenu();return}
+     if(backTo==='stages'){stageMenu();return}
+     break;
+   case 'zoomSupport':supportMenu();return;
+   case 'replace':stageMenu();return;
+   case 'lobby':case 'stages':if(game){pauseMenu();return}break;
+ }
+ closeModal();
 }
-function pauseGame(auto=false){
- if(modal){if(modal==='pause'&&!auto)popDown();return}
- if(game.finished)return;
- pauseMenu()
+// Touch screens get a fixed keypad inside the room sheet. Android's full
+// landscape keyboard can otherwise cover the input and Join together.
+function roomDial(show){
+ const code=$('roomCode'),keys=$('roomPad');
+ if(!keys||!code)return;
+ const sheet=code.closest('.lobby');
+ keys.hidden=!show;sheet.classList.toggle('typing',show);
+ sheet.querySelector('h2').textContent=show?'输入房间码':'双人联机';
+ if(show){
+   setText('networkError','');
+   code.setSelectionRange(code.value.length,code.value.length);
+ }else code.blur();
+}
+function enterDigit(key){
+ const code=$('roomCode');
+ if(!code||$('roomPad')?.hidden)return;
+ const value=code.value;
+ code.value=key==='erase'?value.slice(0,-1):key==='reset'?'':cleanCode(value+key);
+ code.setSelectionRange(code.value.length,code.value.length);
+ setText('networkError','');
+}
+function lobby(fill='',reason=''){
+ const local=!!ROOM_SERVER,mobile=ROOM_SERVER?.nearby,seat=storedSeat();
+ const same=seat&&(local?seat.token:seat.guest)&&validCode(seat.code||'');
+ if(!validCode(fill))fill='';
+ const description=mobile?'你正通过房主的手机加入游戏。请保持在同一个 Wi-Fi 或热点下。':local?'两台设备打开同一台服务器的地址，扫码或输入房间码加入。':'房主创建房间，同伴输入 6 位数字加入。';
+ dialog('lobby','双人联机','users',`
+ <div class="coop-columns">
+  <section class="coop-left">
+   <div class="lobby-art">${Art.tag('b9')}${Art.tag('egg0')}${Art.tag('e0_1')}</div>
+   <h3>${mobile?'一起守护咸鸭蛋':menuEscort?'双人选路，护送蛋车':'两个人，守住一颗蛋'}</h3>
+   <p>${mobile?'输入房间码加入房主的对局。<br>玩法和地图由房主的手机同步。':menuEscort?'击退抢蛋队，蛋车沿途分段前进。<br>近路省推力，绕路在第 1、3 站拿盾。':'选好塔点加号放下，点障碍集火。<br>和队友相邻放不同塔，攻击 +12%。'}</p>
+   <small>全图或分区各半 · 每人抽 5 张 · ${PREP} 秒开波</small>
+  </section>
+  <section class="coop-right">
+   <p class="note">${description}</p>
+    ${mobile?'':btn('create',ico('users',31)+'创建房间','btn primary')}
+   ${ANDROID?btn('nearby',ico('link',28)+'同网建房 · 扫码玩','btn blue'):''}
+   <div class="or"><span>${mobile?'加入手机房间':'或加入同伴'}</span></div>
+   <div class="row"><input id="roomCode" placeholder="6 位数字" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="房间码" value="${fill}">
+    ${btn('join','加入'+ico('arrow',25),'btn green')}</div>
+   ${same?btn('rejoin',ico('refresh',21)+'重连房间 '+esc(seat.code),'plain resume'):''}
+   <div id="networkError" role="status">${esc(reason)}</div>
+  </section>
+  <div id="roomPad" hidden aria-label="房间码数字键盘">${['1','2','3','4','5','6','7','8','9','reset','0','erase'].map(k=>btn('digit:'+k,k==='reset'?'清空':k==='erase'?'退格':k,'tile digit'+(k.length>1?' edit-key':''))).join('')}</div>
+ </div>
+ <div class="net-note">${ico('link',23)}<span>${ANDROID?'房间码直连使用 PeerJS 配对。同网建房时，朋友连相同 Wi-Fi 或热点后扫码加入。':local?'房间由当前服务器运行，不依赖外部配对服务。':'房间码直连使用 PeerJS 配对。游戏中请保持房主页面在前台。'}</span></div>`,'lobby',
+ mobile?'<span class="badge">同网扫码</span>':routeTabs());
+ const input=$('roomCode');
+ if(ANDROID||matchMedia('(pointer:coarse)').matches){
+   input.inputMode='none';
+   input.onfocus=()=>roomDial(true);
+   input.onclick=()=>{if($('roomPad').hidden)roomDial(true)};
+ }
+ input.oninput=e=>{if(!e.isComposing)e.target.value=cleanCode(e.target.value);setText('networkError','')};
+ $('roomCode').onpaste=e=>{
+   const text=e.clipboardData?.getData('text');
+   if(text){e.preventDefault();e.currentTarget.value=cleanCode(text)}
+ };
+}
+function connectRoom(mode){
+ const code=cleanCode($('roomCode')?.value||'');
+ if(mode==='join'&&!validCode(code)){
+   $('roomCode').focus();setText('networkError','请输入 6 位数字房间码');return;
+ }
+ const text=mode==='nearby'?'正在打开同网房间…':mode==='create'?'正在搭建小屋…':'正在寻找同伴…';
+ dialog('connecting','双人联机','users',`<div class="center-box">${Art.tag('b0','big-baby')}<h3>${text}</h3><p class="note">${mode==='nearby'?'正在准备二维码':ROOM_SERVER?'正在连接房间服务器':'正在通过 PeerJS 配对'}</p>${btn('back','取消','btn')}</div>`,'waiting-small');
+ net=new Coop(menuEscort);linkIndex=0;net.open(mode,code);
+}
+function waitingRoom(){
+ const url=inviteURL(net.code,linkIndex),nearby=net.localLinks,links=nearby||ROOM_SERVER?.links;
+ let qr='';
+ if(url&&window.qrcode){
+   const gen=qrcode(0,'M');gen.addData(url);gen.make();
+   qr='<div class="qr">'+gen.createSvgTag({cellSize:4,margin:10,scalable:true})+'</div>';
+ }
+ dialog('waiting','等同伴进来','users',`
+ <div class="waiting-body">
+ <div class="stack">
+ <small>${nearby?'让同伴用浏览器扫码':'把房间码告诉同伴'}</small>
+ <div class="room-key" id="roomKey">${net.code}</div>
+ <div class="row">${btn('copyCode',ico('copy',24)+'复制房间码','btn primary')+ (url?btn('copyLink',ico('link',23)+'复制邀请链接','btn'):'')}</div>
+ <p class="note">两人到齐就会抽地图并自动倒数。<br>${nearby?'仅在可信的 Wi-Fi 或热点下使用。<br>请保持此页面打开，离开会关闭房间。':ROOM_SERVER?'请保持房间服务器运行。':'请保持此页面打开，避免房主掉线。'}</p></div>
+ <div class="wait-right">${qr||Art.tag('e0_1','wait-pig')}<p>${nearby?'同一 Wi-Fi 或手机热点':qr?'同伴也可以扫码加入':'同伴打开同版游戏<br>选「双人联机」输入房间码'}</p></div>
+ </div>
+ ${links?.length?'<div class="lan-row"><span>局域网地址　'+esc(url.split('#')[0])+'</span>'+(links.length>1?btn('nextIP','切换网卡','btn xs'):'')+'</div>':''}
+ <div class="net-note">${ico('shuffle',25)} ${net.escort?'护送蛋车':'经典守点'}　·　随机 ${DUO_MAPS.length} 张地图　·　困难地图优先　·　仅限两人</div>`,'waiting');
+}
+function leaveRoom(){
+ if(net)net.close();net=null;game=null;me=0;showHome();
+}
+async function copyValue(value){
+ try{
+   if(!navigator.clipboard?.writeText)throw Error();
+   await navigator.clipboard.writeText(value);
+ }catch{
+   const el=document.createElement('textarea');el.value=value;el.style.cssText='position:fixed;top:-500px;user-select:text';
+   document.body.appendChild(el);el.select();
+   const ok=document.execCommand('copy');el.remove();
+   if(!ok){message('请手动复制 '+value,4);return}
+ }
+ message('已复制',1.4);
+}
+// The small map cards use the same roads and pigment as the full field.
+// Keep a handful of characteristic groves so the route still reads at 250px.
+const landscapeCards=new Map();
+function preview(m){
+ if(!landscapeCards.has(m)){
+   const cv=document.createElement('canvas');cv.width=540;cv.height=237;
+   const c=cv.getContext('2d'),base=LAND[m.biome],rand=rngSeed(m.seed+52);
+   c.scale(.375,.331);c.translate(0,-66);c.lineCap='round';c.lineJoin='round';
+   c.fillStyle=base[0];c.fillRect(0,66,1440,718);
+   c.imageSmoothingQuality='medium';c.save();c.globalAlpha=.4;c.globalCompositeOperation='multiply';
+   c.drawImage(Art.sprites.pastel0.source,0,66,1440,718);c.restore();
+   const sites=[m.goal,...m.paths.map(p=>p.first)];
+   const trees=GROVES[m.biome][0];
+   for(let i=0;i<210;i++){
+     const x=rand()*1440,y=68+rand()*708;
+     if(i%3)oval(c,x,y,3+rand()*16,3+rand()*7,i%2?'#fff5c36b':'#57813437');
+     else tuft(c,x,y,1,'#47642d8a');
+   }
+   paintRiver(c,m,true);
+   const candidates=sceneryPlots(m).map(p=>({...p,r:rand()})).sort((a,b)=>a.r-b.r);
+   for(const p of candidates){
+     if(sites.some(q=>near(q,p,145)))continue;
+     const margin=Math.min(...(m.roads||m.paths).map(a=>Math.sqrt(a.distance2(p.x,p.y))));
+     if(margin<59)continue;
+     const size=Math.min(137,2*margin-39),idx=sites.length;
+     const key=idx%5===0?GROVES[m.biome][2][1]:trees[idx%trees.length];
+     oval(c,p.x,p.y+size*.29,size*.38,size*.115,'#3c3e233a');
+     Art.paint(c,'f'+key,p.x,p.y,size,rand()<.5?1:-1);
+     sites.push(p);if(sites.length>21)break;
+   }
+   pathRoad(c,m,'#af8954',96,6);pathRoad(c,m,'#744522',89,1);
+   pathRoad(c,m,base[2],75);pathRoad(c,m,'#fff3ce91',37,-3);
+   for(const b of crossingPlan(m)){
+     paintSpan(c,m,b);
+     Art.paint(c,'crossing'+b.kind,b.x,b.y-8,117);
+   }
+   for(const [i,path] of m.paths.entries()){
+     const p=path.first;
+     localDraw(c,p.x,p.y,1,()=>{
+       oval(c,0,18,37,14,'#69492877');
+       pathInk(c,'M-12 20 L-12 -47 L55 -35 L35 -17 L54 -3 L-12 -13',gateColors[i],PEN,10);
+     });
+   }
+   if(m.track){
+     if(m.ways){
+       c.setLineDash([15,22]);c.strokeStyle='#246e83';c.lineWidth=11;
+       strokeBranch(c,m.ways[1].track,m.track);
+     }
+     c.beginPath();for(const p of m.track.pts)c.lineTo(p.x,p.y);
+     c.setLineDash([20,28]);c.strokeStyle='#ba4421';c.lineWidth=13;c.stroke();c.setLineDash([]);
+     Art.paint(c,'cart2',m.goal.x,m.goal.y-8,173);
+   }
+   const pos=m.track?m.track.first:m.goal,y=cap(pos.y,143,698);
+   oval(c,pos.x,y+45,65,19,'#f7c758',PEN,8);
+   Art.paint(c,'egg0',pos.x,y-8,132);
+   landscapeCards.set(m,cv.toDataURL('image/webp',.92));
+ }
+ return '<img class="preview" alt="" draggable="false" width="540" height="237" src="'+landscapeCards.get(m)+'">';
+}
+function stageMenu(){
+ const saved=validSave(),maps=menuEscort?EXPRESS:STAGES,m=maps[menuStage];menuPage=Math.floor(menuStage/6);
+ const items=maps.slice(menuPage*6,menuPage*6+6).map(s=>{
+   const stars=records[clearedKey(s.stage,menuMode,menuEscort)]?.stars||0;
+   return btn('choose:'+s.stage,`${preview(s)}
+    <div class="row card-caption"><b>${s.name}</b><span class="grow"></span>
+    <span class="tag level${s.grade}">${GRADE[s.grade]}</span></div>
+    <div class="row mini-caption"><span>${s.paths.length} 路 · ${s.waves} 波</span><span class="grow"></span><em>${'★'.repeat(stars)+'☆'.repeat(3-stars)}</em></div>`,
+    'tile map-card'+(s.stage===menuStage?' chosen':''));
+ }).join('');
+ dialog('stages','单人闯关','map',`<div class="stage-pick">
+  <div class="map-grid">${items}</div>
+  <aside class="stage-info">
+   <div class="row"><h3>${m.name}</h3><span class="tag level${m.grade}">${m.paths.length} 路</span></div>
+   <p class="note">${m.tip}</p>
+   <div class="tabs">${MODES.map((s,i)=>btn('diff:'+i,s.name,menuMode===i?'on':'')).join('')}</div>
+   <small>${MODES[menuMode].desc}</small>
+   ${btn('wardrobe',Art.tag('b'+menuHero)+'<div>'+HERO[menuHero].name+'<small>'+HERO[menuHero].pass+'</small></div><i class="grow"></i>'+ico('next',20),'slip outfit-link')}
+   ${btn('newRun',ico('play',24)+(menuEscort?'出发护送':'进入菜园'),'btn primary')}
+  </aside></div>
+ <div class="row menu-foot">${circle('page:-1','prev','上一页',22)}<b>${menuPage+1} / ${Math.ceil(STAGES.length/6)}</b>${circle('page:1','next','下一页',22)}
+ ${btn('random',ico('shuffle',22)+'随机一张','plain')}<i class="grow"></i>
+ ${saved&&!game?btn('resume',ico('refresh',21)+'继续上次 · '+saved.m.name+' · 第 '+saved.shownWave+' 波','btn xs green'):'<span class="note">可随时暂停，单机进度保存在本机。</span>'}
+ </div>`,'stages',routeTabs()+'<span class="badge">'+maps.length+' 张地图</span>');
+}
+function confirmSolo(){
+ const s=validSave();
+ if(s&&(s.wave||s.built)&&!s.finished){
+   dialog('replace','另开一局','map',`<div class="stack">
+   <p class="note">将替换「${s.m.name}」第 ${s.shownWave} 波的单机进度，已获得的星星和装扮会保留。</p>
+   <div class="row center">${btn('back','返回','btn')+btn('forceRun','确定进入','btn primary')}</div></div>`,'confirm');
+ }else newRun();
+}
+function openGuide(k=picked>=0?picked:game?.duo?game.hands[me][0]:group*6){
+ backTo=modal==='pause'?'pause':'';
+ const pinned=game?.crossings.find(b=>b.index===bridgePin);
+ if(pinned){bookTab=2;bookPage=4;bookItem=pinned.kind}
+ else{bookTab=0;bookPage=game?Math.floor(k/6):0;bookItem=game?k:0}
+ guide();
+}
+const BOOK_CATS=[CATEGORIES,['巡游','街坊','摇铃','童话','菜猪','盛装猪'],['敌营','障碍宝箱','林间草木','四季风物','机关桥']];
+const badgeNames=['初苗','成长','满级'];
+const CAST_PAGES=[9,27,18,45,0,36];
+function browseEntries(){
+ if(bookTab===2)return [FEATURES.slice(6,14),FEATURES.slice(0,6),FEATURES.slice(14,20),FEATURES.slice(20,26),CROSSINGS][bookPage];
+ if(bookTab===1){const first=CAST_PAGES[bookPage];return CAST.slice(first,first+9)}
+ const start=bookPage*6;return TOWERS.slice(start,start+6);
+}
+function bookKey(q){return q.kind!=null&&bookTab===2?'crossing'+q.kind:bookTab===2?'f'+q.id:bookTab?'e'+q.type+'_0':'p'+q.k}
+function bookNumber(q){return bookTab===2&&q.kind!=null?q.kind:bookTab===2?q.id:bookTab?q.type:q.k}
+function fieldCard(q){
+ const k=bookNumber(q),plant=!bookTab;
+ const cost=bookTab===2&&q.kind!=null?(game?.crossings.some(b=>b.kind===q.kind)?'本图':''):plant?coin(q.cost[0]):bookTab===1?Art.tag('heart')+q.hurt:'+'+coin(q.bounty);
+ return btn('bookItem:'+k,`<span class="index-no">${String(k+1).padStart(2,'0')}</span>
+   <span class="card-price">${cost}</span>
+   <span class="paint-swatch" style="--tint:${q.color||'#c57435'}"></span>
+   ${Art.tag(bookKey(q),'specimen-pic',q.name)}
+   <span class="label-set"><b>${q.name}</b><em>${q.tag}</em></span>
+   ${plant?'<small>'+q.brief+'</small>':''}`,'tile specimen'+(bookItem===k?' chosen':''),q.name+' · '+q.tag);
+}
+function guideDetail(q){
+ if(bookTab===2&&q.kind!=null)return crossingDetail(q);
+ let detail;
+ if(!bookTab){
+   detail=`<p>${q.tip}</p><table class="evolution">
+     <thead><tr><th>阶段</th><th>花费</th><th>攻击</th><th>射程</th><th>间隔</th></tr></thead>
+     <tbody>${q.cost.map((cost,l)=>'<tr><td>'+badgeNames[l]+'</td><td>'+cost+'</td><td>'+q.dmg[l]+'</td><td>'+q.range[l]+'</td><td>'+q.rate[l].toFixed(2)+'s</td></tr>').join('')}</tbody></table>
+     <div class="growth">${ico('up',19)} ${q.growth}</div>
+     <div class="field-note"><b>${ico('sprout',22)} 种植建议</b><p>${q.tactic}</p></div>`;
+   detail+='<div class="row test-row">'+btn('trial:'+q.k,ico('play',20)+'技能演示','btn xs '+(game?'green':'primary'))+
+       (game&&!game.finished&&(!game.duo||game.hands[me].includes(q.k))?btn('usePlant:'+q.k,ico('sprout',22)+'选用'+q.name,'btn xs primary'):'')+'</div>';
+ }else if(bookTab===1){
+   detail=`<p>${q.tip}</p><div class="book-stats"><span>速度<b>${num(q.speed)}</b></span><span>漏过<b>${q.hurt} 心</b></span><span>护甲<b>${num(q.armor*100)}%</b></span></div>
+    <div class="field-note"><div class="row"><b>${ico('target',22)} 推荐搭配</b><i class="grow"></i>${q.family?btn('visitorTrial:'+q.type,ico('play',20)+'看招式','btn xs green see-move'):''}</div>
+    <div class="counter-pair">${(COSTUME_COUNTER[q.type]||ENEMY_COUNTER[q.role]).map(k=>btn('counter:'+k,Art.tag('p'+k)+TOWERS[k].name,'plain')).join('')}</div></div>`;
+ }else{
+   const camp=q.id>=CAMP&&q.id<14;
+   detail=`<p>${q.tip}</p>
+    <div class="book-stats"><span>基础耐久<b>${q.hp}</b></span><span>单人奖励<b>${q.bounty} 金</b></span>
+    <span>双人各得<b>${Math.ceil(q.bounty*.55)} 金</b></span></div>
+    <div class="field-note"><b>${ico('target',22)} 炮塔清障</b><p>轻点${q.name}，射程内的己方炮塔会优先攻击它，再点取消。${camp?'开战前也能集火。打掉后敌人失去这项支援。':'击破后每格能放一座塔。联机时可以分头清理，也可以集火同一处。'}</p></div>`;
+ }
+ const role=!bookTab?(GROUND_ONLY.has(q.id)?'只打地面':'地面与空中'):q.tag;
+ return `<aside class="detail ${bookTab?'extended':''}">
+   <div class="detail-title">${bookTab===1?'<canvas data-cast="'+q.type+'" class="book-art live-art" width="320" height="320" aria-label="'+q.name+'动作"></canvas>':Art.tag(bookKey(q),'book-art')}<div><h3>${q.name}</h3>
+    <small>${bookTab?'':q.tag+'　·　'}${role}</small></div></div>${detail}
+ </aside>`;
+}
+function guide(){
+ const tabs=['炮塔','来敌','地形','玩法','护送'];
+ const tabbar='<div class="tabs book-tabs">'+tabs.map((s,i)=>btn('bookTab:'+i,s,bookTab===i?'on':'')).join('')+'</div>'+
+ (game?.duo?'<span class="tag level3">联机战斗仍在继续</span>':'');
+ let body='';
+ if(bookTab>=3){
+   const help=bookTab===4?[
+    ['flag','把蛋车送回家','沿金色车辙走四段。击退普通来敌加 1 推力，首领加 5，拆敌营加 2。每格推进，攒满冲站。最后一段还要等最后的猪王退场。'],
+    ['target','选一条车道','点右侧选路键或虚线岔路。近路前三段省约 16% 推力。绕路在第 1、3 站各得 1 点盾，最多存 1 点。发车或有人进入车道后锁定。'],
+    ['users','炮塔随车护航','车旁的塔攻速加快。双人各放一座，单人放两种，最多每 10 秒自动震退来敌一次。分区各守一桥，车旁有塔也能触发。'],
+    ['bell','别让他们咬到蛋','被围时蛋车刹停。趁红条没走完，点蛋车摇铃弹开追兵，或用霜降争取时间。两人轮流摇铃，各冷却 12 秒。'],
+    ['map','到站换防','开局和中途每站各得 1 次换防。点塔换到路外空格，等级保留。到站刷新两座机关桥，留意新开的侧路。'],
+    ['bolt','掌握时机','冲站时有拦截队空降。两人集火同一来敌，伤害再加 35%。点桥再开图鉴看效果。按 D 选路或换防，V 摇铃。']
+   ]:[
+    ['users','双人护蛋','全图共建和分区防守各占一半。分区只在己方半场放塔、换防，清障和射击不受限。每人随机 5 张牌，18 秒后连续出怪。再来一局重抽。'],
+    ['sprout','炮塔清障','路外空格都能放塔。选塔后加号才出现，也可先点空地再选塔。轻点障碍让射程内的炮塔集火，再点取消。击破后得金币，腾出 1 至 4 格。布阵时也能打。'],
+    ['flag','共同防守','1P 蓝盆、2P 橙盆，亮钻表示等级。和队友在 166 步内放不同塔，各加 12% 攻击，同一座塔不叠加。金币各自结算，礼物送 50 金，旗子标记位置。'],
+    ['target','守住地道出口','点兔耳洞集火，可看到进出口。趁敌人刨土时冰冻、缠住或击退就能打断。点彩旗看路线，拆掉洞口就能封住近路。'],
+    ['bolt','升级与技能','绿色上箭头表示可升级。点塔可升级、换瞄准顺序或出售，售价随装扮变化。长按卡片看说明。两人技能各自冷却。'],
+    ['clock','单机与快捷键','单机可暂停、变速，经典守点可挑战无尽。双人 1–5、单人 1–6 选塔，U 升级，Q / E 施法，R 标点，B 图鉴，M 声音，F 倍速，空格暂停。']
+   ];
+   body='<div class="help-grid">'+help.map(([icon,name,text])=>'<article><h3>'+ico(icon,26)+name+'</h3><p>'+text+'</p></article>').join('')+'</div>';
+ }else{
+   const list=browseEntries();
+   if(!list.some(q=>bookNumber(q)===bookItem))bookItem=bookNumber(list[0]);
+   const item=list.find(q=>bookNumber(q)===bookItem);
+   const sub=BOOK_CATS[bookTab].map((v,i)=>btn('bookPage:'+i,v,bookPage===i?'on':'')).join('');
+   body=`<div class="book-layout"><section class="collection">
+     <div class="tabs shelf">${sub}<i class="grow"></i><small>${['48 种','54 款','35 种'][bookTab]}</small></div>
+     <div class="specimens ${list.length===9?'parade':list.length>6?'compact':''} ${bookTab?'short-labels':''}">${list.map(fieldCard).join('')}</div>
+   </section>${guideDetail(item)}</div>`;
+ }
+ const keep=modal==='guide';
+ dialog('guide','菜园图鉴','book',body,'book',tabbar);
+ if(keep)$('veil').querySelector('.panel').style.animation='none';
+}
+function clearedMaps(){return STAGES.filter(m=>MODES.some((_,d)=>[false,true].some(escort=>records[clearedKey(m.stage,d,escort)]?.stars>0))).length}
+function unlocked(i){return i<3||i>5||clearedMaps()>=i-2}
+function wardrobe(){
+ const current=menuHero;
+ const intro=game?.duo?'两人能力共享，同款不叠加。开战后换装，下一波生效。':game?.combat?'战斗中可查看装扮，下一波准备时可以更换。':'选择搭档守护咸鸭蛋。双人共享不同能力，同款不叠加。';
+ const list=HERO.map((q,i)=>Math.floor(i/9)!==outfitPage?'':btn('outfit:'+i,Art.tag('b'+i)+'<b>'+q.name+'</b><small>'+(unlocked(i)?q.pass:'通关 '+(i-2)+' 张地图')+'</small>',
+   'tile outfit'+(i===current?' chosen':'')+(!unlocked(i)?' locked':''))).join('');
+ const keep=modal==='wardrobe';
+ const nav='<div class="tabs closet-pages">'+['初遇','铃铛','巡游','河畔'].map((title,i)=>btn('outfitPage:'+i,title,i===outfitPage?'on':'')).join('')+'</div>';
+ dialog('wardrobe','宝宝衣柜','bell',`<div class="closet">
+ <div class="outfits">${list}</div>
+ <aside class="outfit-desc">
+ <canvas data-keeper="${current}" class="live-keeper" width="384" height="324" aria-label="宝宝动作"></canvas>
+ <h3>${HERO[current].name}</h3><strong>${HERO[current].pass}${game?.duo?'（共享）':''}</strong>
+ <p class="note">${HERO[current].desc}</p><button class="invader-link" data-do="invader:${HERO[current].skin}">抢蛋招式 · ${CAST[HERO[current].skin].tag}　›</button><p class="closet-help note">${intro}</p>
+ </aside></div>`,'wardrobe',nav+'<span class="badge">36 套装扮</span>');
+ if(keep)$('veil').querySelector('.panel').style.animation='none';
+}
+function preferenceRows(){
+ const opts=[['audio','游戏声音'],['music','背景音乐'],['reduce','减少动效']];
+ return '<div class="row prefs">'+opts.map(([k,name])=>btn('pref:'+k,name+'<strong>'+(prefs[k]?'开':'关')+'</strong>','slip switch'+(prefs[k]?' yes':''))).join('')+'</div>';
 }
 function pauseMenu(){
- const toggle=(id,text,on)=>'<button class="toggle '+(on?'on':'')+'" aria-pressed="'+on+'" id="'+id+'"><span>'+text+'</span><i></i></button>';
- const body='<p class="subline">'+game.m.name+'　·　'+MODES[game.mode].name+'　·　第 '+game.shownWave+' 波</p>'+
-   '<div class="pauseOpts">'+toggle('muting','游戏声音',prefs.audio)+toggle('bgm','背景音乐',prefs.music&&prefs.audio)+toggle('auto','自动出战',prefs.auto)+toggle('motion','减少动效',prefs.reduce)+'</div>'+
-   '<div class="pauseLinks"><button id="pickMap">'+ico('map')+'选择关卡</button><button id="ward">'+pic('baby'+game.hero)+'宝宝衣柜</button><button id="handbook">'+pic('book')+'玩法图鉴</button><button id="supportBtn">'+ico('heart')+'赞赏作者</button><button id="full">'+ico('expand')+(document.fullscreenElement?'退出全屏':'全屏游戏')+'</button></div>'+
-   '<div class="actions"><button id="again" class="btn amber">'+ico('retry')+'重新开始</button><button id="resume" class="btn green">'+ico('play')+'继续游戏</button></div>'+
-   '<p class="footnote">自动保存到本波开始前　·　空格键可暂停或继续</p>';
- openDialog('pause','休息一下','pausePanel',body,true);
- dialogParent='';
- $('resume').onclick=popDown;
- $('again').onclick=()=>confirmReset(game.stage,game.mode,pauseMenu);
- $('pickMap').onclick=()=>levelMenu();
- $('ward').onclick=()=>wardrobe();
- $('handbook').onclick=()=>guide();
- $('supportBtn').onclick=supportMenu;
- $('muting').onclick=()=>{toggleSound();pauseMenu()};
- $('bgm').onclick=()=>{
-   if(!prefs.audio){prefs.audio=true;prefs.music=true;initSound()}
-   else prefs.music=!prefs.music;
-   updateAudio();storePrefs();pauseMenu()
- };
- $('motion').onclick=()=>{prefs.reduce=!prefs.reduce;storePrefs();pauseMenu()};
- $('auto').onclick=()=>{
-   prefs.auto=!prefs.auto;if(!prefs.auto)autoTimer=-1;
-   else if(game.play==='ready'&&game.wave>0)autoTimer=4;
-   storePrefs();pauseMenu()
- };
- $('full').onclick=async()=>{
-   try{
-     if(document.fullscreenElement)await document.exitFullscreen();
-     else await document.documentElement.requestFullscreen();
-     if(modal==='pause')pauseMenu()
-   }catch{document.querySelector('.footnote').textContent='此浏览器未开启全屏功能，可试试按 F11'}
- };
+ if(!game||game.finished)return;
+ backTo='';clearSelection();
+ const duo=game.duo;
+ dialog('pause',duo?'双人菜园':'已暂停',duo?'users':'pause',`
+ <div class="status-row">${game.m.name} · 第 ${game.shownWave} 波<span>${duo?'房间 '+net.code:MODES[game.mode].name}</span></div>
+ ${preferenceRows()}
+ <div class="pause-tools">
+ ${btn('guide',ico('book')+'菜园图鉴','btn')+btn('wardrobe',ico('bell')+'宝宝衣柜','btn')}
+ ${duo?btn('copyCode',ico('copy')+'复制房间码','btn'):btn('solo',ico('map')+'选择地图','btn')}
+ ${ANDROID?btn('support',ico('heart')+'赞赏作者','btn'):btn('full',ico('expand')+(document.fullscreenElement?'退出全屏':'全屏游戏'),'btn')}
+ </div>
+ <p class="note">${duo?'联机不会暂停。'+(!ROOM_SERVER&&me===0?'房主离开会结束对局。':'离开后同伴仍在防守。'):'自动保存到本波开始前，退出后可继续。'}</p>
+ <div class="row menu-foot">${btn(duo?'leave':'home',ico('home',24)+(duo?'离开房间':'保存并返回'),'btn '+(duo?'danger':''))}
+ ${!ANDROID?btn('support',ico('heart',21)+'赞赏作者','plain'):''}<i class="grow"></i>${btn('back',ico('play',22)+'返回战场','btn primary')}</div>`,'pause',
+ duo?'<span class="tag level3">战斗进行中</span>':'');
+}
+function settingsMenu(){
+ backTo='';
+ dialog('settings','游戏设置','settings',`${preferenceRows()}<div class="pause-tools">
+ ${btn('support',ico('heart')+'赞赏作者','btn')}
+ ${ANDROID?btn('exitApp',ico('home')+'退出游戏','btn'):btn('full',ico('expand')+(document.fullscreenElement?'退出全屏':'全屏游戏'),'btn')}
+ </div>
+ <p class="note">单机进度保存在本机。双人对局中请保持网络连接。</p>`,'pause');
 }
 function supportMenu(){
- dialogParent='pause';
- const canSave=typeof window.gardenBack!=='function';
- const note=canSave?'点击保存原图，在微信「扫一扫」中从相册选择。':'点击赞赏码放大并截图，在微信「扫一扫」中从相册选择。';
- const save=canSave?'<a id="saveSupport" class="btn cream" download="Ada-support.jpg" href="'+SUPPORT_IMAGE+'">保存原图</a>':'';
- const content='<div class="supportCard">'+
-  '<button id="zoomSupport" aria-label="放大赞赏码"><img id="supportImage" alt="Ada 的微信赞赏码" src="'+SUPPORT_IMAGE+'"></button>'+
-  '<div class="supportCopy">'+pic('baby0')+
-  '<h3>谢谢你来守护菜园！</h3><p>喜欢这款游戏的话，可以用微信扫一扫，给 Ada 一份鼓励。</p>'+
-  '<p class="how">'+note+'</p><p class="optional">赞赏完全自愿，所有关卡都能免费玩。</p>'+
-  '<div class="supportActions">'+save+'<button id="returnPause" class="btn green">返回菜单</button></div></div></div>';
- openDialog('support','赞赏作者','supportPanel',content);
- $('backDialog').setAttribute('aria-label','返回暂停菜单');
- $('returnPause').onclick=backDialog;
- $('zoomSupport').onclick=()=>{
-    $('veil').innerHTML='<button id="unzoomSupport" aria-label="收起赞赏码"><img alt="Ada 的微信赞赏码" src="'+SUPPORT_IMAGE+'"><span>轻触返回</span></button>';
-    modal='supportZoom';
-    $('unzoomSupport').onclick=supportMenu;
-    $('unzoomSupport').focus({preventScroll:true})
- };
+ const copy=ANDROID?'点图放大并截屏，可用微信「扫一扫」从相册选择。':'保存原图后，可用微信「扫一扫」从相册选择。';
+ dialog('support','赞赏作者','heart',`<div class="row support-middle">
+ ${btn('zoomSupport','<img id="supportImage" alt="Ada 的微信赞赏码" src="'+SUPPORT_IMAGE+'">','','放大赞赏码')}
+ <div class="stack"><h3>谢谢你来守菜园</h3><p class="note">赞赏完全自愿，不影响任何关卡、装扮或存档。</p>
+ <p class="note">${copy}</p>${ANDROID?'':'<a class="btn primary" download="Ada-support.jpg" href="'+SUPPORT_IMAGE+'">保存原图</a>'}</div></div>`,'support');
 }
-function ask(title,msg,accept,cancel,yes='确认'){
- openDialog('confirm',title,'confirmPanel','<div class="query">'+pic('pig1')+'<p>'+msg+'</p></div><div class="actions"><button id="cancel" class="btn cream">再想想</button><button id="ok" class="btn amber">'+yes+'</button></div>',false);
- $('cancel').onclick=cancel;$('ok').onclick=accept
+function confirmLeave(){
+ dialog('leave','离开房间','home',`<div class="stack"><p class="note">${!ROOM_SERVER&&me===0?'你是直连房主，离开会结束两人的对局。':'离开后，队友的战斗仍会继续。'}</p>
+ <div class="row center">${btn('back','继续防守','btn green')+btn('leaveNow','确定离开','btn danger')}</div></div>`,'confirm');
 }
-function confirmReset(s,d,cancel){
- let same=game.stage===s&&d===game.mode;
- if(game.finished||(!game.wave&&!game.built&&!game.clears&&game.gold===game.m.gold+MODES[game.mode].cash)){
-   popDown();newRun(s,d);return
+function recordResult(){
+ if(!game||game.duo)return;
+ if(game.play==='win'||game.endless){
+   const key=clearedKey(game.stage,game.mode,!!game.cart),r=records[key]||{stars:0,high:0};
+   if(game.play==='win')r.stars=Math.max(r.stars||0,game.stars);
+   if(game.endless)r.high=Math.max(r.high||0,game.wave-(game.play==='loss'?1:0));
+   records[key]=r;storePrefs();
  }
- ask(same?'重新开始？':'更换关卡？','当前布阵和波次进度会清空。<br>星星和已解锁的装扮会保留。',()=>{popDown();newRun(s,d)},cancel,same?'重新开始':'进入新关')
+ saveGame();
 }
-function stars(n,max=3){return '<span class="stars" aria-label="'+n+' 颗星">'+Array.from({length:max},(_,i)=>'<span class="'+(i<n?'gold':'grey')+'">'+ico('star')+'</span>').join('')+'</span>'}
-function previewMap(i){
- const m=STAGES[i];
- const road=m.paths.map(p=>'M'+p.pts.map(n=>num(n.x)+' '+num(n.y)).join('L')).join(' ');
- let path='<svg viewBox="0 0 1440 810" class="roads"><path d="'+road+'" stroke="#a2683c" fill="none" stroke-width="102" stroke-linecap="round" stroke-linejoin="round"/><path d="'+road+'" stroke="'+(i===3?'#e7c3e2':i===2?'#efffff':'#ffdf94')+'" fill="none" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/></svg>';
- const end=m.paths[0].end;
- return '<div class="mini">'+pic(m.bg)+path+'<div class="miniHero" style="left:'+end.x/W*100+'%;top:'+end.y/H*100+'%">'+pic('baby'+game.hero)+'</div></div>'
+function finishUI(){
+ clearSelection();recordResult();autoTimer=0;endTime=performance.now()+610;
+ if(modal)closeModal();
 }
-function levelMenu(chosen=game.stage,diff=game.mode){
- if(modal==='pause')dialogParent='pause';
- const body='<div class="choices">'+STAGES.map((m,i)=>
- '<button class="stageCard" id="level'+i+'">'+previewMap(i)+'<h3><span>0'+(i+1)+'</span>'+m.name+'</h3><p>'+m.waves+' 波　·　'+m.badge+'</p><div class="record"></div></button>').join('')+'</div>'+
- '<div class="introLevel" id="levelDesc"></div>'+
- '<div class="levels">'+MODES.map((d,i)=>'<button class="mode" id="diff'+i+'"><b>'+d.name+'</b><span>'+d.desc+'</span></button>').join('')+'</div>'+
- '<div class="actions"><button type="button" id="enterMap" class="btn green"></button></div>';
- openDialog('levels','选择关卡','levelsPanel',body);
- function refresh(){
-   STAGES.forEach((m,i)=>{
-     const b=$('level'+i);
-     b.classList.toggle('active',chosen===i);b.setAttribute('aria-pressed',String(chosen===i));
-     let rec=records[recKey(i,diff)];
-     b.querySelector('.record').innerHTML=stars(rec?.stars||0)+(rec?.high?'<em>∞ '+rec.high+'</em>':'');
-     b.onclick=()=>{chosen=i;refresh()}
-   });
-   MODES.forEach((m,i)=>{
-     const b=$('diff'+i);b.classList.toggle('active',diff===i);b.setAttribute('aria-pressed',String(diff===i));
-     b.onclick=()=>{diff=i;refresh()}
-   });
-   $('levelDesc').innerHTML='<b>'+STAGES[chosen].name+'</b>　'+STAGES[chosen].intro;
-   $('enterMap').innerHTML=ico('play')+((chosen===game.stage&&diff===game.mode&&!game.finished)?'重新开始':'进入关卡');
-   $('enterMap').onclick=()=>confirmReset(chosen,diff,()=>levelMenu(chosen,diff))
- }
- refresh()
+function endScreen(){
+ const win=game.play==='win',duo=game.duo;
+ const stars=win?'★'.repeat(game.stars)+'☆'.repeat(3-game.stars):'';
+ const sec=Math.floor(game.battleTime);
+ dialog('end',win?game.cart?'蛋车到家啦！':'守住啦！':game.endless?'无尽挑战结束':'咸鸭蛋被抢走了',win?'heart':'flag',`
+ <div class="result-body">
+ ${Art.tag(win?'b'+(game.duo?game.players[me].look:game.hero):'e8_0','result-art')}
+ <div><h3>${game.m.name}　<span>${stars}</span></h3>
+ <p class="note">${game.cart?'已到 '+game.cart.stop+' / 4 站　'+(duo?'护车 '+game.cart.sweeps+' 次　':''):''}第 ${game.wave} 波　·　${Math.floor(sec/60)} 分 ${sec%60} 秒</p>
+ <div class="row book-stats"><span>击退<b>${game.kills} 只</b></span><span>建塔<b>${game.built} 座</b></span><span>剩余<b>${game.hp} 心</b></span></div></div></div>
+ ${duo?'<div class="duo-result">'+game.players.map((p,i)=>'<p><b>'+(i+1)+'P '+(i===me?'· 我':'· 同伴')+'</b>　建塔 '+p.builds+' 座　'+(game.cart?'换防 '+p.transfers+' 次　救援 '+p.saves+' 次　':'')+'伤害 '+num(p.damage)+'</p>').join('')+'</div><p id="voteText" class="note"></p>':
+   '<p class="note">'+(win?game.cart?'全程护送完成！星星和战绩已保存。':'已保存星星。还可以带上现在的炮塔挑战无尽。':game.m.tip)+'</p>'}
+ <div class="row menu-foot">
+ ${btn(duo?'leaveNow':'home','回到大厅','btn')}<i class="grow"></i>
+ ${duo?btn('again',ico('shuffle',23)+'换图再战','btn primary'):win?(game.cart?'':btn('endless','无尽模式','btn green'))+btn('nextStage','下一张图','btn primary'):btn('retry',ico('refresh',24)+'重试本波','btn primary')}
+ </div>`,'result','','');
+ if(duo)syncVotes();
 }
-function wardrobe(chosen=game.hero){
- if(modal==='pause')dialogParent='pause';
- const allow=game.play==='ready';
- const body='<p class="subline">已经守住 '+clearedMaps()+' 张地图　·　每守住一张新地图，就能解锁一套新衣服，最多三套</p>'+
-  '<div class="dressGrid">'+HERO.map((q,i)=>{
-    const active=heroOpened(i);
-    return '<button class="outfit '+(active?'':'locked')+'" id="skin'+i+'" style="--tint:'+q.tint+'">'+
-      '<div class="costume">'+pic('baby'+i)+'</div><div><h3>'+q.name+'</h3><p>'+q.brief+'</p><div class="skillBadge">'+(!active?ico('lock')+' 通过 '+(i-2)+' 张图':game.hero===i?ico('check')+' 正在穿':q.pass)+'</div></div></button>'
-  }).join('')+'</div>'+
-  '<div id="power"></div><div class="actions"><button id="dress" class="btn green"></button></div>';
- openDialog('wardrobe','宝宝衣柜','dressPanel',body);
- function update(){
-   HERO.forEach((q,i)=>{
-     $('skin'+i).classList.toggle('active',i===chosen);
-     $('skin'+i).onclick=()=>{chosen=i;update()}
-   });
-   $('power').innerHTML='<b>'+HERO[chosen].pass+'</b>　'+HERO[chosen].desc;
-   const a=$('dress');let locked=!heroOpened(chosen);
-   a.disabled=locked||!allow;a.textContent=locked?'还没解锁':!allow?'波次间可以换装':chosen===game.hero?'穿好啦':'换上这套';
-   a.onclick=()=>{
-     if(game.setHero(chosen)){
-       saveGame();uiDirty=true;sound('upgrade');
-       if(dialogParent==='pause'){drawScene();refreshHUD();pauseMenu()}else popDown()
-     }
-   };
- }
- update()
+function syncVotes(){
+ if(!net)return;
+ setText('voteText',!net.online[1-me]?'同伴已离开，可返回大厅。':net.votes[me]?'等同伴同意换图…':net.votes[1-me]?'同伴邀请你换图再战！':'两人都选择换图再战，就会抽取一张新地图。');
+ const b=document.querySelector('[data-do=again]');if(b)b.disabled=net.votes[me];
 }

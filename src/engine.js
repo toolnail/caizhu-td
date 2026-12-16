@@ -1,397 +1,645 @@
-// 关卡脚本里的每个数字都是一种菜猪，空格代表攻击小队之间的喘息时间。
-const GROUPS=[
- '0000 00100',
- '01001 00011',
- '2000 01110 020',
- '3003 010130 221',
- '22040 13131 00401',
- '20340 11152 22310',
- '23060 24003 15151 20',
- '42102 36113 20157 241',
- '23064 22105 57301 21143',
- '20673 23514 66212 33115',
- '42261 33175 24025 11621 31',
- '20641 33712 54222 66053 511',
- '23055 64072 36225 11343 6121',
- '42602 77155 13362 52134 25610',
- '67123 51122 42655 37132 15610',
- '22377 46151 35226 54231 61352',
- '36274 51155 47232 56623 13241 2',
- '22674 45153 26137 61542 52357 12'
-];
-function buildWave(stage, wave, endless=false){
- const m=STAGES[stage], total=m.waves, extra=Math.max(0,wave-total);
- let plan=GROUPS[Math.min(wave-1,GROUPS.length-1)];
- if(stage>0 && wave<=5)plan+=['',' 01',' 010',' 210'][stage];
- if(extra>0) plan=GROUPS[14+extra%4]+' '+'15726'.repeat(Math.min(4,Math.ceil(extra/3)));
- const boss=wave===total||(!endless&&wave===Math.floor(total/2))||(extra>0 && extra%3===0);
- const chiefCount=wave===total&&stage>=2?2:extra>0&&boss?Math.min(4,1+Math.floor(extra/4)):boss?1:0;
- const gap=Math.max(.49,1.01-.028*(wave-1)-.032*stage);
- const events=[];
- let time=.08,group=0,groups=plan.split(' ');
- for(let squad of groups){
-   let j=0;
-   if((group===1 && chiefCount>0)||(group>1 && group<=chiefCount))squad='8'+squad;
-   for(let k of squad){
-     let type=Number(k);
-     const route=m.paths.length===1?0:(wave-1+group+(j>=3&&wave>=4?1:0))%m.paths.length;
-     events.push({time,type,route});
-     time+=gap*(type===8?1.55:type===1?.84:1);j++;
-   }
-   group++;time+=gap*.87;
- }
- return {events,boss,types:[...new Set(events.map(p=>p.type))].sort((a,b)=>b-a),time};
-}
-function hpAt(m,w,diff){
- const w0=Math.min(m.waves,w)-1;
- return (85+15*w0+1.06*w0*w0)*m.hp*MODES[diff].health*Math.pow(1.118,Math.max(0,w-m.waves));
-}
-function tower(k,i,l=0,total=TOWERS[k].cost[0]){
- return {k,i,l,total,mode:0,cool:0,shots:0,combo:0,target:null,hits:0,bonus:0,face:-1,jump:0,perk:0,bank:0};
+const PREP=18,TEAM_RANGE=166,TEAM_BOOST=.12;
+const AILMENTS=['freeze','cold','daze','immune','dash','boost','sauce','expose','hit','webbed','charge','mute','sleep','bind','shell','hide','hop','land','mark','thorn','link','fruit','bounty','glide','mail','sticky','parasol','photo','cue'];
+function newSite(id,x,y,k,owner){
+ const q=TOWERS[k];
+ if(!q)throw Error('无效的炮塔');
+ return {id,x,y,k,owner,l:0,total:q.cost[0],mode:0,cool:0,shots:0,combo:0,target:0,hits:0,
+  face:1,aim:0,wind:0,jump:.27,perk:0,reach:0,neighbors:0,stock:q.id==='potato'?2:0,timer:0,energy:0,earned:0,
+  web:0,jam:0,protect:0,age:0};
 }
 class Battle{
- constructor(stage=0,mode=1,hero=0,fx=()=>{}){
-   this.stage=stage;this.m=STAGES[stage];this.mode=mode;this.hero=hero;this.fx=fx;
-   this.hp=MAXHP;this.gold=this.m.gold+MODES[mode].cash;this.wave=0;this.play='ready';this.endless=false;
-   this.time=0;this.tick=0;this.battleTime=0;this.kills=0;this.ducks=0;this.built=0;this.clears=0;this.damage=0;
-   this.foes=[];this.missiles=[];this.rain=[];this.cd=[0,0];this.serial=0;this.heroCool=0;
-   this.plan=buildWave(stage,1);this.pointer=0;this.focus=null;this.lifeHit=0;this.special=0;
-   this.sites=this.m.sites.map(([x,y,id],i)=>{
-     const s={x,y,i,t:null,o:null};
-     if(id){
-       const k=+id[1];if(id[0]==='t')s.t=tower(k,i);else s.o={x,y,i,k,object:true,hp:OBJS[k].hp,max:OBJS[k].hp,hit:0};
-     }
-     return s;
+ constructor(stage=0,mode=1,hero=0,fx=()=>{},duo=false,seed=1,escort=false,{split=false,legacy=false}={}){
+   this.stage=stage;this.m=legacy?OLD_EXPRESS[stage]:routeMap(stage,escort);this.mode=mode;this.hero=hero;this.fx=fx;this.duo=duo;this.seed=seed;
+   this.hands=duo?[deckFor(stage,seed,0),deckFor(stage,seed,1)]:null;
+   this.hp=MAXHP;this.wave=0;this.play='ready';this.endless=false;this.prep=duo?PREP:0;
+   this.time=0;this.tick=0;this.battleTime=0;this.kills=0;this.built=0;this.damage=0;
+   this.foes=[];this.bossSkin=8;this.missiles=[];this.fields=[];this.serial=0;this.heroCool=0;
+   this.cart=escort?newCart(stage,duo,seed,legacy):null;
+   this.plan=this.wavePlan(1);this.pointer=0;this.lifeHit=0;
+   this.goal=escort?this.m.track.at(0):this.m.goal;this.startSnap=null;
+   this.players=Array.from({length:duo?2:1},()=>({
+     ...(escort?driver():{}),look:hero,focusId:0,gold:duo?(escort?370:325)+this.m.grade*15:this.m.gold+MODES[mode].cash+(this.hero===12?90:0),cd:[0,0],gift:0,ping:0,damage:0,builds:0
+   }));
+   this.crossings=newCrossings(this.m);this.land=makeLand(this.m,seed,duo);this.meal=this.hero===12;this.prevented=false;
+   this.zone=duo&&split?splitLand(this.m,this.land):null;
+   this.sites=firstPlots(this.m).filter(p=>p.k>=0).map(p=>{
+     const pos=homeSite(this,p);
+     return newSite(++this.serial,pos.x,pos.y,duo?this.hands[p.owner][p.owner]:p.k,duo?p.owner:0);
    });
-   this.goal=this.m.paths[0].end;this.startSnap=null;this.updateAura();
+   for(const z of this.land.parcels)this.sites.push(newBlock(++this.serial,z,this.m));
+   this.updateAura();
  }
+ get way(){return this.m.ways?.[this.cart.road]||this.m}
+ get perkId(){return this.hero}
  get combat(){return this.play==='wave'}
  get finished(){return this.play==='loss'||this.play==='win'}
  get shownWave(){return this.play==='ready'?this.wave+1:this.wave}
  get stars(){return this.hp===MAXHP?3:this.hp>=7?2:1}
- get focusLive(){return this.focus&&this.focus.hp>0}
- range(k,l){return num(TOWERS[k].range[l]*(this.hero===0?1.08:1))}
- radius(s){return this.range(s.t.k,s.t.l)}
- count(k){return this.sites.filter(s=>s.t?.k===k).length}
+ // Focus belongs to a single seat. Teammates can flank independently or share a target.
+ focusFor(owner=0){
+   const id=this.players[owner]?.focusId;
+   if(!id)return null;
+   const target=this.foes.find(e=>e.id===id)||this.getSite(id);
+   return target?.hp>0?target:null;
+ }
+ clearFocus(target){
+   for(const p of this.players)if(!target||target.id===p.focusId)p.focusId=0;
+ }
+ canReach(s,target){
+   const r=this.radius(s);
+   if(near(s,target,r))return true;
+   const z=target.object&&this.land.parcels[target.zone];
+   return !!z&&z.cells.length>1&&z.cells.some(i=>near(s,gridCenter(i%COLS,Math.floor(i/COLS)),r));
+ }
+ shooters(owner,target){
+   return this.sites.filter(s=>!s.object&&s.owner===owner&&this.canReach(s,target));
+ }
+ get focus(){return this.focusFor(0)}
+ set focus(a){this.players[0].focusId=a?.id||0}
+ wavePlan(w){return buildWave(this.stage,w,this.endless,this.duo,this.seed,!!this.cart)}
+ baseRange(k,l=0){return num(TOWERS[k].range[l]*(this.hasKeeper(0)?1.08:1))}
+ radius(s){return num(this.baseRange(s.k,s.l)*(1+s.reach)*(s.moon>0?.76:1))}
+ rangeAt(k,pt){
+   let reach=0;
+   for(const a of this.sites)if(a.k===TYPES.willow&&near(pt,a,this.baseRange(a.k,a.l)))reach=Math.max(reach,.16+.07*a.l);
+   return num(this.baseRange(k)*(1+reach));
+ }
+ partnerAt(pt,k,owner){
+   return this.duo&&this.sites.find(a=>!a.object&&a.owner!==owner&&a.k!==k&&near(pt,a,TEAM_RANGE));
+ }
+ attackPower(t){
+   return TOWERS[t.k].dmg[t.l]*(this.hasKeeper(3)?(this.hp<7?1.18:1.10):1)*(t.paired?1+TEAM_BOOST:1);
+ }
+ count(k,owner){return this.sites.filter(s=>s.k===k&&s.owner===owner).length}
+ getSite(id){return this.sites.find(s=>s.id===id)}
+ emit(kind,x,y,extra){this.fx({kind,x,y,...extra})}
  updateAura(){
-   const pots=this.sites.filter(s=>s.t?.k===5);
-   for(let s of this.sites)if(s.t){
-     s.t.perk=0;
-     for(let a of pots)if(a!==s&&dist2(s,a)<=this.radius(a)**2)s.t.perk=Math.max(s.t.perk,[.12,.21,.32][a.t.l]);
+   linkBanks(this);
+   for(const s of this.sites)if(!s.object){
+     s.perk=0;s.reach=0;s.paired=+!!this.partnerAt(s,s.k,s.owner);
+     for(const a of this.sites)if(s!==a&&!a.object&&near(s,a,this.baseRange(a.k,a.l))){
+       if(a.k===TYPES.osmanthus)s.perk=Math.max(s.perk,[.15,.23,.32][a.l]);
+       if(a.k===TYPES.willow)s.reach=Math.max(s.reach,.16+.07*a.l);
+     }
+     if(this.hasKeeper(25)&&!s.l)s.perk+=.12;
+     if(this.hasKeeper(29)&&this.sites.some(a=>!a.object&&a.k!==s.k&&near(a,s,2*TILE)))s.perk+=.07;
+     if(s.k===TYPES.canola){
+       s.neighbors=Math.min(6,new Set(this.sites.filter(a=>s!==a&&!a.object&&a.k!==s.k&&near(s,a,this.radius(s))).map(a=>a.k)).size);
+     }
    }
  }
- setHero(k){
-   if(this.play!=='ready'||!HERO[k])return false;
-   this.hero=k;this.updateAura();return true;
+ placeError(x,y,owner){
+   const why=groundError(this.m,x,y);
+   if(why)return why;
+   const pt=gridAt(x,y);
+   if(this.zone&&owner!=null&&this.zone.cells[pt.index]!==owner)return '这里归队友，你负责'+regionName(this,owner);
+   if(this.sites.some(s=>!s.object&&s.x===pt.x&&s.y===pt.y))return '这里已经有炮塔了';
+   return this.section(x,y)?'点障碍让炮塔集火，清空后就能放塔':'';
  }
- canBuy(k){
-   if(this.finished||!TOWERS[k])return false;
-   return this.gold>=TOWERS[k].cost[0]&&(k!==5||this.count(5)<2);
+ buyError(k,owner=0){
+   const q=TOWERS[k],p=this.players[owner];
+   if(!Number.isInteger(k)||!q||!p)return '找不到这种炮塔';
+   if(this.duo&&!this.hands[owner].includes(k))return '这座塔不在你本局的手牌里';
+   if(this.count(k,owner)>=q.limit)return q.name+'每人限放 '+q.limit+' 座';
+   if(p.gold<q.cost[0])return '还差 '+(q.cost[0]-p.gold)+' 金币';
+   return '';
  }
- buy(i,k){
-   const s=this.sites[i];
-   if(!s||s.o||s.t||!this.canBuy(k))return false;
-   s.t=tower(k,i);s.t.jump=.34;this.gold-=s.t.total;this.built++;
-   this.updateAura();this.fx('build',{s});return true;
+ refund(t){return Math.floor(t.total*(this.hasKeeper(28)?.85:.75))}
+ canUpgrade(s,owner){
+   return !!(s&&!s.object&&!this.finished&&s.owner===owner&&s.l<2&&
+     this.players[owner]?.gold>=TOWERS[s.k].cost[s.l+1]);
  }
- upgrade(i){
-   const s=this.sites[i],t=s?.t;
-   if(this.finished||!t||t.l>=2)return false;
-   let price=TOWERS[t.k].cost[t.l+1];
-   if(this.gold<price)return false;
-   t.l++;this.gold-=price;t.total+=price;t.jump=.4;
-   this.updateAura();this.fx('upgrade',{s});return true;
- }
- refund(t){return Math.floor(t.total*.75)}
- sell(i){
-   const s=this.sites[i];
-   if(this.finished||!s?.t)return false;
-   const gain=this.refund(s.t);this.gold+=gain;s.t=null;this.updateAura();this.fx('sell',{s,gain});return true;
- }
- canReach(obj){return this.sites.some(s=>s.t&&dist2(s,obj)<=this.radius(s)**2)}
- lock(unit){
-   if(!unit||unit.hp<=0||unit===this.focus){this.focus=null;return false}
-   if(unit.object&&!this.canReach(unit))return false;
-   this.focus=unit;this.fx('focus',{unit});return true;
+ // Only this whitelist is callable over the network. No tick, player index,
+ // currency, speed, pause, map, or start flag is accepted from a client.
+ act(owner,c){
+   const p=this.players[owner];
+   if(!Number.isInteger(owner)||!p||this.finished||!c||typeof c!=='object')return '当前不能操作';
+   const {op,id,k}=c;
+   // Work in board coordinates. The last few pixels of the bottom tile
+   // extend beyond the unscaled HUD height. Snap before rounding the tap.
+   const cell=gridAt(c.x,c.y);
+   const pt=!!cell||Number.isFinite(c.x)&&Number.isFinite(c.y)&&c.x>=0&&c.x<=W&&c.y>=0&&c.y<=H;
+   const x=pt?Math.min(num(c.x),cell?X0+(COLS-.5)*TILE-1:W):0;
+   const y=pt?Math.min(num(c.y),cell?Y0+(ROWS-.5)*TILE-1:H):0;
+   if(op==='look'&&this.duo&&Number.isInteger(k)&&HERO[k]){
+     p.look=k;
+     if(!this.combat){p.keeper=k;this.updateAura()}
+     return '';
+   }
+   if(op==='route'&&this.cart)return this.chooseRoad(owner,k);
+   if(op==='plant'){
+     const err=this.buyError(k,owner)||(!cell?'请选择草地':this.placeError(cell.x,cell.y,owner));if(err)return err;
+     const t=newSite(++this.serial,cell.x,cell.y,k,owner);
+     p.gold-=t.total;p.builds++;this.built++;this.sites.push(t);this.updateAura();
+     this.emit('build',t.x,t.y,{k,id:t.id,owner});return '';
+   }
+   if(op==='focus'){
+     if(!id||p.focusId===id){p.focusId=0;return ''}
+     const a=this.foes.find(e=>e.id===id)||this.sites.find(s=>s.object&&s.id===id);
+     if(!a||a.hp<=0)return '目标已经离开';
+     if(a.object&&!this.shooters(owner,a).length)return '你的炮塔够不到，先在附近放一座';
+     p.focusId=id;this.emit('focus',a.x,a.y,{owner});return '';
+   }
+   if(op==='cast')return this.cast(owner,k,x,y,pt);
+   if(op==='bell'&&this.cart)return this.ringBell(owner);
+   if(this.duo&&op==='ping'&&pt){
+     if(p.ping>0)return '刚标记过了';
+     p.ping=1.1;this.emit('ping',x,y,{owner});return '';
+   }
+   if(this.duo&&op==='gift'){
+     if(p.gold<50)return '赠送需要 50 金币';
+     if(p.gift>0)return '稍等一下再送';
+     p.gold-=50;p.gift=1.2;this.players[1-owner].gold+=50;
+     this.emit('gift',0,0,{owner});return '';
+   }
+   const t=this.getSite(id);
+   if(!t||t.object)return '未选中炮塔';
+   if(t.owner!==owner)return '这是队友的炮塔';
+   if(this.cart&&op==='move')return this.transfer(owner,t,cell);
+   if(op==='mode'){
+     t.mode=(t.mode+1)%PRIORITY.length;return '';
+   }
+   if(op==='upgrade'){
+     if(t.l===2)return '已经满级';
+     const price=TOWERS[t.k].cost[t.l+1];
+     if(!this.canUpgrade(t,owner))return '还差 '+(price-p.gold)+' 金币';
+     t.l++;p.gold-=price;t.total+=price;t.jump=.38;this.updateAura();
+     this.emit('upgrade',t.x,t.y,{k:t.k,owner});return '';
+   }
+   if(op==='sell'){
+     const amount=this.refund(t);p.gold+=amount;this.sites.splice(this.sites.indexOf(t),1);this.updateAura();
+     const target=this.focusFor(owner);
+     if(target?.object&&!this.shooters(owner,target).length)p.focusId=0;
+     this.emit('sell',t.x,t.y,{amount,owner});return '';
+   }
+   return '未知操作';
  }
  snapshot(){
-   return {rev:2,stage:this.stage,mode:this.mode,hero:this.hero,hp:this.hp,gold:this.gold,wave:this.wave,endless:this.endless,won:this.play==='win',
-    kills:this.kills,ducks:this.ducks,built:this.built,clears:this.clears,damage:this.damage,cd:this.cd.slice(),battleTime:this.battleTime,
-    board:this.sites.map(s=>s.t?{t:s.t.k,l:s.t.l,m:s.t.mode,hits:s.t.hits}:s.o?{o:s.o.k,hp:s.o.hp}:null)};
+   if(this.duo)throw Error('联机由房间保存进度');
+   return {rev:this.cart?(this.m.ways?9:8):7,banks:bankState(this),...(this.cart?{cart:{...this.cart,needs:undefined}}:{}),meal:this.meal,stage:this.stage,mode:this.mode,hero:this.hero,hp:this.hp,wave:this.wave,endless:this.endless,
+     won:this.play==='win',kills:this.kills,built:this.built,damage:this.damage,battleTime:this.battleTime,seed:this.seed,
+     players:this.players.map(p=>({...p,cd:p.cd.slice()})),serial:this.serial,sites:this.sites.map(s=>({...s}))};
  }
  static resume(a,fx=()=>{}){
-   if(!a||a.rev!==2||!STAGES[a.stage]||!MODES[a.mode]||!HERO[a.hero]||a.board?.length!==STAGES[a.stage].sites.length||a.hp<=0||a.hp>MAXHP||a.wave<0||(!a.endless&&a.wave>=STAGES[a.stage].waves&&!(a.won&&a.wave===STAGES[a.stage].waves)))throw Error('旧版本进度');
-   const g=new Battle(a.stage,a.mode,a.hero,fx);
-   for(const k of ['hp','gold','wave','endless','kills','ducks','built','clears','damage','battleTime'])g[k]=a[k];
-   g.cd=a.cd.slice();
-   a.board.forEach((v,i)=>{
-     const s=g.sites[i];s.t=null;
-     if(v&&v.o!=null)s.o.hp=v.hp;
-     else{
-       s.o=null;
-       if(v&&v.t!=null){
-         const total=TOWERS[v.t].cost.slice(0,v.l+1).reduce((p,q)=>p+q,0);
-         s.t=tower(v.t,i,v.l,total);s.t.mode=v.m;s.t.hits=v.hits||0;
-       }
+   const escort=a?.rev===8||a?.rev===9,map=routeMap(a?.stage,escort);
+   if(!a||![4,5,6,7,8,9].includes(a.rev)||!Number.isInteger(a.stage)||!STAGES[a.stage]||!MODES[a.mode]||!HERO[a.hero]||!Array.isArray(a.sites)||
+      a.sites.length>300||!Number.isFinite(a.players?.[0]?.gold)||!Array.isArray(a.players[0].cd)||!Number.isInteger(a.wave)||
+      a.hp<=0||a.hp>MAXHP||a.wave<0||(!a.endless&&a.wave>=map.waves&&!(a.won&&a.wave===map.waves)))throw Error('存档不匹配');
+   const g=new Battle(a.stage,a.mode,a.hero,fx,false,a.seed,escort,{legacy:a.rev===8});
+   for(const k of ['hp','wave','endless','kills','built','damage','battleTime','serial','meal'])g[k]=a[k];
+   g.players=a.players.map(p=>({focusId:0,...p,cd:p.cd.slice()}));
+   if(a.banks!=null)restoreBanks(g,a.banks);
+   const original=g.sites;g.sites=[];
+   const used=new Set(),ids=new Set();
+   const reject=()=>{throw Error('存档地块不匹配')};
+   if(g.players.length!==1||!Number.isSafeInteger(g.serial))reject();
+   if(escort){
+     const b=a.cart,p=g.players[0];
+     if(a.rev===9){
+       if(!b||![0,1].includes(b.road)||typeof b.locked!=='boolean'||(!b.locked&&(b.d||b.stop))||
+          !Number.isSafeInteger(b.sweeps)||b.sweeps<0||!Number.isFinite(b.ward)||b.ward<0||b.ward>GUARD_CD)reject();
+       Object.assign(g.cart,{road:b.road,locked:b.locked,sweeps:b.sweeps,ward:b.ward,needs:milestones(g.stage,false,g.seed,!b.road)});
      }
-   });
-   if(a.won&&a.wave===g.m.waves&&!g.endless)g.play='win';
-   g.plan=buildWave(g.stage,g.wave+(g.play==='win'?0:1),g.endless);g.updateAura();return g;
+     if(!b||a.endless||![0,1,2,3,4].includes(b.stop)||!!a.won!==(b.stop===4)||
+        !Number.isSafeInteger(b.fuel)||b.fuel<0||b.fuel>g.cart.needs[4]||b.fuel<g.cart.needs[b.stop]||
+        typeof b.guard!=='boolean'||![0,1].includes(b.shield)||b.moving||
+        !Number.isFinite(b.d)||b.d<b.stop*g.way.track.length/4-.01||b.d>haulDistance(g.way.track,{...b,needs:g.cart.needs})+.01)reject();
+     for(const k of Object.keys(driver()))if(!Number.isFinite(p[k])||p[k]<0)reject();
+     Object.assign(g.cart,{stop:b.stop,d:b.d,fuel:b.fuel,guard:b.guard,shield:b.shield});
+     g.goal=g.way.track.at(b.d);
+   }
+   const add=t=>{
+     if(!Number.isSafeInteger(t.id)||ids.has(t.id)||t.id<1)reject();
+     ids.add(t.id);g.serial=Math.max(g.serial,t.id);g.sites.push(t);
+   };
+   // Both free placement and the original 21 by 9 board migrate to the closest
+   // cell, opening ordinary ground under a paid tower without new rewards.
+   for(const s of a.sites.filter(s=>!s.object)){
+     if(!TOWERS[s.k]||![0,1,2].includes(s.l)||!Number.isFinite(s.x)||!Number.isFinite(s.y))reject();
+     const legacy=a.rev<7;
+     const pos=legacy?{x:LANE_X+(s.x-80)/1280*(LANE_COLS-1)*TILE,y:LANE_Y+(s.y-123)/512*(LANE_ROWS-1)*TILE}:s;
+     const cell=legacy?closestPoint(plots(g.m).filter(p=>!used.has(p.index)),pos):gridAt(s.x,s.y);
+     // A full legacy field can hold more towers. Credit the complete build
+     // cost of any excess instead of leaving a save that cannot be opened.
+     if(legacy&&!cell){
+       g.players[0].gold+=TOWERS[s.k].cost.slice(0,s.l+1).reduce((t,n)=>t+n,0);continue;
+     }
+     if(!cell||used.has(cell.index)||groundError(g.m,cell.x,cell.y)||a.rev>=7&&(s.x!==cell.x||s.y!==cell.y))reject();
+     used.add(cell.index);
+     add({...newSite(s.id,cell.x,cell.y,s.k,0),...s,x:cell.x,y:cell.y,owner:0});
+   }
+   if(a.rev>=7){
+     for(const block of a.sites.filter(s=>s.object)){
+       const z=g.land.parcels[block.zone];
+       if(!z||z.feature!==block.feature||block.x!==z.x||block.y!==z.y||block.hp<=0||z.cells.some(k=>used.has(k)))reject();
+       z.cells.forEach(k=>used.add(k));add({...block});
+     }
+   }else{
+     g.players[0].focusId=0;
+     for(const site of original.filter(o=>o.object)){
+       const old=a.sites.find(o=>o.object&&o.feature===site.feature);
+       if(!isObstacle(site)&&!old||g.land.parcels[site.zone].cells.some(k=>used.has(k)))continue;
+       if(!isObstacle(site)&&old.hp>0)site.hp=Math.min(site.max,old.hp);
+       add({...site,id:++g.serial});
+     }
+   }
+   if(a.rev>=7){const order=new Map(a.sites.map((s,i)=>[s.id,i]));g.sites.sort((x,y)=>order.get(x.id)-order.get(y.id))}
+   if(a.won&&!g.endless)g.play='win';
+   g.plan=g.wavePlan(g.shownWave);g.updateAura();return g;
  }
  start(){
-   if(this.play!=='ready')return false;
+   if(this.duo||this.play!=='ready')return false;
    this.startSnap=this.snapshot();
-   this.wave++;this.play='wave';this.pointer=0;this.time=0;this.heroCool=0;this.focus=null;
-   this.missiles.length=0;
-   for(let s of this.sites)if(s.t){
-     const t=s.t;t.cool=0;t.combo=0;t.shots=0;t.target=null;
-     t.bank=t.k===5?[25,44,70][t.l]:0;
+   this.missiles=[];this.fields=[];this.heroCool=0;
+   if(!this.focusFor()?.object)this.clearFocus();
+   for(const s of this.sites)if(!s.object){s.cool=0;s.combo=0;s.target=0}
+   this.nextWave();return true;
+ }
+ nextWave(){
+   this.lostHeart=false;
+   if(this.duo){
+     // A change mid-wave is cosmetic until the next wave. Apply each shared
+     // perk once, including one helping of rice balls for the opening.
+     for(const p of this.players)p.keeper=p.look;
+     this.updateAura();
+     if(!this.wave&&this.hasKeeper(12))this.teamCoins(90,this.goal);
    }
-   this.fx('start',{wave:this.wave,boss:this.plan.boss});return true;
+   this.wave++;this.prevented=false;this.play='wave';this.pointer=0;this.time=0;
+   this.plan=this.wavePlan(this.wave);
+   this.bossSkin=this.plan.events.find(a=>a.type===8)?.skin??8;
+   this.emit('start',0,0,{wave:this.wave,boss:this.plan.boss,skin:this.bossSkin});
  }
  toEndless(){
-   if(this.play!=='win')return false;
-   this.endless=true;this.play='ready';this.plan=buildWave(this.stage,this.wave+1,true);return true;
+   if(this.cart||this.duo||this.play!=='win')return false;
+   this.endless=true;this.play='ready';this.plan=this.wavePlan(this.wave+1);return true;
  }
- spawn(type,r,d=0,mult=1,mini=false){
-   const q=PIGS[type],path=this.m.paths[r],pos=path.at(d);
-   const boss=type===8;
-   const hp=num(hpAt(this.m,this.wave,this.mode)*q.hp*mult*(boss?(this.wave<this.m.waves?.57:[.84,.77,.56,.55][this.stage]):1));
-   const e={id:++this.serial,type,r,path,d,...pos,hp,max:hp,mini,boss,armor:q.armor||0,face:Math.cos(pos.angle)<-.1?-1:1,
-     left:path.length-d,pace:q.speed*MODES[this.mode].pace*(mini?1.32:1)*(1+Math.min(.23,(this.wave-1)*.008)),
-     slow:0,cold:0,freeze:0,daze:0,immune:0,dash:0,boost:0,shield:0,sauce:0,expose:0,hit:0,
-     pulse:type===5?1.7:type===7?1.2:2.55,summon:false,march:0};
-   this.foes.push(e);if(boss)this.fx('boss',{e});return e;
+ cast(owner,k,x,y,valid){
+   const p=this.players[owner];
+   if(!this.combat||!this.foes.some(e=>e.hp>0))return '等敌人出现再放技能';
+   if(!Number.isInteger(k)||!SKILLS[k]||(k===1&&!valid))return '请先选落点';
+   if(p.cd[k]>0)return '还需 '+Math.ceil(p.cd[k])+' 秒';
+   p.cd[k]=SKILLS[k].cd*(this.hasKeeper(4)?.8:1)*(this.duo?1.38:1);
+   if(k===0){
+     for(const e of this.foes)e.freeze=Math.max(e.freeze,(this.hasKeeper(4)?4:3)*(e.boss?.5:1));
+     if(this.hasKeeper(34))for(const t of this.sites)if(!t.object)t.web=t.jam=t.moon=t.rime=0;
+     this.emit('blizzard',0,0,{owner});
+   }else{
+     for(let i=0;i<5;i++)this.field('meteor',x+[0,-56,45,21,-18][i],y+[-3,17,23,-48,20][i],.48+i*.185,126,(26+this.wave*8)*(this.hasKeeper(5)?1.3:1),null,{owner});
+     this.emit('shower',x,y,{owner});
+   }
+   return '';
  }
- gain(n,at,bonus=false){
-   this.gold+=n;this.fx('gold',{n,x:at.x,y:at.y,bonus});
+ spawn(type,r,d=0,mult=1,mini=false,w=this.wave,skin=type){
+   const q=PIGS[type],path=this.way.paths[r],pos=path.at(d),boss=type===8;
+   // Costumed visitors have a little extra stamina. Preserve the economy,
+   // lane schedule and all existing armour and control interactions.
+   const look=CAST[skin]||q;
+   const hp=num(hpAt(this.m,w,this.mode,this.duo)*look.hp*mult*(this.cart?1+.008*(w-1):1)*(boss?(w<this.m.waves?.74:.91):1));
+   const e={id:++this.serial,type,skin,r,w,d,...pos,hp,max:hp,mini,boss,armor:q.armor,face:Math.cos(pos.angle)<-.1?-1:1,
+     left:(this.cart?path.stopAt(this.cart.d):path.length)-d,bite:0,pace:look.speed*MODES[this.mode].pace*(mini?1.29:1)*(1+Math.min(.23,(w-1)*.008)),
+     slow:0,shield:0,pulse:[5,9,12].includes(type)?1.27:2.38,summon:false,march:0,flank:0,pack:0,layers:0,marks:0,dry:+(type===18),posted:0,syrup:0};
+   for(const key of AILMENTS)e[key]=0;
+   if(type>=18)e.pulse=[0,.6,1.5,1.9,2.5,1.4,.3,1.6,.2][type-18];
+   if(look.family&&skin>=27)e.pulse=({27:.84,30:.48,46:.55,48:1.36,49:1.65,50:.9,53:1.02})[skin]||0;
+   this.foes.push(e);if(boss)this.emit('boss',e.x,e.y);return e;
  }
- hit(e,power,kind,l=0,t=null){
-   if(e.hp<=0||this.finished)return;
+ flying(e){return e.drop>0||([12,19].includes(e.type)&&e.land<=0)||e.hop>0||e.glide>0}
+ gain(n,at,owner=-1,bonus=false){
+   if(owner>=0)this.players[owner].gold+=n;
+   else for(const p of this.players)p.gold+=this.duo?Math.ceil(n*.55):n;
+   if(bonus)this.emit('gold',at.x,at.y,{amount:this.duo&&owner<0?Math.ceil(n*.55):n,owner});
+ }
+ heart(at,owner=-1){
+   if(this.hp<MAXHP){this.hp++;this.emit('heart',at.x,at.y)}
+   else this.gain(20,at,owner,true);
+ }
+ hit(e,power,t=null,pure=false,secondary=false){
+   if(!e||e.hp<=0||this.finished||power<=0)return;
+   if(this.cart&&this.duo&&t&&this.players.every(p=>p.focusId===e.id))power*=1.35;
+   if(e.object){
+     if(!t)return;
+     if(this.hasKeeper(17)&&!isObstacle(e))power*=2;
+     if(this.hasKeeper(7)&&isObstacle(e))power*=1.6;
+   }
    if(!e.object){
-     const armor=e.sauce>0?0:e.armor;
-     let ignore=kind===2||kind===6||kind===7?1:kind===3?l*.5:0;
-     power*=1-armor*(1-ignore);
-     if(kind===3&&(e.cold>0||e.freeze>0))power*=1.35;
-     if(kind===4&&e.boss)power*=l===2?3:2;
+     if(t&&this.hasKeeper(6)&&e.d<2*TILE)power*=1.22;
+     if(t&&this.hasKeeper(20)&&e.boss)power*=1.26;
+     if(t&&this.hasKeeper(24)&&e.hp<e.max*.30)power*=1.24;
+     if(t&&this.hasKeeper(32)&&near(e,this.goal,2*TILE))power*=1.18;
+     if(t&&this.hasKeeper(11)&&this.flying(e))power*=1.36;
+     if(t&&this.hasKeeper(13)&&e.shield>0)power*=1.4;
+     if(t&&this.hasKeeper(14)&&(e.cold||e.bind))power*=1.16;
+     if(t&&this.hasKeeper(15)&&e.hide>0)power*=1.25;
+     if(t&&this.hasKeeper(16)&&e.mini)power*=2;
+     if(e.parasol>0&&!pure&&!secondary&&t){e.parasol=0;this.emit('popcap',e.x,e.y);return}
+     if(!pure)power*=(1-(e.sauce>0?0:e.armor*(this.hasKeeper(26)?.6:1)))*(e.shell>0?.21:1);
      if(e.expose>0)power*=1.18;
-     if(e.shield>0){
-       const absorb=Math.min(e.shield,power);e.shield-=absorb;power-=absorb;
+     if(e.photo>0)power*=1.21;
+     if(e.sleep>0&&!secondary){power*=2.6;e.sleep=0;this.emit('wake',e.x,e.y)}
+     if(e.shield>0){const absorb=Math.min(e.shield,power);e.shield-=absorb;power-=absorb}
+     if(e.type===17&&e.mute<=0&&e.pulse<=0&&t&&near(t,e,156)&&!t.protect){
+       t.jam=Math.max(t.jam,this.hasKeeper(9)?.285:.57);e.pulse=2.5;this.babyCue(e,t);this.emit('thorn',e.x,e.y,{tx:t.x,ty:t.y});
      }
-     if(kind===2){e.sauce=3+Math.min(l,1);if(l===2)e.expose=4}
    }
    const dealt=Math.min(e.hp,power);
-   e.hp=Math.max(0,e.hp-power);e.hit=.12;
-   if(!e.object){this.damage+=dealt;if(t)t.hits+=dealt}
-   if(e.hp>0)return;
-   if(e===this.focus)this.focus=null;
+   e.hp=Math.max(0,e.hp-power);e.hit=.11;
    if(e.object){
-     this.sites[e.i].o=null;this.clears++;this.gain(OBJS[e.k].gold,e,true);
-     this.fx('clear',{e});return;
+     if(!e.hp){
+       this.freeLand(e,t.owner);
+     }
+     return;
    }
-   this.kills++;this.gain(e.mini?2:PIGS[e.type].gold,e);
-   this.fx('poof',{e});
-   if(this.hero===1&&++this.ducks>=12){this.ducks-=12;this.gain(35,this.goal,true)}
-   if(e.type===3){
-     for(const d of [-47,-7])this.spawn(0,e.r,Math.max(0,e.d+d),.285,true);
+   if(e.hp>0&&dealt>0){
+     if(t&&!secondary)this.keeperShot(e);
+     this.babyHit(e,t,secondary);
+   }
+   this.damage+=dealt;
+   if(t){t.hits+=dealt;this.players[t.owner].damage+=dealt}
+   if(!e.hp){
+     this.clearFocus(e);
+     if(this.cart){this.resolveGuard(e);if(!e.mini&&!e.raider)this.collectCharge(e.boss?5:1)}
+     this.kills++;this.keeperKill(e);this.feedBasket(e);this.gain(e.mini?2:PIGS[e.type].gold,e);
+     if(e.bounty>0)this.gain(e.prize,e,-1,true);
+     this.emit('poof',e.x,e.y,{type:e.type,charge:!!this.cart&&!e.raider&&!e.mini,royal:e.boss});this.revive(e);
+     if(this.hasKeeper(1)&&this.kills%12===0)this.gain(35,this.goal,-1,true);
+     for(const a of this.sites)if(a.k===TYPES.peach&&near(e,a,this.radius(a))&&++a.energy>=28-a.l*5){
+       a.energy=0;this.heart(a,a.owner);
+     }
+     if(e.type===3)for(const d of [-59,-7])this.spawn(0,e.r,Math.max(0,e.d+d),.285,true,e.w,e.skin===39?36:0);
+     if(e.fruit>0)this.bloom(e,true);
+   }
+   // A copied or triggered hit must never recursively retrigger a lock or a mark.
+   if(secondary||!dealt)return;
+   if(e.link>0&&e.pair?.hp>0)this.hit(e.pair,dealt*e.share,t,true,true);
+   if(e.mark>0&&++e.marks>=3){
+     e.mark=0;this.blast(e,81,e.jamPower,e.jamTower,'berry',true);
    }
  }
- choose(s){
-   const t=s.t,r2=this.radius(s)**2;
-   if(this.focusLive&&dist2(s,this.focus)<=r2)return this.focus;
-   if(!this.combat)return null;
-   let best=null,score=-Infinity;
-   for(const e of this.foes){
-     if(e.hp<=0||dist2(s,e)>r2)continue;
-     let v=-e.left;
-     if(t.mode===1)v+=e.hp*200;
-     if(t.mode===2)v+=e.pace*500;
-     if(t.mode===3&&[4,6,7].includes(e.type))v+=5000;
-     if(t.k===4&&e.immune>0&&!e.boss)v-=3800;
-     if(v>score){score=v;best=e}
+ enemySkill(e,dt){
+   if(e.mute>0||e.daze>0||e.sleep>0)return;
+   if(e.skin>=27&&CAST[e.skin].family){this.outfitMove(e,dt);return}
+   if(e.boss&&!e.summon&&e.hp<e.max*.5){
+     e.summon=true;
+     [1,2,1].forEach((k,i)=>this.spawn(k,e.r,Math.max(0,e.d-80-65*i),i===1?.65:.8,false,e.w));
+     this.emit('rally',e.x,e.y);
    }
-   if(best)return best;
-   for(let a of this.sites)if(a.o&&dist2(s,a)<=r2)return a.o;
-   return null;
- }
- attack(s,e){
-   let t=s.t,k=t.k,l=t.l,q=TOWERS[k];
-   t.cool=q.rate[l]/(1+t.perk);t.jump=.18;t.face=e.x<s.x?-1:1;
-   t.combo=e===t.target?Math.min(t.combo+1,l===0?5:7):0;t.target=e;t.shots++;
-   let power=q.dmg[l]*(this.hero===3?(this.hp<7?1.18:1.1):1);
-   const src={x:s.x+t.face*10,y:s.y-31};
-   if(k===3){
-     const z=[e];
-     while(z.length<l+3&&!e.object){
-       let best=null,dmin=165**2;
-       for(let p of this.foes)if(p.hp>0&&!z.includes(p)){
-         const d=dist2(p,z[z.length-1]);if(d<dmin){dmin=d;best=p}
+   if(e.type===14&&!e.summon&&e.hp<=e.max*.5){e.shell=2.5;e.summon=true;this.babyCue(e);this.emit('shell',e.x,e.y)}
+   if(e.type===24&&!e.summon&&e.hp<e.max*.5){
+     e.summon=true;for(const n of this.foes)if(n.hp>0&&near(n,e,124))n.hide=1.86;
+     this.babyCue(e);this.emit('petals',e.x,e.y,{r:124});
+   }
+   if([10,23].includes(e.type)&&e.charge>0){
+     e.charge=Math.max(0,e.charge-dt);
+     if(!e.charge&&e.type===23&&e.land<=0)e.hop=.62;
+     else if(!e.charge&&e.type===10){e.dash=1.28;this.emit('dash',e.x,e.y)}
+   }
+   if((e.pulse-=dt)>0)return;
+   if(e.type===5){e.dash=.57;e.pulse=3.55}
+   if([4,6,7].includes(e.type)){
+     e.pulse=e.type===6?1.8:e.type===4?3:4.2;
+     let done=false;
+     for(const n of this.foes)if(n!==e&&n.hp>0&&near(n,e,156)){
+       if(e.type===4&&n.hp<n.max){
+         n.hp=Math.min(n.max,n.hp+Math.min(n.max*.14,e.max*.21));done=true;this.emit('heal',n.x,n.y);
        }
-       if(!best)break;
-       z.push(best);
+       if(e.type===6&&n.mute<=0){n.boost=2.1;done=true}
+       if(e.type===7){n.shield=Math.max(n.shield,Math.min(.20*n.max,.18*e.max));done=true}
      }
-     this.fx('arc',{src,points:z.map(a=>({x:a.x,y:a.y-17}))});
-     for(let j=0;j<z.length;j++)this.hit(z[j],power*Math.pow(.85,j),k,l,t);
-     return;
+     if(done)this.emit('aura',e.x,e.y,{type:e.type});
    }
-   if(k===0)power*=1+.1*t.combo;
-   this.launch(src,e,k,l,power,t,0,t.shots);
-   if(k===0&&l===2&&t.shots%3===0)this.launch(src,e,k,l,power,t,.105,t.shots);
- }
- launch(src,e,k,l,power,t,delay=0,shots=0){
-   const duration=cap(Math.sqrt(dist2(src,e))/[675,560,460,1000,500,550,660][k],.09,.54);
-   this.missiles.push({src,e,k,l,power,t,age:-delay,duration,shots,x:src.x,y:src.y});
-   this.fx('fire',{k,src});
- }
- impact(p){
-   const {e,k,l,power,t}=p;
-   const at={x:e.x,y:e.y};
-   if(k===1||k===2){
-     const r=k===1?64+l*10:86+l*14;
-     this.fx(k===1?'frost':'splash',{at,r});
-     const list=this.foes.filter(v=>v.hp>0&&dist2(v,e)<=r*r);
-     for(let v of list){
-       if(k===1){
-         v.cold=1.8;v.slow=Math.max(v.slow,[.35,.43,.5][l]);
-         if(l===2&&p.shots%3===0)v.freeze=Math.max(v.freeze,v.boss?.32:.65);
-       }
-       this.hit(v,v===e?power:power*(k===1?.78:.8),k,l,t);
+   if(e.type===9){
+     const targets=this.sites.filter(s=>!s.object&&!s.protect&&s.web<=0&&near(e,s,176));
+     targets.sort((a,b)=>TOWERS[a.k].rate[a.l]-TOWERS[b.k].rate[b.l]);
+     const t=targets[0];e.pulse=t?3.9:.32;
+     if(t){this.babyCue(e,t);t.web=this.hasKeeper(9)?1.65:3.3;this.emit('web',e.x,e.y,{tx:t.x,ty:t.y})}
+   }
+   if(e.type===10){this.babyCue(e);e.charge=.47;e.pulse=4.2}
+   if(e.type===11){
+     e.pulse=4.15;
+     for(const t of this.sites)if(!t.object&&!t.protect&&near(e,t,137))t.jam=Math.max(this.hasKeeper(9)?.46:.92,t.jam);
+     this.babyCue(e);this.emit('stomp',e.x,e.y,{r:137});
+   }
+   // Gliders gain speed and altitude while following the same curves.
+   if((e.type===12||e.type===20)&&e.land<=0){
+     e.pulse=e.type===20?4.3:3.68;e.glide=e.type===20?1.44:1.18;this.babyCue(e);
+     e.flight=Math.min(e.d+242,e.d+e.left-.5);
+   }
+   if(e.type===19){
+     e.pulse=2.68;
+     if(this.sites.some(s=>near(e,s,139)&&(s.object?[16,20,24].includes(s.feature):[5,17,24,25,30,32,34,35].includes(s.k)))){
+       e.hp=Math.min(e.max,e.hp+.13*e.max);this.babyCue(e);this.emit('heal',e.x,e.y);
      }
-     if(e.object)this.hit(e,power,k,l,t);
-     return;
    }
-   if(k===4&&!e.object){
-     const group=this.foes.filter(v=>v.hp>0&&v!==e&&dist2(v,e)<142**2).sort((a,b)=>a.left-b.left).slice(0,l);
-     if(e.hp>0)group.unshift(e);
-     for(let v of group){
-       if(!v.boss&&v.immune<=0){v.daze=1.15+.2*l;v.immune=5;this.fx('daze',{e:v})}
-       this.hit(v,power,k,l,t);
+   if(e.type===21){
+     const target=this.foes.filter(n=>n!==e&&n.hp>0&&near(n,e,151)&&n.hp<n.max).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
+     e.pulse=target?3.1:.3;
+     if(target){
+       target.hp=Math.min(target.max,target.hp+.25*e.max);target.boost=1.56;
+       this.babyCue(e,target);this.emit('snack',e.x,e.y,{tx:target.x,ty:target.y});this.emit('heal',target.x,target.y);
      }
-     return;
    }
-   if(e.hp>0){this.hit(e,power,k,l,t);this.fx('pop',{at,k})}
+   if(e.type===22){
+     const target=this.sites.filter(s=>!s.object&&s.jam<=0&&!s.protect&&near(s,e,166)).sort((a,b)=>b.l-a.l)[0];
+     e.pulse=target?3.7:.34;
+     if(target){
+       target.jam=this.hasKeeper(9)?.62:1.24;
+       this.babyCue(e,target);this.emit('lightning',e.x,e.y,{tx:target.x,ty:target.y});
+     }
+   }
+   if(e.type===23&&e.land<=0){e.pulse=2.49;e.charge=.28;this.babyCue(e)}
+   if(e.type===25){e.pulse=3.14;e.parasol=1.88;this.babyCue(e)}
+   if(e.type===26){
+     e.pulse=.76;let n=0;
+     for(const buddy of this.foes)if(buddy!==e&&CAST[buddy.skin].family===1&&buddy.hp>0&&near(e,buddy,156)){
+       n++;if(buddy.mute<=0)buddy.boost=1.16;
+     }
+     if(n&&e.armor===.08)this.babyCue(e);
+     e.armor=.08+Math.min(3,n)*.13;
+   }
+   if(e.type===13&&e.land<=0){e.pulse=2.79;e.hop=.52;this.babyCue(e)}
+   if(e.type===15){e.pulse=4.55;e.hide=2.25;this.babyCue(e)}
+   if(e.type===16){
+     const prior=e.pack;e.pulse=.55;e.pack=Math.min(3,this.foes.filter(n=>n!==e&&n.hp>0&&n.type===16&&near(e,n,210)).length);
+     if(e.pack&&!prior)this.babyCue(e);
+   }
  }
- cast(k,x=0,y=0){
-   if(!this.combat||!SKILLS[k]||this.cd[k]>0||!this.foes.some(e=>e.hp>0))return false;
-   this.cd[k]=SKILLS[k].cd*(this.hero===4?.8:1);this.special=.6;
-   if(k===0){
-     for(let e of this.foes){e.freeze=Math.max(e.freeze,(this.hero===4?4:3)*(e.boss?.5:1))}
-     this.fx('blizzard',{});
-   }else{
-     for(let i=0;i<5;i++)this.rain.push({x:x+[0,-56,45,21,-18][i],y:y+[-3,17,23,-48,20][i],elapsed:-i*.185});
-     this.fx('shower',{x,y});
+ moveTo(e,d){
+   const path=this.way.paths[e.r];e.d=Math.max(0,d);
+   if(this.cart){
+     e.d=Math.min(e.d,path.stopAt(this.cart.d)-lampDistance(e));
+     if(e.bite&&this.nextDistance(e)>lampDistance(e)+.01)e.bite=0;
    }
-   return true;
+   e.left=this.nextDistance(e);
+   Object.assign(e,roadPose(path,e.d,e.flank));
+   const dir=Math.cos(e.angle)*(e.daze>0?-1:1);
+   if(Math.abs(dir)>.15)e.face=dir<0?-1:1;
+ }
+ // Give a faster runner room to pass. These offsets are continuous, applied
+ // to the path normal, and bounded by the actual road width. Gliding animals
+ // and objects that teleported instantly do not steer the rest of the group.
+ steer(e,dt){
+   if(e.boss||this.flying(e)){e.flank*=Math.exp(-9*dt);return 1}
+   const normal=((e.id%5)-2)*3.4,ux=Math.cos(e.angle),uy=Math.sin(e.angle);
+   // Look a short distance ahead. Keep the direction of travel and the
+   // distance to the egg unchanged while choosing room on the verge.
+   const pace=a=>a.pace*(a.boost>0?1.28:1)*(a.dash>0?2:1)*(a.bind||a.freeze||a.sleep?0:1);
+   const speed=pace(e);
+   let follow=0,busy=0,left=0,mid=0,right=0;
+   for(const a of this.foes){
+     if(a===e||a.hp<=0||this.flying(a)||Math.abs(a.x-e.x)>123||Math.abs(a.y-e.y)>123)continue;
+     const dot=Math.cos(e.angle-a.angle);
+     if(Math.abs(dot)<.66)continue;
+     const dx=a.x-e.x,dy=a.y-e.y,gap=dx*ux+dy*uy;
+     const change=cap((pace(a)*dot-speed)*.26,-44,44);
+     // A short check in a tight queue keeps two similar walkers from
+     // occupying exactly the same contact point after a bend.
+     if(dot>.94&&Math.abs(change)<14&&gap>=0&&gap<65&&Math.abs(dy*ux-dx*uy)<46&&a.id!==e.id)
+       follow=Math.max(follow,Math.min(1,(65-gap)/41)*(gap>.15||a.id<e.id?1:0));
+     const d=Math.min(Math.abs(gap),Math.abs(gap+change));
+     if(d>92)continue;
+     const side=cap(e.flank+dy*ux-dx*uy,-30,30);
+     const w=(1-d/92)*(a.boss?1.37:a.mini?.74:1);
+     const radius2=Math.max(430,4550-d*d);
+     const overlap=n=>1/(1+(n-side)**2*2.1/radius2);
+     left+=w*overlap(-29);mid+=w*overlap(0);right+=w*overlap(29);
+     // Commit both animals to opposite sides when their centres coincide.
+     const favor=dot<0?true:Math.abs(side-e.flank)>4?side<e.flank:e.id<a.id;
+     if(favor)left+=.18*w;else right+=.18*w;
+     busy=Math.max(busy,w);
+   }
+   let target=normal;
+   if(busy>.065){
+     // A small cost for crossing lanes stops two neighbours swapping sides
+     // repeatedly on a shared bend. Return gradually once they part.
+     const keep=e.flank*.0092;
+     left+=keep;right-=keep;
+     const lane=mid<Math.min(left,right)?0:left<right?-29:29;
+     target=lerp(normal,lane,cap((busy-.06)*3.51,0,1));
+   }
+   e.flank+=(target-e.flank)*(1-Math.exp(-dt*(busy>0?7.15:3.5)));
+   return 1-follow*.19;
  }
  walk(e,dt){
    if(e.hp<=0)return;
-   for(let k of ['freeze','cold','daze','immune','dash','boost','sauce','expose','hit'])if(e[k]>0)e[k]=Math.max(0,e[k]-dt);
-   if(!e.cold)e.slow=0;
-   if(e.freeze>0)return;
-   if(e.boss&&!e.summon&&e.hp<e.max*.5){
-     e.summon=true;
-     this.spawn(1,e.r,Math.max(0,e.d-80),.8);
-     this.spawn(2,e.r,Math.max(0,e.d-140),.65);
-     this.spawn(1,e.r,Math.max(0,e.d-200),.8);
-     this.fx('rally',{e});
+   if(e.drop>0){e.drop=Math.max(0,e.drop-dt);return}
+   if(e.fruit>0&&e.fruit<=dt){this.bloom(e,false);if(e.hp<=0)return}
+   if(e.berries)this.sweetTick(e,dt);
+   if(e.skin===52&&e.summon&&e.dash<=dt)e.armor=PIGS[e.type].armor;
+   for(const k of AILMENTS)if(k!=='charge'&&k!=='glide'&&e[k]>0)e[k]=Math.max(0,e[k]-dt);
+   if(e.cold<=0)e.slow=0;
+   if(e.sticky<=0)e.syrup=0;
+   if(e.dry&&(e.cold||e.freeze||e.bind||e.sticky)){
+     e.cold=e.freeze=e.bind=e.sticky=e.slow=e.syrup=e.dry=e.immune=0;
+     this.emit('dry',e.x,e.y);if(e.skin===45)this.duckBubble(e);else this.babyCue(e);
    }
-   if((e.type>=4&&e.type<=7)&&e.daze<=0&&(e.pulse-=dt)<=0){
-     e.pulse=e.type===6?1.8:e.type===5?3.55:e.type===4?3:4.2;
-     if(e.type===5)e.dash=.57;
-     else{
-       let done=false;
-       for(const n of this.foes)if(n!==e&&n.hp>0&&dist2(n,e)<=165**2){
-         if(e.type===4&&n.hp<n.max){
-           n.hp=Math.min(n.max,n.hp+Math.min(n.max*.14,e.max*.21));done=true;
-           this.fx('heal',{e:n});
-         }
-         if(e.type===6){n.boost=2.1;done=true}
-         if(e.type===7){n.shield=Math.max(n.shield,Math.min(.20*n.max,.18*e.max));done=true}
-       }
-       if(done)this.fx('aura',{e});
-     }
+   if(e.link<=0)e.pair=null;
+   if(e.freeze>0||e.sleep>0||e.digging)return;
+   if(this.cart&&!e.bind&&this.nibble(e,dt))return;
+   this.enemySkill(e,dt);
+   if(e.bind>0||e.charge>0)return;
+   let v=e.pace*(1-Math.max(e.slow,e.syrup)*(e.boss||e.type===5?.5:1))*(e.boost>0?1.28:1)*(e.shell>0?.31:1);
+   if(e.dash>0)v*=e.type===10?2.45:2.28;
+   if(e.type===16&&e.mute<=0)v*=1+.2*e.pack;
+   if(e.hop>0)v*=1.94;
+   if(e.daze>0){v=-e.pace*.85;e.glide=0}
+   if(e.glide>0){
+     v*=1.62;
+     if(e.d+v*dt>=e.flight)e.glide=0;
    }
-   let v=e.pace*(1-e.slow*(e.boss||e.type===5?.5:1))*(e.boost>0?1.28:1)*(e.dash>0?2.28:1);
-   if(e.daze>0)v=-e.pace*.85;
-   e.march+=Math.abs(v)*dt;e.d=Math.max(0,e.d+v*dt);
-   e.left=e.path.length-e.d;
-   if(e.left<=0){
-     e.hp=0;this.hp=Math.max(0,this.hp-PIGS[e.type].hurt);this.lifeHit=.64;
-     if(e===this.focus)this.focus=null;
-     this.fx('leak',{e,hurt:PIGS[e.type].hurt});
-     if(!this.hp){this.play='loss';this.fx('end',{win:false})}
-     return;
+   const before=e.d;
+   v*=this.steer(e,dt);
+   this.moveTo(e,e.d+v*dt);
+   const travel=Math.abs(e.d-before);e.march+=travel;
+   if(e.thorn>0){
+     this.hit(e,travel*e.cut,e.briar,true,true);
+     if(e.hp<=0)return;
    }
-   const pos=e.path.at(e.d);e.x=pos.x;e.y=pos.y;e.angle=pos.angle;
-   const dir=Math.cos(e.angle)*(v<0?-1:1);
-   if(Math.abs(dir)>.15)e.face=dir<0?-1:1;
+   if(e.mail>0&&e.left<152&&!e.posted){
+     const x=e.x,y=e.y;
+     e.posted=1;e.mail=e.glide=0;this.moveTo(e,e.d-e.postBack);
+     this.emit('return',x,y,{tx:e.x,ty:e.y});
+   }
+   if(e.left<=0)this.loseLife(e);
+ }
+ reward(){
+   if(this.hasKeeper(23)&&!this.lostHeart)this.teamCoins(20,this.goal);
+   const reward=32+this.m.grade*3;
+   for(const p of this.players)p.gold+=this.duo?num(reward*.70):reward;
+   if(this.hasKeeper(2)&&this.wave%2===0)this.heart(this.goal);
+   return reward;
+ }
+ finishWave(){
+   this.missiles=[];this.fields=[];this.clearFocus();
+   const reward=this.reward();
+   if(!this.endless&&this.wave>=this.m.waves){
+     this.play='win';this.emit('end',0,0,{win:true});
+   }else{
+     this.play='ready';this.plan=this.wavePlan(this.wave+1);
+     this.emit('round',0,0,{reward,wave:this.wave});
+   }
  }
  step(dt=STEP){
    if(this.finished)return;
-   this.tick+=dt;this.lifeHit=Math.max(0,this.lifeHit-dt);this.special=Math.max(0,this.special-dt);
+   this.tick+=dt;this.lifeHit=Math.max(0,this.lifeHit-dt);
+   for(const p of this.players){p.gift=Math.max(0,p.gift-dt);p.ping=Math.max(0,p.ping-dt)}
+   if(this.duo&&this.play==='ready'){
+     this.prep=Math.max(0,this.prep-dt);
+     if(!this.prep)this.nextWave();
+   }
    if(this.combat){
      this.time+=dt;this.battleTime+=dt;
-     for(let i=0;i<2;i++)this.cd[i]=Math.max(0,this.cd[i]-dt);
+     if(this.cart){this.tickCart(dt);if(this.finished)return}
+     for(const p of this.players)for(let i=0;i<2;i++)p.cd[i]=Math.max(0,p.cd[i]-dt);
+     if(this.duo&&this.time>=this.plan.time&&this.wave<this.m.waves){
+       // Keep projectiles, enemies, debuffs, focus and cooldowns intact.
+       const carry=this.time-this.plan.time;this.reward();this.nextWave();this.time=carry;
+     }
      const events=this.plan.events;
      while(this.pointer<events.length&&this.time>=events[this.pointer].time){
-       const p=events[this.pointer++];this.spawn(p.type,p.route);
+       const p=events[this.pointer++];
+       const route=this.cart?availableRoad(this.m,p.route,this.cart.stop):p.route;
+       this.spawn(p.type,route,0,1,false,this.wave,p.skin);
      }
-     for(let e of this.foes){this.walk(e,dt);if(this.finished)return}
+     for(const e of this.foes){this.walk(e,dt);if(this.finished)return}
      this.heroCool-=dt;
      if(this.heroCool<=0){
        let victim=null;
-       for(let e of this.foes)if(e.hp>0&&dist2(e,this.goal)<(this.hero===5?340:170)**2&&(!victim||e.left<victim.left))victim=e;
+       for(const e of this.foes)if(e.hp>0&&near(e,this.goal,this.hasKeeper(5)?330:158)&&(!victim||e.left<victim.left))victim=e;
        if(victim){
          this.heroCool=.82;
-         this.launch({x:this.goal.x-12,y:this.goal.y-50},victim,6,0,(13+this.wave*2.1)*(this.hero===5?2:1),null);
-         this.fx('hero',{});
+         this.launch(this.goal,victim,(14+this.wave*2.1)*(this.hasKeeper(5)?2:1),null);
+         this.emit('hero',this.goal.x,this.goal.y);
        }
      }
    }
-   for(let s of this.sites){
-     if(s.o)s.o.hit=Math.max(0,s.o.hit-dt);
-     if(!s.t)continue;
-     s.t.jump=Math.max(0,s.t.jump-dt);
-     s.t.cool=Math.max(0,s.t.cool-dt);
-     if(!s.t.cool&&(this.combat||this.focusLive)){
-       const target=this.choose(s);
-       if(target)this.attack(s,target);
-     }
+   if(this.combat)this.tickBanks(dt);
+   this.tickLand(dt);
+   for(const s of this.sites){
+     if(s.object)continue;
+     this.grow(s,dt);
    }
    for(let i=this.missiles.length-1;i>=0;i--){
      const p=this.missiles[i];p.age+=dt;
      if(p.age<0)continue;
+     if(p.age<dt&&p.t&&p.age>0&&p.age!==dt){p.t.jump=.17;this.emit('fire',p.x,p.y,{k:p.k,dir:p.angle})}
      const u=Math.min(1,p.age/p.duration);
-     p.x=lerp(p.src.x,p.e.x,u);p.y=lerp(p.src.y,p.e.y-18,u)-(p.k===2?78:p.k===4?24:10)*4*u*(1-u);
+     const prevX=p.x,prevY=p.y;
+     p.x=lerp(p.sx,p.e.x,u);p.y=lerp(p.sy,p.e.y-(p.e.object?4:19),u)-p.arc*4*u*(1-u);
+     p.angle=Math.atan2(p.y-prevY,p.x-prevX);
      if(u>=1){this.missiles.splice(i,1);this.impact(p)}
    }
-   for(let i=this.rain.length-1;i>=0;i--){
-     const a=this.rain[i];a.elapsed+=dt;
-     if(a.elapsed<.45)continue;
-     this.rain.splice(i,1);this.fx('meteor',{at:a,r:136});
-     for(let n of this.foes.slice())if(n.hp>0&&dist2(n,a)<=136**2)this.hit(n,(30+this.wave*9)*(this.hero===5?1.3:1),7);
-   }
+   this.tickFields(dt);
    if(this.combat){
      this.foes=this.foes.filter(e=>e.hp>0);
-     if(this.pointer===this.plan.events.length&&!this.foes.length)this.complete();
-   }
- }
- complete(){
-   this.missiles.length=0;this.rain.length=0;this.focus=null;
-   const reward=38+this.stage*5;
-   this.gold+=reward;
-   for(let s of this.sites)if(s.t){
-     if(s.t.bank>0){this.gain(s.t.bank,s,true);s.t.bank=0}
-     s.t.target=null;
-   }
-   if(this.hero===2&&this.wave%2===0){
-     if(this.hp<MAXHP){this.hp++;this.fx('heart',{})}
-     else this.gain(20,this.goal,true);
-   }
-   if(!this.endless&&this.wave>=this.m.waves){this.play='win';this.fx('end',{win:true})}
-   else {
-     this.play='ready';this.plan=buildWave(this.stage,this.wave+1,this.endless);
-     this.fx('round',{reward});
+     if(this.pointer===this.plan.events.length&&!this.foes.length&&(!this.duo||this.wave===this.m.waves)){
+       // A survivor must still reach the inn. Never fall through to the
+       // stationary game's wave victory, and never strand the last cart.
+       if(this.cart){
+         if(this.wave===this.m.waves){this.cart.guard=true;this.cart.fuel=this.cart.needs[CHECKPOINTS]}
+         this.beginTrip();if(this.cart.moving||this.cart.rolling)return;
+       }
+       this.finishWave();
+     }
    }
  }
 }

@@ -1,27 +1,37 @@
-// Run with Node.js. All source and art files are local.
-const fs = require('node:fs');
-const path = require('node:path');
-process.chdir(__dirname);
-const read = name => fs.readFileSync(name,'utf8');
-const order = ['data','engine','audio','scene','fx','ui','menus','main'];
-const scripts = order.map(key => read('src/'+key+'.js')).join('\n');
-const assets = require('./artwork.cjs');
-const build = (art) => read('src/index.html')
-  .replace(/(<div id="intro"[^>]*>.*?<\/div>)\s*<\/main>/, "</main>\n$1")
-  .replace('<div id="intro" role="status">', '<div id="intro" role="status"><img src="'+assets.baby0+'" alt="">')
-  .replace('/*CSS*/', () => read('src/style.css')+'\n'+read('src/intro.css'))
-  .replace('/*SUPPORT_IMAGE*/', () => JSON.stringify(require('./support-image.cjs')))
-  .replace('/*ASSETS*/', () => JSON.stringify(art))
-  .replace('/*SCRIPTS*/', () => scripts.replace(/<\/script/gi,'<\\/script'));
-fs.mkdirSync('dist',{recursive:true});
-fs.writeFileSync('dist/Caizhu-1.1.0.html', build(assets), 'utf8');
-fs.mkdirSync('docs/maps',{recursive:true});
-const online = {...assets};
-for(const name of ['field','sakura','snow','moon']) {
-  online[name]='maps/'+name+'.webp';
-  fs.copyFileSync('assets/'+name+'.webp','docs/'+online[name]);
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+const {core}=require('./core.cjs');
+const root=__dirname;
+function read(f){return fs.readFileSync(path.join(root,f),'utf8')}
+function build(android=false){
+ const scripts=[core,...['audio','art','icons','cards','scene','pigment','motion','gait','feet','parade','wardrobe','stride','springs','brush','projectiles','terrain','river','blooms','bursts','fx','network','ui','journey','journey-ui','menus','trial','camera','main'].map(k=>read('src/'+k+'.js'))].join('\n');
+ const vendor='/*! '+read('vendor/peerjs.LICENSE')+' */\n'+read('vendor/peerjs.min.js').replace(/\/\/# sourceMappingURL=.*$/gm,'')+'\n;\n'+read('vendor/qrcode.js');
+ new Function(scripts);new Function(vendor);
+ const cover='data:image/webp;base64,'+fs.readFileSync(path.join(root,'assets/meadow.webp')).toString('base64');
+ const dir=path.join(root,'assets/garden');
+ const atlas=Object.fromEntries(fs.readdirSync(dir).filter(f=>f.endsWith('.webp')&&!/^(?:plants\d|terrain|woods|wilds|camps|ground|hedges|animals|heads|babies[12]|pigs|sprout[1-4]|pigcaps|kidhood|market|fur)\./.test(f)).sort().map(file=>{
+   const name=path.basename(file,'.webp');
+   return [name,{data:'data:image/webp;base64,'+fs.readFileSync(path.join(dir,file)).toString('base64'),
+     rects:JSON.parse(read('assets/garden/'+name+'.json'))}];
+ }));
+ const safe=js=>js.replace(/<\/script/gi,'<\\/script');
+ return read('src/index.html').replace('/*CSS*/',()=>read('src/style.css')+'\n'+read('src/phone.css')+'\n'+read('src/journey.css')+'\n'+read('src/comfort.css'))
+   .replace('/*GARDEN_ART*/',()=>JSON.stringify(atlas))
+   .replace('/*COVER*/',()=>JSON.stringify(cover))
+   .replace('/*APP_ICON*/',()=> 'data:image/png;base64,'+fs.readFileSync(path.join(root,'android/app/res/mipmap-xxxhdpi/garden.png')).toString('base64'))
+   .replace('/*ANDROID*/false',()=>String(android))
+   .replace('/*SUPPORT_IMAGE*/',()=>JSON.stringify(require('./support-image.cjs')))
+   .replace('/*VENDOR*/',()=>safe(vendor))
+   .replace('/*SCRIPTS*/',()=>safe(scripts));
 }
-const firstMap = '<script>try{const s=JSON.parse(localStorage.getItem("GardenPiglets.v2"));const art=["field","sakura","snow","moon"][s&&s.stage]||"field";const hint=document.createElement("link");hint.rel="preload";hint.as="image";hint.href="maps/"+art+".webp";document.head.appendChild(hint)}catch(e){}</script>';
-fs.writeFileSync('docs/index.html', build(online).replace('</head>', firstMap+'</head>'), 'utf8');
-fs.writeFileSync('docs/.nojekyll', '');
-console.log('Built docs/index.html and dist/Caizhu-1.1.0.html');
+function write(file,data){
+ const dest=path.join(root,file);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,data);
+}
+module.exports={build,write};
+if(require.main===module){
+ const doc=build();
+ write('dist/Caizhu-2.3.1.html',doc);
+ write('docs/index.html',doc);
+ write('docs/.nojekyll','');
+ console.log('Built docs/index.html and dist/Caizhu-2.3.1.html ('+Math.round(Buffer.byteLength(doc)/1024)+' KiB)');
+}
