@@ -28,11 +28,30 @@ function pool(c,r,t,degrees,base,edge){
    oval(c,x,y,sz*.069,sz*.022,'#ffefd8c4','',0,j*.65);
  }
 }
+// The far crescent grows behind the walkers, the near crescent at their feet.
+// The two layers share the same radius and phase, including in the card trial.
+function mintCrescent(c,b,r,f,front){
+ for(let i=front?0:4;i<(front?4:8);i++){
+   const u=i*PI/4+.31,t=clamp01((f-i%2*.12)*1.32);
+   const d=r*(.29+brake(t)*.59),x=d*cos(u),y=d*sin(u)*.68;
+   const h=Math.max(0,Math.min(1,t*5,3*(1-t)))*(i%2?24:front?31:40);
+   if(h>.2)b.part(x,y,cos(u)*.41,()=>{
+     const p=[[0,0],[-6,-h*.63],[1,-h],[7,-h*.52],[4,1],[0,0]];
+     c.beginPath();for(const [x,y] of p)c.lineTo(x,y);c.closePath();
+     c.fillStyle=i%2?'#71dbefbd':'#86f1ffcb';c.fill();c.lineWidth=1.7;c.strokeStyle='#2c83a1';c.stroke();
+     b.line([[-3,-h*.54],[1,-h*.89],[2,-3]],'#eefffe',2.4);
+   });
+   if(!front&&i%2===0)fleck(c,8,x*1.19,y-18-25*f,11+14*sqrtArc(f),u+f*2);
+   else gleam(c,x*1.1,y-16*f,11*sqrtArc(f),'#fffaff',i+.63*f);
+ }
+}
 function underPaint(c,events=effects){
  if(prefs.reduce)return;
  for(const e of events){
    const {x,y,kind,r=36,k,age,duration,dir=0}=e;
-   if(!['splash','frost','rind','mine','acid','haze','berry','time','lens','echo','drops','meteor','vine','root','cleanse','upgrade','hitfx'].includes(kind))continue;
+   if(kind==='blizzard'){frostGround(c,age/duration);continue}
+   if(kind==='meteor'){starGround(c,e,age/duration);continue}
+   if(!['splash','frost','rind','mine','acid','haze','berry','time','lens','echo','drops','vine','root','cleanse','upgrade','hitfx'].includes(kind))continue;
    const t=clamp01(age/duration),a=brake(t*1.41),rr=Math.max(3,r*a);
    const b=new GardenInk(c),key=TOWERS[k]?.id;
    if(kind==='hitfx'&&!['apple','rose','lotus','gourd','berry','sun','potato'].includes(key))continue;
@@ -49,6 +68,7 @@ function underPaint(c,events=effects){
          for(const d of [-1,1])b.line([[rr*.38,0],[rr*.62,d*rr*.16]],'#e2ffff',1.67);
        });
      }
+     mintCrescent(c,b,r,t,false);
    }else if(kind==='splash'&&k===TYPES.cherry){
      const col=e.after?'#ff9134':'#e83f70';
      oval(c,0,0,rr,rr*.77,col+'42',col+'ba',2.7);
@@ -79,8 +99,8 @@ function underPaint(c,events=effects){
      const tone=kind==='vine'?'#609638':kind==='echo'?'#31a2cb':kind==='haze'?k===TYPES.onion?'#ac46b5':'#9871d9':'#4eb786';
      oval(c,0,0,rr,rr*.75,tone+'31',tone+'96',1.92);
      for(let j=0;j<3;j++)sweepInk(c,0,0,rr*.8,j*TAU/3+2.2*t,1.48,5,tone+'9b','#fff7db');
-   }else if(['rind','mine','meteor','root'].includes(kind)||key==='apple'||key==='potato'){
-     const col=kind==='rind'?'#71b94e':kind==='meteor'?'#ff643c':kind==='mine'?'#e89d1b':'#bf7135';
+   }else if(['rind','mine','root'].includes(kind)||key==='apple'||key==='potato'){
+     const col=kind==='rind'?'#71b94e':kind==='mine'?'#e89d1b':'#bf7135';
      if(kind==='hitfx')c.translate(0,17);
      oval(c,0,0,rr,rr*.64,col+'25',col+'b3',2.42);
      oval(c,0,0,rr*.93,rr*.56,'','#fff9c5',1.74);
@@ -153,22 +173,8 @@ function impactInk(c,e,f){
    drawCornChain(c,e,f);return true;
  }
  if(kind==='frost'){
-   blast('#4edfff');
-   for(let i=0;i<8;i++){
-     const u=i*PI/4+.18,t=clamp01((f-i%2*.12)*1.32);
-     const d=r*(.23+brake(t)*.55),x=d*cos(u),y=d*sin(u)*.68;
-     const h=Math.max(0,Math.min(1,Math.min(t*5,3*(1-t))))*(i%2?26:37);
-     if(h>0){
-       b.part(x,y,cos(u)*.41,()=>{
-         const p=[[0,0],[-6,-h*.63],[1,-h],[7,-h*.52],[4,1],[0,0]];
-         c.beginPath();for(const [x,y] of p)c.lineTo(x,y);c.closePath();
-         c.fillStyle=i%2?'#71dbefbd':'#86f1ffcb';c.fill();c.lineWidth=1.7;c.strokeStyle='#2c83a1';c.stroke();
-         b.line([[-3,-h*.54],[1,-h*.89],[2,-3]],'#eefffe',2.4);
-       });
-     }
-     if(i%2===0)show(8,x*1.16,y-19-25*f,11+16*sqrtArc(f),u+f*2);
-     else gleam(c,x*1.1,y-30*f,10*pop,'#fffaff',i+.63*f);
-   }
+   blast('#4edfff',2);
+   mintCrescent(c,b,r,f,true);
    return true;
  }
  if(kind==='splash'&&id==='tomato'){
@@ -231,7 +237,7 @@ function impactInk(c,e,f){
  }
  if(kind==='spear'){
    const dx=e.tx-e.x,dy=e.ty-e.y,len=Math.min(380,Math.hypot(dx,dy));
-   const reach=len*brake(f*3.15),width=8.7*fade+1;
+   const reach=len*brake(f*3.85)*(1-.9*softStep(clamp01((f-.66)/.34))),width=8.7*fade+1;
    c.rotate(Math.atan2(dy,dx));
    dashBrush(c,reach+9,0,0,0,0,20*fade,'#d1f66492','#fffdd9');
    b.line([[0,0],[reach,0]],'#265631',width+3);b.line([[0,-.6],[reach,-.6]],'#8ac43e',width);
@@ -239,7 +245,8 @@ function impactInk(c,e,f){
    for(let j=1;j*34<reach;j++){
      const x=j*34,s=j%2?1:-1;
      b.line([[x,-width*.62],[x,width*.62]],'#415724',4.1);b.line([[x,-width*.56],[x,width*.56]],'#efd063',2.05);
-     show(9,x+8,s*(7+19*f),22,s*.75+f*1.36);gleam(c,x-4,-s*8,5*fade,'#fffadd',a);
+     const leaf=clamp01((reach-x)/23)*fade;
+     show(9,x+7,s*(7+10*f),25*leaf,s*(.35+.63*leaf)+f*.75);gleam(c,x-4,-s*8,5*leaf,'#fffadd',a);
    }
    b.part(reach,0,0,()=>b.shape('M-7 -9 L18 0 L-7 9 L1 0Z','#ebf557',2.52,'#355432'),fade+.23);
    return true;
@@ -337,10 +344,10 @@ function impactInk(c,e,f){
    flyingBits(c,6,r,f,.09,(x,y,u,j,t)=>show(j%3===2?12:16,x,y,19+6*pop,.2*sin(u+t*6)));
    return true;
  }
- if(kind==='mine'||kind==='meteor'||kind==='berry'||kind==='acid'||kind==='drops'||kind==='haze'||kind==='seeds'){
-   const tone=kind==='meteor'?'#ff7a2d':col;
+ if(kind==='mine'||kind==='berry'||kind==='acid'||kind==='drops'||kind==='haze'||kind==='seeds'){
+   const tone=col;
    blast(tone);const lift=18*pop;
-   if(kind==='mine'||kind==='meteor')rays(c,12,r,ease,a,tone,8.6);
+   if(kind==='mine')rays(c,12,r,ease,a,tone,8.6);
    if(kind==='haze'){
      for(let j=0;j<3;j++){
        const s=r*.63*ease+8;
@@ -350,7 +357,7 @@ function impactInk(c,e,f){
    flyingBits(c,kind==='seeds'?10:7,r,f,a,(x,y,u,j,t,g)=>{
      const d=13+12*g;
      if(kind==='seeds')show(15,x+14*f,y-lift,d,u*.36+t*.8);
-     else if(kind==='meteor')show(j%2?12:5,x,y,d,u);
+
      else if(kind==='mine'){
        b.part(x,y,u+5*t,()=>b.shape('M-7 1 L0 -12 L7 1 L0 7Z','#ffc341',2,'#9b4219'),.63+g*.54);
        gleam(c,x+3,y-5,6.2*pop);

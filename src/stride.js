@@ -3,28 +3,51 @@
 // turn, cast, jump, stagger or stop immediately goes back to the live rig.
 const runningFrames=new Map();
 let runningArea=0;
+// A single traveller on a short straight rarely visits the same pose twice.
+// Keep only repeated costume / heading pairs in the raster cache. Otherwise
+// painting a fresh canvas for each step evicts all the common runners.
+const strideDemand=new Uint8Array(CAST.length*6);
+function strideId(k,side,depth,face){
+ return k*6+(Math.abs(side)>.5?(side<0?1:0):(depth>0?2:4)+(face<0?1:0));
+}
+function planStrides(foes){
+ strideDemand.fill(0);
+ if(prefs.reduce||foes.length<2)return;
+ const common=[];
+ for(const e of foes){
+   if(e.charge||e.dash||e.glide||e.hop||e.freeze||e.bite||e.sleep||e.bind||e.boost||e.drop)continue;
+   const a=e.angle||0,u=cos(a),v=sin(a);
+   if(Math.min(Math.abs(u),Math.abs(v))>.001)continue;
+   const id=strideId(e.skin??e.type,u,v,e.face);
+   if(++strideDemand[id]===2)common.push(id);
+ }
+ const limit=ANDROID?2:4;
+ if(common.length>limit){
+   common.sort((a,b)=>strideDemand[b]-strideDemand[a]||a-b);
+   for(let i=limit;i<common.length;i++)strideDemand[common[i]]=0;
+ }
+}
 function paintRunner(c,q){
- const {kind,e}=q,b=new GardenInk(c);
+ const b=new GardenInk(c);
  if(q.skin===10)b.pony(q);else b.costumed(q);
 }
 function steadyRun(q){
  const {kind:i,e,side,depth}=q;
- if(q.panic||q.locked||q.blink||q.hit||q.quiet||e.dash||e.charge||e.hop||e.glide||e.shell||e.daze)return false;
+ if(q.panic||q.locked||q.blink||q.hit||q.quiet||q.prep||q.cast||e.dash||e.charge||e.hop||e.glide||e.shell||e.daze||e.boost)return false;
  if(Math.min(Math.abs(side),Math.abs(depth))>.001)return false;
  // Preserve continuous time on the drummer, flyers and independently
  // moving ears. The remaining wind-up windows use the live rig too.
- if(i===6||i===12||i===13||i===19||i===23)return false;
+ if(i===6||i===12||i===13||i===19||i===23||q.skin===24||q.skin===48)return false;
  if(i===4&&e.pulse>2.63||i===7&&e.pulse>3.82||i===9&&e.pulse>3.4||
     i===11&&(e.pulse<.75||e.pulse>3.77)||i===17&&e.pulse>1.94||i>=18&&e.pulse<.67)return false;
  return true;
 }
-function runningPose(q){
- const {kind:i,e,side,depth}=q;
- const dir=Math.abs(side)>.5?side>0?0:2:depth>0?1:3;
+function runningPose(q,id){
+ const i=q.kind;
  const phase=Math.round(q.phase*32)%32;
  const density=resolution>1.23?1.62:1.31;
  const skin=q.skin;
- const key=((((skin*4+dir)*32+phase)*2+(i===0&&e.id%3===0?1:0))*2+(density>1.4?1:0))*2+(q.dir>0?1:0);
+ const key=(id*32+phase)*2+(density>1.4?1:0);
  let entry=runningFrames.get(key);
  if(entry){
    runningFrames.delete(key);runningFrames.set(key,entry);
@@ -53,8 +76,9 @@ function runningPose(q){
  return entry;
 }
 function drawRunner(c,x,foot,zoom,q){
- if(c===ctx&&q.view===game&&steadyRun(q)){
-   const a=runningPose(q);
+ const id=strideId(q.skin,q.side,q.depth,q.dir);
+ if(c===ctx&&q.view===game&&strideDemand[id]>1&&steadyRun(q)){
+   const a=runningPose(q,id);
    c.drawImage(a.tile,x-zoom*a.width/2,foot-zoom*a.y,zoom*a.width,zoom*a.height);
  }else{
    c.save();c.translate(x,foot);c.scale(zoom,zoom);paintRunner(c,q);c.restore();

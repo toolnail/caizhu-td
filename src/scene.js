@@ -183,6 +183,9 @@ function figureScale(e,view){
 function enemySize(e,view=game){
  const skin=e.skin??e.type;
  const h=ENEMY_SCALE[skin]*(e.mini?.68:1)*figureScale(e,view);
+ // The range demo puts a full procession beneath the tower. Leave its
+ // muzzle and the arcs of the shots visible above the targets' bars.
+ if(view?.towerDemo)return Math.min(h*.72,e.boss?97:80);
  // Keep single walkers large. In a packed group, leave just enough
  // breathing room for the next face. This does not change hit tests.
  if(!view||view!==game||e.boss||e.showcase||view.foes.length<=8)return h;
@@ -236,18 +239,15 @@ function drawFoe(c,e,view=game,labels=null){
  e=sampleMotion(e,view);
  const q=motionState(e,view),x=e.x,y=e.y,h=enemySize(e,view),i=e.type;
  const battle=view===game,k=q.skin;
- const {zoom,foot,contact,cy}=feetAt(e,h,q.lift,battle);
+ const {zoom,foot,contact,cy}=feetAt(e,h,q.lift,true);
  const picked=view.players.some(p=>p.focusId===e.id);
- const status=e.freeze>0?'冰':e.charge>0?'!':e.sleep>0?'Z':e.mute>0?'…':e.daze>0?'↶':e.mail>0?'✉':e.photo>0?'▣':e.sticky?'蜜':e.bounty>0?'金':e.mark>0?'◆':e.fruit>0?'✼':e.thorn>0?'✦':e.link>0?'∞':'';
+ const status=e.freeze>0||e.sleep>0||e.daze>0?'':e.charge>0?'!':e.mute>0?'…':e.mail>0?'✉':e.photo>0?'▣':e.sticky?'蜜':e.bounty>0?'金':e.mark>0?'◆':e.fruit>0?'✼':e.thorn>0?'✦':e.link>0?'∞':'';
  c.save();
  const footprint=battle?Math.min(30,h*.32):h*.46;
  shadow(c,x,contact-1,Math.min(footprint,h*(view.flying(e)?.22:k===10?.44:.30)));
  if(e.hide>0&&!picked)c.globalAlpha=.44;
- if(e.boost>0||e.dash>0)for(let j=0;j<3;j++){
-   const len=h*.39-j*3,shift=8+sin(visual*15+j)*5;
-   line(c,[[x-q.side*len,cy+j*7],[x-q.side*(len+shift+14),cy+j*7-q.depth*14]],'#fff7ce',2.3);
- }
- if(e.cold>0)oval(c,x,contact-1,footprint,Math.min(11,h*.14),'#abedf9','#42889c',2);
+ trailAct(c,q,x,contact,cy,h);
+ if(e.cold>0&&!e.freeze)frostFoot(c,x,contact-1,footprint,q);
  if(e.boss)oval(c,x,contact-1,footprint,Math.min(11,h*.14),'#ff7a482d','#a44325',2.8);
  if(e.drop>0)dropCanopy(c,e,x,foot,h);
  if(e.bite>0&&!prefs.reduce){
@@ -259,12 +259,7 @@ function drawFoe(c,e,view=game,labels=null){
    c.save();c.translate(x,cy);c.rotate(q.side*PI*2*turn*turn*(3-2*turn));
    drawRunner(c,0,foot-cy,zoom,q);c.restore();
  }else drawRunner(c,x,foot,zoom,q);
- if(e.shield>0||e.freeze>0||e.shell>0||e.parasol>0){
-   const col=e.parasol>0?'#ffad82':e.shell>0?'#ffdf61':e.freeze>0?'#e6fbff':'#ae78e1';
-   oval(c,x,cy,h*.48,h*.51,e.freeze>0?'#a5e5ff55':'#ede4ff44',col,2.9);
-   oval(c,x-h*.22,cy-h*.29,6,2,'#fffbdc','',1,-.6);
- }
- if(e.bind>0)for(let j=0;j<2;j++)oval(c,x,contact-4-j*7,19-j*2,6,null,'#57802f',3,.19*j);
+ statusAct(c,q,x,contact,cy,h);
  c.globalAlpha=1;
  const head=Math.max(battle?24:9,foot-CROWN[k]*zoom-3);
  const small=!picked&&!e.boss&&battle&&view.foes.length>=16;
@@ -316,7 +311,7 @@ function foeLabel(c,{e,x,head,cy,h,small,picked,status,width,hidden}){
  }
  if(!e.showcase&&status==='✉')brushMail(c,x+h*.36,cy-h*.35);
  else if(!e.showcase&&status==='▣')Art.paint(c,'p37',x+h*.36,cy-h*.35,22);
- else if(status&&!e.showcase)inkText(c,status,x+h*.36,cy-h*.35,22,e.freeze>0?'#8adaf1':e.mark>0?'#c8bcff':'#ffdd51',INK,3.6);
+ else if(status&&!e.showcase)inkText(c,status,x+h*.36,cy-h*.35,22,e.mark>0?'#c8bcff':'#ffdd51',INK,3.6);
  c.restore();
 }
 function brushMail(c,x,y){const b=new GardenInk(c);b.part(x,y,-.18,()=>envelope(b))}
@@ -343,13 +338,7 @@ function drawField(c,a){
    }
    c.restore();
  }else if(kind==='meteor'){
-   ring(c,x,y,41,'#c5532f','#f6552821',2,[4,6]);
-   const d=life-age;
-   if(d<=.48){
-     const tx=x+d*285,ty=y-d*630;
-     if(!prefs.reduce)dashBrush(c,tx+58,ty-128,tx,ty,4,17,'#f37a41','#ffe768');
-     sheen(c,tx,ty,49,'#ffc032',.85);Art.paint(c,'comet',tx,ty,57);
-   }
+   starLanding(c,a);
  }else if(kind==='roll'){
    shadow(c,x,y+1,23);
    const z=y-20-Math.abs(5*sin(t*11));
@@ -405,7 +394,10 @@ function drawAim(c){
    }
  }
  if(aim==='cast'||aim==='ping'){
-   if(gridAt(mouse.x,mouse.y))ring(c,mouse.x,mouse.y,aim==='cast'?126:33,aim==='cast'?'#9a4524':'#337b83','#ff893b29');
+   if(gridAt(mouse.x,mouse.y)){
+     if(aim==='cast')aimStars(c,mouse.x,mouse.y);
+     else ring(c,mouse.x,mouse.y,33,'#337b83','#ff893b29');
+   }
  }else if(picked>=0){
    const pt=groundPoint(mouse),bad=game.placeError(pt.x,pt.y,me);
    if(!gridAt(pt.x,pt.y))return;
@@ -429,6 +421,7 @@ function drawScene(){
  riverGlints(c);drawPasture(c);if(game.cart)stageInk(c);if(picked<0)drawAim(c);
  for(const a of game.fields)drawField(c,a);
  underPaint(c);
+ planStrides(game.foes);
  const list=[...game.sites.filter(s=>!bakedProps.has(s.id)),...game.foes].sort((a,b)=>(a.type!=null?2:a.object?0:1)-(b.type!=null?2:b.object?0:1)||a.y-b.y);
  const labels=[];
  for(const a of list)if(a.type!=null)drawFoe(c,a,game,labels);else drawSite(c,a);
@@ -455,7 +448,8 @@ function drawScene(){
    const x=e.x+(both?i?13:-13:0);
    inkText(c,game.duo?(i+1)+'P':'▼',x,Math.max(35,y-r-12)+sin(visual*6)*2,22,col,'#fff6dc',4);
  }
- drawFx(c);fitVitals(labels);for(const a of labels)foeLabel(c,a);drawUpgradeHints(c);
+ fitVitals(labels);drawFx(c,effects,labels);for(const a of labels)foeLabel(c,a);drawUpgradeHints(c);
+ if(aim==='cast'&&gridAt(mouse.x,mouse.y))aimStarMarks(c,mouse.x,mouse.y);
  if(game.cart&&!aim&&picked<0)drawBell(c);
  if(game.lifeHit>0){
    c.lineWidth=12;c.globalAlpha=game.lifeHit;c.strokeStyle='#d2472e';c.strokeRect(0,0,W,H);c.globalAlpha=1;

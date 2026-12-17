@@ -48,6 +48,7 @@ function fieldUnder(c,a){
 }
 // These two have returned to the air above the feet.
 function fieldOver(c,a){
+ if(a.kind==='meteor'){fallingStar(c,a);return}
  if(a.kind!=='plane'&&a.kind!=='top')return;
  const {x,y,age,life,angle=0}=a,b=new GardenInk(c),v=age/life;
  c.save();

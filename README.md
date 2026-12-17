@@ -1,14 +1,24 @@
 # 保卫咸鸭蛋！ · 一起护送咸鸭蛋回家
 
-**[在线试玩](https://toolnail.github.io/caizhu-td/)**　·　**[下载安卓体验包 2.3.1](https://github.com/toolnail/caizhu-td/releases/download/v2.3.1/Caizhu-2.3.1-preview.apk)**　·　[离线网页版](https://github.com/toolnail/caizhu-td/releases/download/v2.3.1/Caizhu-2.3.1.html)　·　[版本说明与校验值](https://github.com/toolnail/caizhu-td/releases/tag/v2.3.1)　·　[赞赏作者](https://toolnail.github.io/caizhu-td/support/)
+**[在线试玩](https://toolnail.github.io/caizhu-td/)**　·　**[下载安卓体验包 2.4.0](https://github.com/toolnail/caizhu-td/releases/download/v2.4.0/Caizhu-2.4.0-preview.apk)**　·　[2.4.0 离线网页版](https://github.com/toolnail/caizhu-td/releases/download/v2.4.0/Caizhu-2.4.0.html)　·　[版本说明与校验值](https://github.com/toolnail/caizhu-td/releases/tag/v2.4.0)　·　[赞赏作者](https://toolnail.github.io/caizhu-td/support/)
 
 和朋友一起种塔、守桥、护送咸鸭蛋回家，拦住赶来抢蛋的菜猪和乖巧宝宝。双人联机和单人闯关都能选择「护送蛋车」或「经典守点」。
 
-安卓体验包支持 Android 8.0 及以上。可以覆盖安装同签名的 2.3.0 体验版，和 1.1.0 正式版分别安装、分别存档。
+安卓体验包支持 Android 8.0 及以上。可以覆盖安装同签名的 2.3.1 体验版，和 1.1.0 正式版分别安装、分别存档。
 
-![安卓横屏联机，两人分别负责左右区域](images/mobile.png)
+![安卓双人分区护送，队友放出霜降后，流星雨在转弯处触发合击](images/mobile.png)
 
-## 2.3.1 手机画面与移动
+## 2.4.0 双人合击与抢蛋队
+
+两人都更新到 2.4.0，就能在同一局里接力施放霜降和流星雨。单人闯关也可以自己完成这套连招。
+
+1. 等来敌在转弯处聚到一起。先由一位玩家点「霜降」，另一位玩家趁「可合击」亮起，把「流星雨」拖到冰冻的队伍脚下。松手施放，拖回按钮可取消。也可以点一下预览，再点战场确认。
+2. 瞄准框显示五颗星合起来能打到的范围，蓝色星标表示按当前位置和剩余的冰冻时间估算，这颗星落下时仍有目标可以合击。每个目标第一次被合击的流星击中时多受 50% 伤害。单人可以自己连放，塔造成的减速和冰冻不触发这一加成。
+3. 多路关卡会交替出队。骑马宝宝冲刺前扬蹄，闪电飞车猪过弯加速，青铜小将碎甲后前冲。打开「菜园图鉴 → 来敌」，任选一套装扮点「看招式」，能试看全部 54 套。
+4. 48 种塔采用 18 种发射动作。玉米弹出的爆米花能跳向旁边的目标，薄荷在脚下结霜减速，风铃的第二道音波会沿着第一声扩散。点「菜园图鉴 → 炮塔 → 技能演示」能试放不同等级。
+5. 打开声音后，游戏和图鉴都会在出招时播放对应音效。双人对局进行中，图鉴里的演示保持静音，场上的声音不受影响。
+
+## 手机画面与移动
 
 横屏打开就能看全 15 列、9 行。地图、角色、炮塔、卡牌、数字、菜单和点按区域都已放大。选塔或查看机关时，操作提示显示在顶部，下方整排都能点到。绿色加号只在放塔时显示。
 
@@ -16,7 +26,7 @@
 
 ## 和朋友开一局
 
-两人都用 **2.3.1**。房主进「双人联机」，选玩法，点「创建房间」。朋友点「输入房间码」，填入 **6 位数字** 加入。房主保持游戏在前台。双方到齐后进入 18 秒布阵，接下来波次连续推进。查看图鉴和打开菜单时，联机战斗照常进行。
+两人都用 **2.4.0**。房主进「双人联机」，选玩法，点「创建房间」。朋友点「输入房间码」，填入 **6 位数字** 加入。房主保持游戏在前台。双方到齐后进入 18 秒布阵，接下来波次连续推进。查看图鉴和打开菜单时，联机战斗照常进行。
 
 每局由房间抽一次布阵规则，右上角会标明结果。两人各有一座初始塔，各抽 5 种塔，本局固定，可以重复建造。两人的牌可能有重合。蓝底是 1P，橙底是 2P。点击「看牌」能看到队友的塔和装扮能力。
 
@@ -82,7 +92,7 @@ npm test
 node server.cjs
 ```
 
-构建写入 `docs/index.html` 和 `dist/Caizhu-2.3.1.html`。`node test/caravan-sim.cjs 1 2,1,0` 可以在同批种子上比较换防加摇铃、只摇铃、基础防守三种自动策略。模拟只用于回归比较。
+构建写入 `docs/index.html` 和 `dist/Caizhu-2.4.0.html`。`node test/caravan-sim.cjs 1 2,1,0` 可以在同批种子上比较换防加摇铃、只摇铃、基础防守三种自动策略。模拟只用于回归比较。
 
 | 文件 | 用途 |
 | --- | --- |
@@ -94,8 +104,8 @@ node server.cjs
 | [手机布局](src/camera.js) · [样式](src/comfort.css) | 屏幕自适应、画布分辨率、触点坐标换算 |
 | [路面定位](src/maps.js) · [房间同步](src/protocol.js) · [落脚测试](test/road.cjs) | 共享道路采样、前后帧路径插值、鞋底与冰面边界 |
 | [动作](src/motion.js) · [步态](src/gait.js) · [腿脚](src/feet.js) | 步幅、抬脚曲线和蹄子落点 |
-| [宝宝技能](src/babies.js) · [演示](src/trial.js) · [装扮](src/wardrobe.js) · [骑乘](src/parade.js) | 抢蛋招式、守蛋能力、动作与演示 |
-| [发射](src/springs.js) · [弹道](src/projectiles.js) · [命中](src/bursts.js) | 炮塔动作和技能特效 |
+| [宝宝技能](src/babies.js) · [菜猪技能](src/pig-skills.js) · [施招](src/acting.js) · [演示](src/trial.js) · [装扮](src/wardrobe.js) · [骑乘](src/parade.js) | 抢蛋招式、守蛋能力、动作与演示 |
+| [塔座](src/springs.js) · [发射](src/mechanisms.js) · [弹道](src/projectiles.js) · [命中](src/bursts.js) · [合击](src/spells.js) | 炮塔动作和技能特效 |
 | [房间](src/protocol.js) · [客户端](src/network.js) · [同网服务](server.cjs) | 双人指令、状态同步、断线恢复 |
 | [插图](assets/garden/) · [安卓构建](android/README.md) | 图集和手机工程 |
 

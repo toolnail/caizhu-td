@@ -126,9 +126,20 @@ function refreshHUD(force=false){
    b.classList.toggle('unavailable',!!game.buyError(k,me));
    b.classList.toggle('marked',picked===k);
  }
+ const combo=game.combat&&!p.cd[1]&&game.foes.some(e=>game.willCombo(e,me));
  for(const [j,b] of document.querySelectorAll('.skill').entries()){
-   const cd=p.cd[j];b.querySelector('b').textContent=cd>0?Math.ceil(cd)+'':'';
+   const cd=p.cd[j],clock=b.querySelector('b'),seconds=cd>0?Math.ceil(cd)+'秒':'';
+   if(clock.textContent!==seconds)clock.textContent=seconds;
+   const progress=cd>0?Math.floor(100*clamp01(1-cd/game.skillCooldown(j))):100;
+   if(b.dataset.recharge!==String(progress)){
+     b.dataset.recharge=progress;b.style.setProperty('--recharge',progress+'%');
+   }
    b.classList.toggle('cool',cd>0);b.classList.toggle('marked',aim==='cast'&&j===1);
+   if(j===1){
+     b.classList.toggle('combo',combo);
+     const text=combo?'可合击':SKILLS[1].name,span=b.querySelector('span');
+     if(span.textContent!==text)span.textContent=text;
+   }
  }
  if(game.cart)journeyHUD(p);
  if(point&&game.placeError(point.x,point.y,me))point=null;
@@ -144,7 +155,7 @@ function refreshHUD(force=false){
    info=(focus===target?count+' 座集火 ':'')+q.name+'　'+note+Math.ceil(target.hp)+' / '+target.max+
        '　'+reward+' 金　'+(focus===target?'再点取消':'靠近后点它集火');
  }else if(target)info='集火 · '+CAST[target.skin].name+'　'+CAST[target.skin].tag+'　·　再点取消';
- const text=bridgeText()||tripPrompt(site)||fieldPrompt()|| (aim==='cast'?'点战场选择流星落点':aim==='ping'?'点战场提醒同伴':picked>=0?TOWERS[picked].name+' · '+TOWERS[picked].brief+'　点绿色加号放塔':point?'从左侧选一座炮塔　·　再点一次取消':routePin>=0?'正在查看 '+(routePin+1)+' 号路线':site&&!site.object?'':info||
+ const text=aim==='cast'?(combo?'流星瞄准冰冻目标　·　首次命中多 50% 伤害':'点战场选择流星落点'):bridgeText()||tripPrompt(site)||fieldPrompt()|| (aim==='ping'?'点战场提醒同伴':picked>=0?TOWERS[picked].name+' · '+TOWERS[picked].brief+'　点绿色加号放塔':point?'从左侧选一座炮塔　·　再点一次取消':routePin>=0?'正在查看 '+(routePin+1)+' 号路线':site&&!site.object?'':info||
    (!profile.learned&&!game.built&&game.play==='ready'?'选塔看可用空格　·　点障碍让炮塔集火':''));
  layoutHint(text,!!target);refreshPanel();
 }
@@ -224,7 +235,7 @@ function showTip(action,el){
    html=`<div class="row">${Art.tag('p'+k,'thumb')}<b>${t.name}</b><span class="tag">${t.tag}</span><i class="grow"></i>${coin(t.cost[0])}</div><p>${t.tip}</p>
    <small>攻击 ${t.dmg[0]}　间隔 ${t.rate[0]} 秒　射程 ${game.baseRange(k)}</small>`;
  }else if(a==='skill'){
-   const s=SKILLS[k];html=`<b>${s.name}</b>　${s.key}<p>${s.desc}</p><small>冷却 ${Math.ceil(s.cd*(game.hasKeeper(4)?.8:1)*(game.duo?1.38:1))} 秒</small>`;
+   const s=SKILLS[k];html=`<b>${s.name}</b>　${s.key}<p>${s.desc}</p><small>冷却 ${Math.ceil(game.skillCooldown(k))} 秒</small>`;
  }
  if(!html)return;
  const box=el.getBoundingClientRect(),p=toUI(box.x+box.width/2,box.y+box.height/2);

@@ -62,7 +62,7 @@ Object.assign(Battle.prototype,{
    }
    // Let the head or tool point and load before it releases. Reloading
    // overlaps the last part of a cooldown so the advertised rate is exact.
-   const lead=Math.min(.21,q.rate[l]*.37);
+   const lead=Math.min(TECHNIQUE[t.k].load,q.rate[l]*.46);
    if(t.cool>lead){t.wind=0;return}
    const list=this.targets(t);
    if(!list.length){t.cool=0;t.wind=0;return}
@@ -70,7 +70,7 @@ Object.assign(Battle.prototype,{
    t.aim+=Math.atan2(Math.sin(angle-t.aim),Math.cos(angle-t.aim))*.56;
    t.face=Math.cos(t.aim)<0?-1:1;
    t.wind=Math.min(1,t.wind+delta/lead);
-   if(t.cool<=0&&t.wind>=.5)this.attack(t,list);
+   if(t.cool<=0&&t.wind>=.73)this.attack(t,list);
  },
  attack(t,list){
    const e=list[0],k=t.k,l=t.l,q=TOWERS[k],id=q.id;
@@ -148,10 +148,11 @@ Object.assign(Battle.prototype,{
  launch(src,e,power,t,delay=0,basic=false){
    const k=t?t.k:-1,id=t?TOWERS[k].id:'bell';
    const duration=cap(Math.sqrt(dist2(src,e))/(id==='melon'?485:710),.09,.49)*(t&&this.hasKeeper(21)?.65:1);
-   const arc=LOBBERS.has(id)?65:id==='plane'?34:5;
-   const {x,y}=src===t?outlet(t):{x:src.x,y:src.y-(t?12:17)};
-   this.missiles.push({id:++this.serial,sx:x,sy:y,x,y,e,k,l:t?.l||0,power,t,age:-delay,duration,angle:Math.atan2(e.y-y-19-arc*4,e.x-x),arc,basic,shots:t?.shots||0});
-   if(!delay)this.emit('fire',x,y,{k,dir:t?.aim||0});
+   const arc=t?shotArc(t,e):5;
+   const dir=src===t&&id==='cactus'?throwAngle(t,e):t?.aim||0;
+   const {x,y}=src===t?outlet(t,dir):{x:src.x,y:src.y-(t?12:17)};
+   this.missiles.push({id:++this.serial,sx:x,sy:y,x,y,e,k,l:t?.l||0,power,t,age:-delay,duration,angle:Math.atan2(e.y-y-(e.object?4:19)-arc*4,e.x-x),arc,basic,shots:t?.shots||0});
+   if(!delay)this.emit('fire',x,y,{k,dir});
  },
  blast(at,r,power,t,kind='splash',secondary=false,ground=false){
    this.emit(kind,at.x,at.y,{r,k:t?.k??-1,l:t?.l||0,after:at.kind==='cherry'});
@@ -290,7 +291,16 @@ Object.assign(Battle.prototype,{
      const a=this.fields[i];a.age+=dt;a.pulse-=dt;
      const {kind,t,radius,power}=a;let done=a.age>=a.life;
      if(kind==='meteor'&&done){
-       const before=this.damage;this.blast(a,radius,power,null,'meteor');
+       const before=this.damage,points=[];
+       for(const e of this.foes.slice())if(e.hp>0&&near(a,e,radius)){
+         const combo=this.canCombo(e,a.owner);
+         if(combo){
+           e.frostMask=0;
+           if(points.length<6)points.push([num(e.x),num(e.y-14)]);
+         }
+         this.hit(e,power*(combo?1.5:1),null,true);
+       }
+       this.emit('meteor',a.x,a.y,{k:-1,r:radius,owner:a.owner,points});
        this.players[a.owner].damage+=this.damage-before;
      }
      if(kind==='cherry'&&done)this.blast(a,radius,power,t);

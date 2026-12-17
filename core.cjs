@@ -1,6 +1,6 @@
 // One shared game core. The build script concatenates the same sources for browsers.
 const fs=require('node:fs'),path=require('node:path');
-const order=['data','draw','maps','routes','waves','land','engine','territory','crossings','babies','escort','camps','plants','objects','protocol'];
+const order=['data','draw','maps','routes','waves','land','engine','territory','crossings','babies','pig-skills','escort','camps','plants','objects','protocol'];
 const core=order.map(name=>fs.readFileSync(path.join(__dirname,'src',name+'.js'),'utf8')).join('\n');
 module.exports={order,core,...new Function(core+
 '\nreturn {Battle,splitLand,regionName,crossingPlan,CROSSINGS,bridgeTowers,bridgeTier,bridgeRadius,deckFor,outlet,newSite,TILE,COLS,ROWS,onVerge,gridAt,gridCenter,gridKey,makeRoute,roadPose,roadDistance,TEAM_BOOST,TEAM_RANGE,GROUND_ONLY,FEATURES,CAMP,isCamp,isObstacle,makeLand,TOWERS,TYPES,PIGS,CAST,EXPRESS,routeMap,milestones,CHECKPOINTS,STAGES,MODES,HERO,SKILLS,STEP,PREP,MAXHP,buildWave,hpAt,dist2,near,rngSeed,plots,groundError,firstPlots,pickMap,DUO_MAPS,PROTOCOL,Room,viewFrame,validFrame,unpackFrame};')()};

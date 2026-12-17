@@ -4,53 +4,67 @@ const GLAZE=[
  ['#135579','#229fc0','#91eee7','#184961'],
  ['#9d4121','#ed7734','#ffd485','#823515']
 ];
-// Enamel and badges never sway with the stem. Only the lit selection
-// changes, so keep their two layers in a small high-density tile cache.
+// The foot of a planter is enamel, its lip sits in front of the stem.
+// Cache the two halves separately. Changing a level adds hardware, never
+// another square portrait around the plant.
 const bases=new Map();
 function pedestal(b,s,view,active,top){
- const scale=b.c===ctx?Math.max(1,Math.round(resolution*2)*.5):1;
- const key=[s.owner,top?+view.duo:0,top?s.l:-1,!top&&active?1:0,scale].join('/');
+ const art=TECHNIQUE[s.k].grip;
+ const shape=s.k>=36?3:art==='sling'||art==='fan'?1:['sun','bud','spark','frost'].includes(art)?2:0;
+ const scale=b.c===ctx?Math.max(1.5,Math.round(resolution*2)*.5):2;
+ const key=[s.owner,+top,+view.duo,s.l,shape,+handheld,scale].join('/');
  let tile=bases.get(key);
  if(!tile){
    tile=document.createElement('canvas');tile.width=tile.height=80*scale;
    const c=tile.getContext('2d');c.lineCap='round';c.lineJoin='round';
    c.scale(scale,scale);c.translate(40,40);
-   paintBase(new GardenInk(c),s,view,active,top);bases.set(key,tile);
+   paintBase(new GardenInk(c),s,view,shape,top);bases.set(key,tile);
  }
+ if(active&&!top)b.ball(0,14,36,19,'#ffec77b3',2.4,0,'#fffce3');
  b.c.drawImage(tile,-40,-40,80,80);
 }
-function paintBase(b,s,view,active,top){
- const c=b.c,[dark,blue,rim]=GLAZE[s.owner];
+function paintBase(b,s,view,shape,top){
+ const c=b.c,[dark,blue,rim,edge]=GLAZE[s.owner],l=s.l;
+ const gold=l===2?'#ffd454':rim,shade=s.owner?'#bd5129':'#11708f';
  if(!top){
-   shadow(c,0,24,31);
-   // Painted tile behind the crown. Only an occupied plot has the coloured
-   // enamel, so the silhouette reads even over a busy cluster of trees.
-   c.save();
-   c.translate(0,-.6);
-   c.beginPath();c.roundRect(-29.5,-29,59,58,16);
-   c.fillStyle=pigment(c,s.owner?'#ffdb99':'#bfeeee');c.fill();
-   c.lineWidth=4.9;c.strokeStyle=dark;c.stroke();
-   c.lineWidth=2.45;c.strokeStyle=blue;c.stroke();
-   c.beginPath();c.roundRect(-27,-26.5,54,52,13);
-   c.strokeStyle='#fffae7';c.lineWidth=1.76;c.stroke();
-   c.restore();
-   if(active)b.ball(0,15,35,17,'#ffef8da1',2,0,'#fffbe3');
-   b.shape('M-25 10 L-20 24 Q-17 30 0 30 Q17 30 20 24 L25 10Z',dark,3.1);
-   b.ball(0,12,27,8.5,rim,2.8);
-   b.ball(0,12,22.6,6.1,'#795336',1.9);
+   shadow(c,0,26,33);
+   b.ball(0,21.5,30,10.5,edge,3.12);
+   b.shape('M-31 13 Q-30 26 -20 27 Q0 34 20 27 Q30 26 31 13Z',blue,2.5);
+   b.ball(0,13,31.7,11.2,gold,2.37);
+   b.ball(0,13,27,8.6,dark,1.95);
+   b.ball(0,14,25,6.8,shape===3?'#8a663e':'#8f5d39',1.5);
+   for(const d of [-1,1])b.part(d*24,13,0,()=>{
+     if(shape===3){
+       b.shape('M-5 2 L-2 -7 L2 -9 L8 -6 L9 2 L3 6Z','#c38842',2.1);
+       b.ball(3,-2,3.7,3.7,'#ffdb78',1.54);
+       b.line([[2,0],[4,-3]],'#8e4a2d',1.4);
+     }else if(shape===1){
+       b.shape('M-4 4 Q-11 -5 -7 -16 Q6 -17 8 -6 L5 3Z',shade,2.28);
+       b.ball(1,-5,5.3,5.3,'#f9bb50',2.3);
+       b.ball(.2,-6.4,2.2,1.4,'#fff4b6');
+     }else if(shape===2)b.bloom(1,-4,.89,l?'#ffe388':'#fff3cf');
+     else b.leaf(-4,2,.42,.82,'#97c33c');
+     if(l){
+        b.shape('M-7 5 Q3 5 8 -8 Q12 -2 7 6 Q3 11 -7 10Z',l===2?'#eaa137':blue,1.95);
+        b.stroke('M1 7 Q5 6 8 0',gold,2);
+     }
+     if(l===2)b.star(6,-6,.64,'#ffdd47',.17);
+   },d,1);
    return;
  }
- b.shape('M-27 11 C-18 18 17 18 27 11 L25 19 Q15 26 0 26 Q-16 26 -25 19Z',blue,2.35);
- b.stroke('M-23 15 Q-16 19 -5 19 M15 18 l6 -2',rim,2.2);
+ b.shape('M-31 11 C-25 21 20 22 31 11 L29 18 C22 28 -24 29 -29 18Z',blue,2.15);
+ b.stroke('M-27 15 Q-18 21 0 20 Q17 21 27 15',gold,3.35);
+ b.stroke('M-26 15 Q-22 18 -15 18 M9 19 L14 18.3','#fffade',1.12);
+ b.shape('M-24 20 Q0 26 24 20 L20 27 Q0 34 -20 27Z',dark,1.7);
  if(view.duo){
-   b.ball(-16,22,handheld?14.4:12.9,handheld?11.2:9.8,dark,2.48,0,'#fff4d6');
-   inkText(c,(s.owner+1)+'P',-16,22.4,handheld?15:12.6,'#fff9e6');
+   b.ball(-17.5,23,handheld?14.4:12.9,handheld?11.2:9.8,dark,2.48,0,'#fff4d6');
+   inkText(c,(s.owner+1)+'P',-17.5,23.4,handheld?15:12.6,'#fff9e6');
  }
  for(let j=0;j<3;j++){
-   const dx=j*8.7+(view.duo?1:-8.7);
-   b.part(dx,22.6-.007*dx*dx,0,()=>{
-     b.shape('M0 -4.5 L4.1 0 L0 4.5 L-4.1 0Z',j<=s.l?'#ffe462':dark,1.82);
-     if(j<=s.l)b.line([[-1.31,-.53],[.18,-2.5]],'#fffed2',1.2);
+   const dx=j*9.2+(view.duo?.3:-9.2);
+   b.part(dx,24.5-.009*dx*dx,0,()=>{
+     if(j<=l)b.star(0,0,l===2?.70:.63,'#ffdb41',-.03);
+     else b.ball(0,.35,2.55,2.25,edge,1.27,0,shade);
    });
  }
 }
@@ -60,16 +74,15 @@ function drawSite(c,s,view=game,choice=selected){
  const j=prefs.reduce?0:s.jump,aim=s.aim||0,dir=Math.cos(aim)<0?-1:1;
  const spin=(prefs.reduce||s.jam>0)?0:visual;
  const bob=sin(spin*3.17+s.id),sw=sin(spin*2.86+s.id*.4);
- const load=prefs.reduce?0:clamp01(s.wind||0);
+ const load=prefs.reduce?0:softStep(clamp01((s.wind||0)/.73));
  const u=clamp01(1-j/.2);
- const recoil=j>0&&j<=.20?(u<.45?sin(u*PI/.45):-.36*sin((u-.45)*PI/.55)):0;
- const ux=cos(aim),uy=sin(aim),aimed=s.shots>0||load>0;
- const rest=aimed?0:sw*1.3,tilt=Math.atan2(uy,Math.max(.04,Math.abs(ux)))*dir;
- const size=((k<36?61:56)+s.l*(k<36?1.48:1.75))*(handheld&&view===game?1.115:1);
- let dx=rest+(aimed?ux*2.1:0)-ux*(4.3*load+5.1*recoil);
- let dy=-9.1+1.2*bob+uy*1.9-uy*(3.5*load+3.9*recoil)+load*1.5;
+ const recoil=j>0&&j<=.20&&s.shots>0?(u<.55?sin(u*PI/.55):-.29*sin((u-.55)*PI/.45)):0;
+ const motion=workPose(s,aim,load,recoil,spin),{u:ux,v:uy,flex}=motion;
+ const tilt=Math.atan2(uy,Math.max(.04,Math.abs(ux)))*dir;
+ const size=((k<36?62:58)+s.l*(k<36?1.48:1.75))*(handheld&&view===game?1.115:1);
+ let {dx,dy}=motion;
  if(j>.2||!s.shots&&j>0)dy-=5*sin(j*10);
- let lean=tilt*.18+sw*.047-(load*.13+recoil*.13)*dir;
+ let lean=tilt*.205+sw*.047-(load*motion.bow+recoil*.128)*dir;
  if(s.jam>0){dx=2.6;dy=-3;lean=.34}
  if(s.protect>0)ring(c,x,y,43,'#378a67','#a8f8c241',2.1,[6,5]);
  b.part(x,y,0,()=>{
@@ -90,6 +103,7 @@ function drawSite(c,s,view=game,choice=selected){
      b.ribbon(0,13,-dx*.76,7,dx,dy+4,'#deaa51',7,2.33);
      for(const d of [-1,1])b.ball(d*12,11,4.5,4.3,'#e9b456',2.2);
    }
+   rearRig(b,s,motion);
    // Each object has a physical action in addition to aiming and recoil.
    const key='p'+k;
    if(id==='fan'){
@@ -107,11 +121,10 @@ function drawSite(c,s,view=game,choice=selected){
      if(id==='chime'||id==='lantern')lean+=sw*.14+.19*recoil;
      if(id==='cotton'||id==='dandelion'||id==='berry')dy-=load*3.8;
      if(id==='banana'||id==='chili')lean+=dir*(.25*load-.29*recoil);
-     if(id==='flytrap')dx+=ux*9*Math.max(recoil,0);
      if(id==='yarn')lean+=s.shots*PI+spin*.72;
      if(id==='canola'||id==='sun'||id==='osmanthus')lean+=.14*sw;
      b.part(dx,dy,lean,()=>{
-       Art.paint(c,key,0,0,size,dir);
+       c.save();c.scale(1+flex,1-flex);Art.paint(c,key,0,0,size,dir);c.restore();
        if(id==='clock'){
          b.line([[0,7],[8*cos(2.6*spin),7+8*sin(2.6*spin)]],'#ce5535',1.2);
          b.ball(0,7,1.68,1.68,'#ebb843');
@@ -137,18 +150,9 @@ function drawSite(c,s,view=game,choice=selected){
        if(id==='sun'&&s.timer>6.5)Art.paint(c,'coin',13,-15,15);
      });
    }
-   // A projectile forms in the forward hand, exactly at its measured outlet.
-   if(load>.05&&s.jam<=0){
-     const p=outlet(s),x0=(p.x-x)/TOWER_Z,y0=(p.y-y)/TOWER_Z;
-     const x1=lerp(dx+ux*10,x0,load),y1=lerp(dy+uy*10,y0,load);
-     const grip=k<36?'#89c446':'#d69c51';
-     b.ribbon(dx+ux*10,dy+uy*10,x1-uy*3,y1+ux*3,x1,y1,grip,3,1.28);
-     if(id!=='camera'&&id!=='fan'&&id!=='bamboo'&&id!=='flytrap'){
-       b.part(x1,y1,aim,()=>shotBody(b,k,s.shots+1,0),.43+.45*load);
-     }else b.star(x1,y1,.54+load*.49,'#fff3bf',spin*6);
-   }
-   chargeMark(c,s,ux,uy,load,j>.069&&j<=.20&&s.shots>0?(j-.069)/.131:0);
    pedestal(b,s,view,selectedPot,true);
+   chargeMark(c,s,ux,uy,load,j>.069&&j<=.20&&s.shots>0?(j-.069)/.131:0);
+   forwardRig(b,s,motion);
    if(s.web>0){
      for(let i=0;i<4;i++)b.line([[26*cos(i*PI/4),26*sin(i*PI/4)],[-26*cos(i*PI/4),-26*sin(i*PI/4)]],'#fffef2',1.75);
      for(let i of [11,21])ring(c,0,0,i,'#fffef2','#fff8e537',1.75,[]);

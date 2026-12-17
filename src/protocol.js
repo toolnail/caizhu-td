@@ -24,6 +24,7 @@ function viewFrame(g){
    missiles:g.missiles.map(p=>row(p,SHOT_KEYS)),
    // Optional extension keeps the wire rows compatible with earlier hosts.
    travel:g.foes.map(e=>[compact(e.d),compact(e.flank)]),
+   frost:g.foes.map(e=>e.frostMask||0).join(''),
    shotLevels:g.missiles.map(p=>p.l||0).join('')
  };
 }
@@ -99,8 +100,10 @@ function unpackFrame(v,old){
  });
  g.crossings=newCrossings(g.m);restoreBanks(g,v.banks);linkBanks(g);
  if(v.travel!==undefined&&(!rowsOK(v.travel,640,2)||v.travel.length!==v.foes.length))invalid();
+ if(v.frost!==undefined&&(typeof v.frost!=='string'||v.frost.length!==v.foes.length||/[^0123]/.test(v.frost)))invalid();
  g.foes=v.foes.map((a,i)=>{
    const e=fromRow(a,FOE_KEYS);e.mini=!!a[FOE_KEYS.length];e.boss=e.type===8;
+   e.frostMask=Number(v.frost?.[i]||0);
    if(e.cue<0||e.cue>1.2||e.drop<0||e.drop>3.25||e.bite<0||e.bite>1.08||!PIGS[e.type]||CAST[e.skin]?.role!==e.type||!g.m.paths[e.r]||e.max<=0||e.march<0)invalid();
    const path=g.way.paths[e.r];
    if(!path)invalid();

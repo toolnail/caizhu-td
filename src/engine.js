@@ -273,21 +273,38 @@ class Battle{
    if(this.cart||this.duo||this.play!=='win')return false;
    this.endless=true;this.play='ready';this.plan=this.wavePlan(this.wave+1);return true;
  }
+ skillCooldown(k){
+   return SKILLS[k].cd*(this.hasKeeper(4)?.8:1)*(this.duo?1.38:1);
+ }
  cast(owner,k,x,y,valid){
    const p=this.players[owner];
    if(!this.combat||!this.foes.some(e=>e.hp>0))return '等敌人出现再放技能';
    if(!Number.isInteger(k)||!SKILLS[k]||(k===1&&!valid))return '请先选落点';
    if(p.cd[k]>0)return '还需 '+Math.ceil(p.cd[k])+' 秒';
-   p.cd[k]=SKILLS[k].cd*(this.hasKeeper(4)?.8:1)*(this.duo?1.38:1);
+   p.cd[k]=this.skillCooldown(k);
    if(k===0){
-     for(const e of this.foes)e.freeze=Math.max(e.freeze,(this.hasKeeper(4)?4:3)*(e.boss?.5:1));
+     for(const e of this.foes){
+       e.freeze=Math.max(e.freeze,(this.hasKeeper(4)?4:3)*(e.boss?.5:1));
+       if(!e.dry)e.frostMask=(e.frostMask||0)|(1<<owner);
+     }
      if(this.hasKeeper(34))for(const t of this.sites)if(!t.object)t.web=t.jam=t.moon=t.rime=0;
      this.emit('blizzard',0,0,{owner});
    }else{
-     for(let i=0;i<5;i++)this.field('meteor',x+[0,-56,45,21,-18][i],y+[-3,17,23,-48,20][i],.48+i*.185,126,(26+this.wave*8)*(this.hasKeeper(5)?1.3:1),null,{owner});
+     for(const [i,[dx,dy]] of STAR_FALL.entries())
+       this.field('meteor',x+dx,y+dy,STAR_TIMES[i],STAR_RADIUS,(26+this.wave*8)*(this.hasKeeper(5)?1.3:1),null,{owner});
      this.emit('shower',x,y,{owner});
    }
    return '';
+ }
+ // The bonus belongs to the visitors actually caught by the other seat's
+ // frost, never to a timer on the team. New arrivals and tower slows don't qualify.
+ canCombo(e,owner){
+   return e.hp>0&&e.freeze>0&&!e.dry&&!!(e.frostMask&(1<<(this.duo?1-owner:owner)));
+ }
+ // The spell is resolved after the walkers on each tick. A target thawing
+ // before the indicated star arrives must not light up the combination hint.
+ willCombo(e,owner,i=0){
+   return this.canCombo(e,owner)&&e.freeze>Math.ceil(STAR_TIMES[i]/STEP)*STEP+1e-6;
  }
  spawn(type,r,d=0,mult=1,mini=false,w=this.wave,skin=type){
    const q=PIGS[type],path=this.way.paths[r],pos=path.at(d),boss=type===8;
@@ -295,11 +312,13 @@ class Battle{
    // lane schedule and all existing armour and control interactions.
    const look=CAST[skin]||q;
    const hp=num(hpAt(this.m,w,this.mode,this.duo)*look.hp*mult*(this.cart?1+.008*(w-1):1)*(boss?(w<this.m.waves?.74:.91):1));
-   const e={id:++this.serial,type,skin,r,w,d,...pos,hp,max:hp,mini,boss,armor:q.armor,face:Math.cos(pos.angle)<-.1?-1:1,
+   const e={id:++this.serial,type,skin,r,w,d,...pos,hp,max:hp,mini,boss,armor:look.armor,face:Math.cos(pos.angle)<-.1?-1:1,
      left:(this.cart?path.stopAt(this.cart.d):path.length)-d,bite:0,pace:look.speed*MODES[this.mode].pace*(mini?1.29:1)*(1+Math.min(.23,(w-1)*.008)),
      slow:0,shield:0,pulse:[5,9,12].includes(type)?1.27:2.38,summon:false,march:0,flank:0,pack:0,layers:0,marks:0,dry:+(type===18),posted:0,syrup:0};
    for(const key of AILMENTS)e[key]=0;
+   e.frostMask=0;
    if(type>=18)e.pulse=[0,.6,1.5,1.9,2.5,1.4,.3,1.6,.2][type-18];
+   if(skin===37)e.pulse=0;
    if(look.family&&skin>=27)e.pulse=({27:.84,30:.48,46:.55,48:1.36,49:1.65,50:.9,53:1.02})[skin]||0;
    this.foes.push(e);if(boss)this.emit('boss',e.x,e.y);return e;
  }
@@ -350,6 +369,10 @@ class Battle{
      return;
    }
    if(e.hp>0&&dealt>0){
+     if(e.skin===38&&!e.summon&&e.hp<=e.max*.5){
+       e.armor=.23;e.summon=true;
+       if(!e.mute){e.boost=Math.max(e.boost,.85);this.pigCue(e)}
+     }
      if(t&&!secondary)this.keeperShot(e);
      this.babyHit(e,t,secondary);
    }
@@ -360,12 +383,12 @@ class Battle{
      if(this.cart){this.resolveGuard(e);if(!e.mini&&!e.raider)this.collectCharge(e.boss?5:1)}
      this.kills++;this.keeperKill(e);this.feedBasket(e);this.gain(e.mini?2:PIGS[e.type].gold,e);
      if(e.bounty>0)this.gain(e.prize,e,-1,true);
-     this.emit('poof',e.x,e.y,{type:e.type,charge:!!this.cart&&!e.raider&&!e.mini,royal:e.boss});this.revive(e);
+     this.emit('poof',e.x,e.y,{type:e.type,skin:e.skin,dir:e.face,mini:e.mini,charge:!!this.cart&&!e.raider&&!e.mini,royal:e.boss});this.revive(e);
      if(this.hasKeeper(1)&&this.kills%12===0)this.gain(35,this.goal,-1,true);
      for(const a of this.sites)if(a.k===TYPES.peach&&near(e,a,this.radius(a))&&++a.energy>=28-a.l*5){
        a.energy=0;this.heart(a,a.owner);
      }
-     if(e.type===3)for(const d of [-59,-7])this.spawn(0,e.r,Math.max(0,e.d+d),.285,true,e.w,e.skin===39?36:0);
+     if(e.type===3||e.skin===36)this.partingGift(e);
      if(e.fruit>0)this.bloom(e,true);
    }
    // A copied or triggered hit must never recursively retrigger a lock or a mark.
@@ -380,8 +403,9 @@ class Battle{
    if(e.skin>=27&&CAST[e.skin].family){this.outfitMove(e,dt);return}
    if(e.boss&&!e.summon&&e.hp<e.max*.5){
      e.summon=true;
-     [1,2,1].forEach((k,i)=>this.spawn(k,e.r,Math.max(0,e.d-80-65*i),i===1?.65:.8,false,e.w));
-     this.emit('rally',e.x,e.y);
+     const party=e.skin===44?[29,38,13]:[1,2,1];
+     party.forEach((skin,i)=>this.spawn(CAST[skin].role,e.r,Math.max(0,e.d-86-73*i),i===1?.65:.8,false,e.w,skin));
+     e.cue=1.18;this.emit('rally',e.x,e.y,{skin:e.skin,type:e.type});
    }
    if(e.type===14&&!e.summon&&e.hp<=e.max*.5){e.shell=2.5;e.summon=true;this.babyCue(e);this.emit('shell',e.x,e.y)}
    if(e.type===24&&!e.summon&&e.hp<e.max*.5){
@@ -394,19 +418,7 @@ class Battle{
      else if(!e.charge&&e.type===10){e.dash=1.28;this.emit('dash',e.x,e.y)}
    }
    if((e.pulse-=dt)>0)return;
-   if(e.type===5){e.dash=.57;e.pulse=3.55}
-   if([4,6,7].includes(e.type)){
-     e.pulse=e.type===6?1.8:e.type===4?3:4.2;
-     let done=false;
-     for(const n of this.foes)if(n!==e&&n.hp>0&&near(n,e,156)){
-       if(e.type===4&&n.hp<n.max){
-         n.hp=Math.min(n.max,n.hp+Math.min(n.max*.14,e.max*.21));done=true;this.emit('heal',n.x,n.y);
-       }
-       if(e.type===6&&n.mute<=0){n.boost=2.1;done=true}
-       if(e.type===7){n.shield=Math.max(n.shield,Math.min(.20*n.max,.18*e.max));done=true}
-     }
-     if(done)this.emit('aura',e.x,e.y,{type:e.type});
-   }
+   if(e.type<9){this.pigMove(e);return}
    if(e.type===9){
      const targets=this.sites.filter(s=>!s.object&&!s.protect&&s.web<=0&&near(e,s,176));
      targets.sort((a,b)=>TOWERS[a.k].rate[a.l]-TOWERS[b.k].rate[b.l]);
@@ -420,9 +432,11 @@ class Battle{
      this.babyCue(e);this.emit('stomp',e.x,e.y,{r:137});
    }
    // Gliders gain speed and altitude while following the same curves.
-   if((e.type===12||e.type===20)&&e.land<=0){
+   if((e.type===12||e.type===20)&&e.land<=0&&!e.glide){
+     const span=Math.min(242,e.left-(this.cart?lampDistance(e):0)-.5);
+     if(span<58){e.pulse=.25;return}
      e.pulse=e.type===20?4.3:3.68;e.glide=e.type===20?1.44:1.18;this.babyCue(e);
-     e.flight=Math.min(e.d+242,e.d+e.left-.5);
+     e.flight=e.d+span;e.flightSpan=span;
    }
    if(e.type===19){
      e.pulse=2.68;
@@ -474,27 +488,33 @@ class Battle{
    const dir=Math.cos(e.angle)*(e.daze>0?-1:1);
    if(Math.abs(dir)>.15)e.face=dir<0?-1:1;
  }
- // Give a faster runner room to pass. These offsets are continuous, applied
- // to the path normal, and bounded by the actual road width. Gliding animals
- // and objects that teleported instantly do not steer the rest of the group.
- steer(e,dt){
-   if(e.boss||this.flying(e)){e.flank*=Math.exp(-9*dt);return 1}
+ // Two queues sharing a road match strides. A sprint, leap or immobilised
+ // leader opens the line for passing. No hard position snaps or spill onto grass.
+ walkingPace(e){
+   if(e.bind||e.freeze||e.sleep||e.digging||e.charge||e.bite)return 0;
+   let v=e.pace*(1-Math.max(e.slow,e.syrup)*(e.boss||e.type===5?.5:1))*(e.boost>0?1.28:1)*(e.shell>0?.31:1);
+   if(e.dash>0)v*=e.type===10?2.45:2.28;
+   if(e.type===16&&e.mute<=0)v*=1+.2*e.pack;
+   if(e.hop>0)v*=1.94;
+   return e.daze>0?-e.pace*.85:v;
+ }
+ steer(e,dt,speed){
+   if(e.boss||speed<0||this.flying(e)){e.flank*=Math.exp(-9*dt);return 1}
    const normal=((e.id%5)-2)*3.4,ux=Math.cos(e.angle),uy=Math.sin(e.angle);
-   // Look a short distance ahead. Keep the direction of travel and the
-   // distance to the egg unchanged while choosing room on the verge.
-   const pace=a=>a.pace*(a.boost>0?1.28:1)*(a.dash>0?2:1)*(a.bind||a.freeze||a.sleep?0:1);
-   const speed=pace(e);
-   let follow=0,busy=0,left=0,mid=0,right=0;
+   let factor=1,busy=0,left=0,mid=0,right=0;
    for(const a of this.foes){
-     if(a===e||a.hp<=0||this.flying(a)||Math.abs(a.x-e.x)>123||Math.abs(a.y-e.y)>123)continue;
+     if(a===e||a.hp<=0||a.digging||this.flying(a)||Math.abs(a.x-e.x)>123||Math.abs(a.y-e.y)>123)continue;
      const dot=Math.cos(e.angle-a.angle);
+     const dx=a.x-e.x,dy=a.y-e.y,gap=dx*ux+dy*uy,lead=this.walkingPace(a);
+     // Arc distance, even when the two heads are on opposite sides of a
+     // right-angle bend. A merged lane uses the projection on the tangent.
+     const space=a.r===e.r?a.d-e.d:dot>.94&&Math.abs(dy*ux-dx*uy)<28?gap:Infinity;
+     if(space<110&&(space>.01||space>=0&&a.id<e.id)&&!e.dash&&e.left>95&&lead>=speed*.69){
+       const stride=e.mini||a.mini?43:a.boss||a.skin===10||e.skin===10?85:74;
+       factor=Math.min(factor,cap((lead+1.85*(space-stride))/speed,.57,1));
+     }
      if(Math.abs(dot)<.66)continue;
-     const dx=a.x-e.x,dy=a.y-e.y,gap=dx*ux+dy*uy;
-     const change=cap((pace(a)*dot-speed)*.26,-44,44);
-     // A short check in a tight queue keeps two similar walkers from
-     // occupying exactly the same contact point after a bend.
-     if(dot>.94&&Math.abs(change)<14&&gap>=0&&gap<65&&Math.abs(dy*ux-dx*uy)<46&&a.id!==e.id)
-       follow=Math.max(follow,Math.min(1,(65-gap)/41)*(gap>.15||a.id<e.id?1:0));
+     const change=cap((lead*dot-speed)*.26,-44,44);
      const d=Math.min(Math.abs(gap),Math.abs(gap+change));
      if(d>92)continue;
      const side=cap(e.flank+dy*ux-dx*uy,-30,30);
@@ -517,7 +537,7 @@ class Battle{
      target=lerp(normal,lane,cap((busy-.06)*3.51,0,1));
    }
    e.flank+=(target-e.flank)*(1-Math.exp(-dt*(busy>0?7.15:3.5)));
-   return 1-follow*.19;
+   return factor;
  }
  walk(e,dt){
    if(e.hp<=0)return;
@@ -532,23 +552,20 @@ class Battle{
      e.cold=e.freeze=e.bind=e.sticky=e.slow=e.syrup=e.dry=e.immune=0;
      this.emit('dry',e.x,e.y);if(e.skin===45)this.duckBubble(e);else this.babyCue(e);
    }
+   if(!e.freeze)e.frostMask=0;
    if(e.link<=0)e.pair=null;
    if(e.freeze>0||e.sleep>0||e.digging)return;
    if(this.cart&&!e.bind&&this.nibble(e,dt))return;
    this.enemySkill(e,dt);
    if(e.bind>0||e.charge>0)return;
-   let v=e.pace*(1-Math.max(e.slow,e.syrup)*(e.boss||e.type===5?.5:1))*(e.boost>0?1.28:1)*(e.shell>0?.31:1);
-   if(e.dash>0)v*=e.type===10?2.45:2.28;
-   if(e.type===16&&e.mute<=0)v*=1+.2*e.pack;
-   if(e.hop>0)v*=1.94;
-   if(e.daze>0){v=-e.pace*.85;e.glide=0}
-   if(e.glide>0){
-     v*=1.62;
-     if(e.d+v*dt>=e.flight)e.glide=0;
-   }
+   let v=this.walkingPace(e);
+   if(v<0)e.glide=0;
+   if(e.glide>0)v*=1.62;
    const before=e.d;
-   v*=this.steer(e,dt);
+   v*=this.steer(e,dt,v);
    this.moveTo(e,e.d+v*dt);
+   // Short flights near the cart still have a complete ascent and landing.
+   if(e.glide>0)e.glide=(e.type===20?1.44:1.18)*cap((e.flight-e.d)/e.flightSpan,0,1);
    const travel=Math.abs(e.d-before);e.march+=travel;
    if(e.thorn>0){
      this.hit(e,travel*e.cut,e.briar,true,true);
@@ -622,11 +639,7 @@ class Battle{
      const p=this.missiles[i];p.age+=dt;
      if(p.age<0)continue;
      if(p.age<dt&&p.t&&p.age>0&&p.age!==dt){p.t.jump=.17;this.emit('fire',p.x,p.y,{k:p.k,dir:p.angle})}
-     const u=Math.min(1,p.age/p.duration);
-     const prevX=p.x,prevY=p.y;
-     p.x=lerp(p.sx,p.e.x,u);p.y=lerp(p.sy,p.e.y-(p.e.object?4:19),u)-p.arc*4*u*(1-u);
-     p.angle=Math.atan2(p.y-prevY,p.x-prevX);
-     if(u>=1){this.missiles.splice(i,1);this.impact(p)}
+     if(advanceShot(p)){this.missiles.splice(i,1);this.impact(p)}
    }
    this.tickFields(dt);
    if(this.combat){

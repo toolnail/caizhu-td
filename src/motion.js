@@ -5,6 +5,15 @@ const figurePaths=new Map();
 const frac=x=>x-Math.floor(x);
 const softStep=u=>u*u*(3-2*u);
 const clamp01=x=>Math.max(0,Math.min(1,x));
+// Only recurring moves with a real cooldown anticipate a release. The dip
+// happens before the authority applies a skill, and the spring on its cue.
+const PREPARE_MOVE=new Set([4,5,6,7,9,10,11,12,13,15,19,20,21,22,23,25,27,30,40,41,42,43,46,48,49,50,53]);
+function moveAct(e,skin,locked,quiet){
+ if(locked||quiet||e.mute||e.daze)return {prep:0,cast:0};
+ const prep=e.pulse>0&&e.pulse<.35&&PREPARE_MOVE.has(skin)?softStep(1-e.pulse/.35):0;
+ const k=clamp01((1.18-(e.cue||0))/.45);
+ return {prep,cast:k>=1?0:sin(PI*Math.sqrt(k))};
+}
 function motionState(e,view){
  const kind=e.type,skin=e.skin??kind,kid=CAST[skin].family===1,quiet=prefs.reduce,asleep=e.sleep>0,still=asleep||e.freeze>0,locked=still||e.bind>0||e.bite>0||e.drop>0;
  const time=quiet||still?0:(view.galleryTime??visual);
@@ -18,15 +27,17 @@ function motionState(e,view){
  const hop=e.hop>0?Math.max(0,sin(PI*e.hop/(kind===23?.62:.52))):0;
  const angle=(e.angle||0)+(e.daze>0?PI:0),side=cos(angle),depth=sin(angle);
  const hit=quiet?0:sin(clamp01(e.hit/.12)*PI);
- const blink=asleep||(!quiet&&frac(time/(2.1+e.id%5*.21)+e.id*.173)>.957);
- const breath=quiet?0:sin(time*3.9+e.id*4.35);
+ const blink=asleep||(!quiet&&!still&&frac(time/(2.1+e.id%5*.21)+e.id*.173)>.957);
+ const breath=quiet||still?0:sin(time*3.9+e.id*4.35);
  const spring=(1-cos(2*a))*.5*drive;
  const bob=spring*(slow?2.3:sped?4.8:3.6)+breath*.62;
  const wind=sin(a-.45)*drive,shake=sin(a)*drive;
- const lift=e.drop>0?Math.min(32,e.drop*23):kind===12&&e.land<=0?19+(quiet?0:3.4*sin(time*9+e.id)):kind===13?29*hop:
-    kind===19&&e.land<=0?11+(quiet?0:3*sin(time*12+e.id)):kind===20&&e.glide>0?26*sin(PI*e.glide/1.44):kind===23?30*hop:0;
+ const {prep,cast}=moveAct(e,skin,locked,quiet);
+ const bank=e.glide>0?sin(PI*clamp01(e.glide/(kind===20?1.44:1.18))):0;
+ const lift=e.drop>0?Math.min(32,e.drop*23):kind===12&&e.land<=0?16+(quiet?0:3.4*sin(time*9+e.id)+10*bank):
+    e.hop>0?(kind===23?30:e.mini?21:27)*hop:kind===19&&e.land<=0?12+(quiet?0:3.5*sin(time*12+e.id)):kind===20?29*bank:0;
  return {e,view,kind,kid,skin,side,depth,dir:Math.abs(side)<.15?e.face||1:side<0?-1:1,phase,a,span,hit,hop,blink,breath,bob,wind,shake,drive,locked,
-         quiet,time,still,sped,asleep,lift,spring,panic:e.hp/e.max<.25||e.daze>0};
+         prep,cast,bank,quiet,time,still,sped,asleep,lift,spring,panic:e.hp/e.max<.25||e.daze>0};
 }
 // Small, shared drawing primitives keep the line weights and palette consistent
 // across actors. Static paths are reused. Moving joints have their own geometry.

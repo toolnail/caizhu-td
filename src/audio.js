@@ -32,10 +32,10 @@ function note(hz,dur,vol=.1,delay=0,type='sine',to=0,music=false){
 const blips={
  tap:[620,.065,.084,870],select:[730,.13,.14,1140],error:[240,.21,.2,144],splat:[155,.19,.22,53],
  pop:[360,.14,.137,760],arc:[660,.11,.056,247],meteor:[226,.33,.24,70],starlet:[989,.23,.088,1568],
- ouch:[365,.45,.22,93]
+ ouch:[365,.45,.22,93],drummer:[164,.21,.158,76],friend:[622,.21,.069,932]
 };
 const jingles={
- link:[440,659,880,988,1319,1760],bell:[1568,1175,1568],deploy:[370,498,740],
+ link:[440,659,880,988,1319,1760],bell:[1568,1175,1568],deploy:[370,498,740],combine:[1047,1568,1976],
  build:[523,659,784],upgrade:[659,784,1047,1319],get:[1210,1661],sell:[789,987],
  wave:[392,523,659,784],boss:[247,220,185,165],star:[880,1047,1319,1568,2093],
  ice:[1760,1568,2093,2637,2349],clear:[523,659,784,1047],win:[523,659,784,1047,784,988,1175,1568],
@@ -59,7 +59,9 @@ function sound(k){
 // Most plants share a timbre. The twelve contraptions each have a different cue.
 // Rows are pitch, final pitch, seconds, gain, optional echo pitch and delay.
 const releaseVoices={
- seed:[475,287,.09,.1], frost:[1120,640,.17,.056], thorn:[375,760,.14,.079],
+ seed:[472,243,.098,.117], frost:[1220,690,.17,.061,1620,.04], thorn:[375,760,.14,.079],
+ juice:[301,96,.145,.094,470,.026],bubble:[530,970,.087,.061,740,.043],
+ arc:[745,292,.11,.068,1243,.024],swish:[323,927,.134,.062],
  petal:[660,830,.14,.067], bud:[285,367,.095,.067], heavy:[252,124,.17,.12],
  stem:[296,530,.13,.084], bamboo:[867,247,.125,.064], bite:[246,107,.07,.136,154,.05],
  kettle:[717,1320,.22,.042,1110,.054], camera:[775,143,.042,.102,450,.066],
@@ -69,9 +71,11 @@ const releaseVoices={
  stamp:[191,75,.072,.16,310,.046], book:[523,659,.14,.056,988,.046], yarn:[320,145,.19,.092,360,.069]
 };
 const plantTimbre={
+ tomato:'juice',cherry:'juice',grape:'bubble',berry:'bubble',lemon:'bubble',
+ banana:'swish',chili:'swish',onion:'bubble',strawberry:'juice',corn:'arc',
  mint:'frost',lotus:'frost',aloe:'frost',cactus:'thorn',pine:'thorn',rose:'thorn',
  gourd:'stem',willow:'stem',garlic:'stem',bamboo:'bamboo',carrot:'bamboo',
- melon:'heavy',cherry:'heavy',tomato:'heavy',pumpkin:'heavy',pineapple:'heavy',apple:'heavy',
+ melon:'heavy',pumpkin:'heavy',pineapple:'heavy',apple:'heavy',
  sun:'bud',potato:'bud',peach:'bud',flytrap:'bite',
  canola:'petal',clover:'petal',osmanthus:'petal',dandelion:'petal',cotton:'petal'
 };
@@ -89,6 +93,53 @@ function soundAttack(k,kind){
  const type=['bamboo','bite','camera','clock','stem','stamp','top'].includes(voice)?'triangle':'sine';
  note(from*shift,d,g,0,type,to*shift);
  if(echo)note(echo*shift,d*.82,g*.66,lag,type,type==='triangle'?to*shift:0);
+}
+// Short cues share the exact event time with the live effect. The two
+// taps of hooves, shield chimes and the slide on a corner stay audible
+// without filling the mix with a sound for every footstep.
+const castVoices={
+ hoof:[[214,.091,.15,0,83],[283,.083,.12,.094,115],[182,.11,.15,.235,72]],
+ slide:[[643,.16,.067,0,204],[905,.125,.042,.052,400]],
+ shield:[[987,.18,.05,0],[1479,.24,.046,.047]],
+ stomp:[[158,.23,.17,0,46],[283,.1,.056,.086,92]],
+ wings:[[415,.098,.051,0,622],[622,.12,.052,.072,987]],
+ frost:[[1568,.175,.047,0,1245],[2093,.20,.032,.061,1760]],
+ charge:[[184,.098,.132,0,375],[370,.15,.089,.071,112]],
+ crown:[[392,.21,.115,0],[523,.235,.096,.107],[784,.29,.094,.203]],
+ leap:[[233,.21,.101,0,820],[680,.111,.049,.081,924]],
+ thread:[[735,.115,.079,0,247],[330,.105,.045,.087,626]],
+ bloom:[[784,.13,.061,0,988],[1175,.174,.044,.084,1319]]
+};
+const moveVoices={
+ 3:'leap',5:'slide',7:'shield',8:'crown',9:'thread',10:'hoof',11:'stomp',12:'wings',
+ 13:'leap',14:'shield',17:'charge',19:'bloom',20:'wings',22:'stomp',23:'leap',
+ 24:'bloom',25:'leap',27:'shield',28:'leap',30:'bloom',31:'shield',33:'wings',
+ 36:'bloom',37:'slide',38:'charge',39:'leap',41:'slide',43:'shield',44:'crown',
+ 45:'leap',46:'bloom',48:'frost',49:'shield',50:'leap',52:'slide',53:'bloom'
+};
+function visitorSound(e){
+ const voice=moveVoices[e.skin],t=audio.currentTime;
+ if(!voice||t-(tones.visitor??-1)<.36&&voice!=='crown')return;
+ tones.visitor=t;
+ for(const [hz,d,v,lag,to] of castVoices[voice])note(hz,d,v,lag,hz<320?'triangle':'sine',to);
+}
+const eventTones={hero:'starlet',tunnel:'select',clear:'get',poof:'pop',upgrade:'upgrade',build:'build',sell:'sell',splash:'splat',meteor:'meteor',heart:'get',leak:'ouch',ping:'select',gold:'get',blizzard:'ice',gift:'get',shower:'star'};
+function combatCue(e){
+ if(!audio||!prefs.audio||document.hidden)return;
+ const {kind,k}=e;
+ if(kind==='fire'||kind==='lens'||kind==='gust'||kind==='time'||kind==='spear'||kind==='arc')return soundAttack(k,kind);
+ if(kind==='bite')return soundAttack(TYPES.flytrap,kind);
+ if(kind==='crossing')return sound(['deploy','starlet','ice','pop','get','deploy','meteor','build','arc'][k]);
+ if(kind==='aura'&&e.type===6)return sound('drummer');
+ if(kind==='aura'&&e.type===4)return sound('friend');
+ if(kind==='talent'||kind==='aura'||kind==='rally')return visitorSound(e);
+ if(eventTones[kind])sound(eventTones[kind]);
+ if(kind==='meteor'&&e.points?.length)sound('combine');
+}
+function demoCue(e){
+ // A live room keeps playing behind the guide. Never mask its warnings.
+ if(game?.duo&&!game.finished||e.kind==='leak')return;
+ combatCue(e);
 }
 const melody=[
  76,0,79,81,0,79,76,0,74,0,72,0,0,0,67,0,

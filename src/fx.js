@@ -1,27 +1,33 @@
 // Short-lived ink marks. Capped particles and no damage-number cloud on dense waves.
 let effects=[],heroJump=0;
 function animEvent(e){
- const {kind,k}=e;
- if(kind==='hero'){heroJump=.23;sound('starlet');return}
- if(kind==='fire'){soundAttack(k,kind);return}
- if(kind==='lens'||kind==='gust'||kind==='time'||kind==='spear')soundAttack(k,kind);
- if(kind==='bite')soundAttack(TYPES.flytrap,kind);
- if(kind==='crossing')sound(['deploy','starlet','ice','pop','get','deploy','meteor','build','arc'][k]);
- const tone={tunnel:'select',clear:'get',arc:'arc',poof:'pop',upgrade:'upgrade',build:'build',sell:'sell',splash:'splat',meteor:'meteor',heart:'get',leak:'ouch',ping:'select',gold:'get',blizzard:'ice',gift:'get',shower:'star'}[kind];
- if(tone)sound(tone);
+ const {kind}=e;
+ combatCue(e);
+ if(kind==='hero'){heroJump=.23;return}
+ if(kind==='fire')return;
  if(['start','round','end','focus','gift','boss','shower'].includes(kind))return;
  if(prefs.reduce&&['hitfx','aura','poof','heal','needles','root','splash','rind','thorn'].includes(kind))return;
- const duration=kind==='crossing'?.87:kind==='prime'?.61:kind==='fork'?.68:kind==='talent'?.83:e.charge&&kind==='poof'?.64:ROAD_TIMES[kind]||PAINT_TIMES[kind]||(kind==='ping'?2.1:kind==='clear'?1.24:kind==='tunnel'?.78:['gold','heart','leak','sell'].includes(kind)?1.12:kind==='blizzard'?.8:kind==='poof'?.35:.37);
+ const duration=kind==='crossing'?.87:kind==='prime'?.61:kind==='fork'?.68:kind==='talent'?.83:kind==='aura'?.61:kind==='rally'?.82:e.charge&&kind==='poof'?.64:ROAD_TIMES[kind]||PAINT_TIMES[kind]||(kind==='ping'?2.1:kind==='clear'?1.24:kind==='tunnel'?.78:['gold','heart','leak','sell'].includes(kind)?1.12:kind==='blizzard'?.84:kind==='poof'?.38:.37);
  if(effects.length>90)effects.shift();
  effects.push({...e,duration,age:0});
 }
-function drawFx(c,items=effects){
+function drawFx(c,items=effects,labels=null){
+ let call=null;
+ if(labels&&!aim&&picked<0&&!prefs.reduce){
+   const focus=game.players[me]?.focusId;
+   for(let i=items.length-1;i>=0;i--){
+     const e=items[i];
+     if(e.kind==='talent'&&(!focus||focus===e.id)){call=e;break}
+   }
+ }
  for(const e of items){
    let {kind,x,y,k,r=33,age,duration}=e;
    const f=age/duration,b=(1-f)**.6;
    c.save();c.globalAlpha=cap(b*1.42,0,1);
    if(kind==='crossing'||kind==='prime'||kind==='fork')crossingFx(c,e,f);
-   else if(kind==='talent')drawTalent(c,e,f,items===effects);
+   else if(kind==='talent')drawTalent(c,e,f,call===e?labels:null);
+   else if(kind==='meteor')starBurst(c,e,f);
+   else if(kind==='aura'||kind==='rally')pigSignal(c,e,f);
    else if(ROAD_TIMES[kind])roadFx(c,e,f);
    else if(PAINT_TIMES[kind]){
      inkImpact(c,e,f);
@@ -41,9 +47,7 @@ function drawFx(c,items=effects){
    }else if(kind==='camp'||kind==='hatch'||kind==='spirit'){
      ring(c,x,y,Math.max(8,(r||42)*(.37+.63*f)),campInk[e.feature-5]||'#864062',null,3.1*b,[10,8]);
    }else if(kind==='blizzard'){
-     c.globalAlpha=b*.18;c.fillStyle='#eafaff';c.fillRect(0,0,W,H);
-     c.globalAlpha=b;
-     for(let j=0;j<30;j++)Art.paint(c,'ice',(j*457)%W+f*55,69+(j*76)%610+f*97,13+j%3*6,1,f*2);
+     frostSweep(c,f);
     }else if(kind==='web'||kind==='thorn'){
      const col=kind==='web'?'#f98caa':'#bc4748';
      const pts=[[x,y-14],[e.tx,e.ty-11]];
@@ -54,10 +58,7 @@ function drawFx(c,items=effects){
      inkText(c,kind==='heal'?'+':'✦',x,y-36-f*22,23,kind==='heal'?'#4fa56b':'#fff399',INK,3.2);
    }else if(kind==='poof'){
      if(e.charge&&game?.cart&&!prefs.reduce)chargeMote(c,e,f);
-     if(f<.53||!e.charge)for(let j=0;j<5;j++){
-       const a=j*1.257;
-       oval(c,x+cos(a)*(7+20*f),y-19+sin(a)*(8+16*f)-12*f,10*b,9*b,'#fff3d2','#725d40',1.35);
-     }
+     if(!prefs.reduce)exitAct(c,e,f);
    }else{
      const col=({frost:'#b8ffff',clear:'#ffe071',upgrade:'#f4d652',build:'#668e38',stomp:'#94673f',aura:'#f4db60',meteor:'#e75e33',cleanse:'#6cbf7b',seeds:'#fffadd',rally:'#e46b45'})[kind]||TOWERS[k]?.color||'#fff2bd';
      if(kind==='stomp'||kind==='frost'||kind==='aura'||kind==='cleanse')ring(c,x,y,r*(1-b),col,null,4*b,[]);
@@ -89,7 +90,7 @@ const MOVE_ART=[
  'honey','ice','earth','petal','honey','wool','wind','leaf','wind',
  ...Array(9).fill(null),'ice','petal','earth','ice','star','leaf','leaf','earth','honey'
 ];
-function drawTalent(c,e,f,live){
+function drawTalent(c,e,f,labels){
  const {x,y,tx,ty,skin:k}=e,kind=MOVE_ART[k-9],tint=MOVE_TINT[kind];
  if(!tint)return;
  const [dark,light]=tint;
@@ -101,7 +102,18 @@ function drawTalent(c,e,f,live){
    const trail=Array.from({length:8},(_,i)=>at(Math.max(0,u-(7-i)/20)));
    if(u<1){
      line(c,trail,dark,7);line(c,trail,light,4);
-     const [a,b]=at(u);oval(c,a,b,7,7,light,dark,2.3);oval(c,a-2,b-2,2.4,2.1,'#fff');
+     const [a,b]=at(u),pen=new GardenInk(c);
+     pen.part(a,b,(u-.5)*1.57,()=>{
+       if(k===9)shotBody(pen,TYPES.yarn,1,u);
+       else if(k===27)Art.paint(c,'bell',0,0,23);
+       else if(k===29)envelope(pen);
+       else if(k===30||k===46)pen.bloom(0,0,1.29,'#ffb1d4');
+       else if(k===21||k===34)shotBody(pen,k===21?TYPES.melon:TYPES.apple,1,u);
+       else if(k===22||k===48)pen.shape('M2 -15 L-10 3 L-2 1 L-5 16 L10 -4 L3 -3 L7 -15Z','#ffde54',2.21);
+       else if(k===53)Art.paint(c,'coin',0,0,22);
+       else if(k===49)pen.shape('M3 -10 A12 12 0 1 0 11 8 Q-5 6 3 -10Z','#ffe48d',2.1);
+       else{oval(c,0,0,7,7,light,dark,2.3);oval(c,-2,-2,2.4,2.1,'#fff')}
+     });
    }
  }
  const a=linked?tx:x,b=(linked?ty:y)-12;
@@ -147,13 +159,16 @@ function drawTalent(c,e,f,live){
    c.restore();
  }
  c.restore();
- // Keep the footprint legible: at most one unselected move name at a time.
- if(!live||!game||aim||picked>=0||prefs.reduce)return;
- const focus=game.players[me]?.focusId;
- if(focus!==e.id&&(focus||effects.some(a=>a.kind==='talent'&&a.age<e.age)))return;
- const src=game.foes.find(v=>v.id===e.id);
+ // Use the measured top of the costume and bar, including airborne lift.
+ // On the top lane, attach the one available tag just under the actor.
+ const src=labels?.find(a=>a.e.id===e.id);
+ if(!src)return;
  const text=CAST[k].tag,w=text.length*23+20;
- const left=cap(src?.x??x,90,W-90),top=Math.max(49,(src?.y??y)-83-10*z);
+ const side=X0-TILE/2+w/2+3,left=cap(src.x,side,W-side);
+ const above=Math.min(src.head,src.cy-src.h*.64)-23-5*z-(src.e.shield?7:0);
+ const top=above>=Y0-TILE/2+19?above:src.e.y+44+5*z;
+ if(labels.some(a=>a!==src&&Math.abs(a.x-left)<w/2+a.h*.38&&
+   top>=Math.min(a.cy-a.h*.61,a.head)-23&&top<=a.e.y+33))return;
  c.beginPath();c.roundRect(left-w/2,top-16,w,32,14);c.fillStyle='#fff7da';c.fill();
  c.lineWidth=2.6;c.strokeStyle=dark;c.stroke();
  inkText(c,text,left,top,22,dark);

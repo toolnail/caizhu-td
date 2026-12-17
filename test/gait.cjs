@@ -7,9 +7,9 @@ const {core,CAST}=require('./common.cjs');
 const rig=['scene','motion','gait','feet','parade','wardrobe','stride']
  .map(name=>fs.readFileSync(path.join(__dirname,'../src',name+'.js'),'utf8')).join('\n');
 const {modelRunner,motionState,groundFoot,groundStride,ponyBeat,toeBeat,strideLength,
-       ENEMY_SCALE,ACTOR_HEIGHT,LOWER_INK,SEAMS,steadyRun}=new Function('document','prefs',core+'\n'+rig+
+       ENEMY_SCALE,ACTOR_HEIGHT,LOWER_INK,SEAMS,steadyRun,planStrides,strideId,strideDemand}=new Function('document','prefs','ANDROID',core+'\n'+rig+
  '\nreturn {modelRunner,motionState,groundFoot,groundStride,ponyBeat,toeBeat,strideLength,'+
- 'ENEMY_SCALE,ACTOR_HEIGHT,LOWER_INK,SEAMS,steadyRun}')({getElementById:()=>({getContext:()=>null})},{reduce:false});
+ 'ENEMY_SCALE,ACTOR_HEIGHT,LOWER_INK,SEAMS,steadyRun,planStrides,strideId,strideDemand}')({getElementById:()=>({getContext:()=>null})},{reduce:false},true);
 const close=(a,b,tol=1e-7)=>assert.ok(Math.abs(a-b)<tol,`${a} ≠ ${b}`);
 function poseAt(k,t,angle=0,status={}){
  const e=Object.assign(modelRunner(k),{angle,id:0,pulse:1.2,land:1},status);
@@ -17,6 +17,19 @@ function poseAt(k,t,angle=0,status={}){
  e.march=t*strideLength(e.type,!!CAST[k].family)*size;
  return motionState(e,{galleryTime:.5});
 }
+test('only repeated straight runs share poses, never the wings, turns or isolated walkers',()=>{
+ const right=poseAt(0,.3).e,up=poseAt(0,.3,-Math.PI/2,{face:-1}).e;
+ const turn=poseAt(1,.31,.47).e,frozen=poseAt(0,.24,0,{freeze:2}).e;
+ const unique=poseAt(2,.4).e;
+ planStrides([right,right,right,up,up,turn,turn,frozen,unique]);
+ assert.equal(strideDemand[strideId(0,1,0,1)],3);
+ assert.equal(strideDemand[strideId(0,0,-1,-1)],2);
+ assert.equal(strideDemand[strideId(0,0,-1,1)],0);
+ assert.equal(strideDemand[strideId(1,1,0,1)],0);
+ assert.ok(strideDemand[strideId(2,1,0,1)]<2);
+ planStrides([right]);assert.equal(Math.max(...strideDemand),0);
+ for(const k of [12,19,24,48])assert.ok(!steadyRun(poseAt(k,.21)));
+});
 test('a planted sole stays put while the body moves in either direction',()=>{
  for(const k of [0,1,5,8,9,13,18,21,28,36,37,45,53]){
   for(const dir of [1,-1])for(const mini of [false,true]){

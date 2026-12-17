@@ -293,7 +293,7 @@ function guideDetail(q){
        (game&&!game.finished&&(!game.duo||game.hands[me].includes(q.k))?btn('usePlant:'+q.k,ico('sprout',22)+'选用'+q.name,'btn xs primary'):'')+'</div>';
  }else if(bookTab===1){
    detail=`<p>${q.tip}</p><div class="book-stats"><span>速度<b>${num(q.speed)}</b></span><span>漏过<b>${q.hurt} 心</b></span><span>护甲<b>${num(q.armor*100)}%</b></span></div>
-    <div class="field-note"><div class="row"><b>${ico('target',22)} 推荐搭配</b><i class="grow"></i>${q.family?btn('visitorTrial:'+q.type,ico('play',20)+'看招式','btn xs green see-move'):''}</div>
+    <div class="field-note"><div class="row"><b>${ico('target',22)} 推荐搭配</b><i class="grow"></i>${btn('visitorTrial:'+q.type,ico('play',20)+'看招式','btn xs green see-move')}</div>
     <div class="counter-pair">${(COSTUME_COUNTER[q.type]||ENEMY_COUNTER[q.role]).map(k=>btn('counter:'+k,Art.tag('p'+k)+TOWERS[k].name,'plain')).join('')}</div></div>`;
  }else{
    const camp=q.id>=CAMP&&q.id<14;
@@ -324,9 +324,9 @@ function guide(){
    ]:[
     ['users','双人护蛋','全图共建和分区防守各占一半。分区只在己方半场放塔、换防，清障和射击不受限。每人随机 5 张牌，18 秒后连续出怪。再来一局重抽。'],
     ['sprout','炮塔清障','路外空格都能放塔。选塔后加号才出现，也可先点空地再选塔。轻点障碍让射程内的炮塔集火，再点取消。击破后得金币，腾出 1 至 4 格。布阵时也能打。'],
-    ['flag','共同防守','1P 蓝盆、2P 橙盆，亮钻表示等级。和队友在 166 步内放不同塔，各加 12% 攻击，同一座塔不叠加。金币各自结算，礼物送 50 金，旗子标记位置。'],
+    ['flag','共同防守','1P 蓝盆、2P 橙盆，星星表示等级。和队友在 166 步内放不同塔，各加 12% 攻击，同一座塔不叠加。金币各自结算，礼物送 50 金，旗子标记位置。'],
     ['target','守住地道出口','点兔耳洞集火，可看到进出口。趁敌人刨土时冰冻、缠住或击退就能打断。点彩旗看路线，拆掉洞口就能封住近路。'],
-    ['bolt','升级与技能','绿色上箭头表示可升级。点塔可升级、换瞄准顺序或出售，售价随装扮变化。长按卡片看说明。两人技能各自冷却。'],
+    ['bolt','升级与技能','绿箭头表示可升级。点塔也可切换瞄准顺序或出售。流星雨可直接拖放。队友用霜降冻住来敌，你接流星，每只首次命中多受 50% 伤害。单人可自行连放。'],
     ['clock','单机与快捷键','单机可暂停、变速，经典守点可挑战无尽。双人 1–5、单人 1–6 选塔，U 升级，Q / E 施法，R 标点，B 图鉴，M 声音，F 倍速，空格暂停。']
    ];
    body='<div class="help-grid">'+help.map(([icon,name,text])=>'<article><h3>'+ico(icon,26)+name+'</h3><p>'+text+'</p></article>').join('')+'</div>';

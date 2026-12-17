@@ -43,19 +43,25 @@ function toeBeat(t,length,sprint,heavy,kid){
 }
 function groundStride(q){
  const {kind:i,e,wind,side,breath,drive,hit,hop,phase,kid}=q;
- const sprint=q.sped||i===5,heavy=i===8||i===11||i===14;
+ const sprint=q.sped||i===5,heavy=i===2||i===8||i===11||i===14;
  const air=e.drop>0?1:i===20&&e.glide>0?clamp01(q.lift/8):((i===12||i===19)&&e.land<=0)?1:0;
  const stamp=i===11?clamp01((e.pulse-3.81)/.33):i===14&&e.shell>0?1:0;
  // An early weight catch, then both feet are clear of the ground for a
  // few frames. The hood can follow a lighter, later beat of its own.
- const rise=.5-.5*cos(TAU*2*(phase-.111));
+ const rise=.5-.5*cos(TAU*2*(phase-(heavy?.137:sprint?.09:kid?.101:.118)));
  const weight=drive*(1-air)*(1-hop);
- const hip=side*(.45-2.15*hit)+wind*(1-Math.abs(side))*1.26;
- const floor=kid?9.18:10.53;
- const lift=rise*(sprint?4.05:heavy?2.03:3.04)*weight;
- const y=-floor-lift-air*1.62-hop*2.14+hit*1.45+stamp*3.55+.43*breath;
- const slope=side*((air?.196:sprint?.112:.052)+hop*.14-hit*.21)+wind*.028;
- return {hip,y,slope,air,sprint,heavy};
+ const charge=e.charge>0?sin(PI*clamp01(e.charge/.28)):0;
+ const dip=charge||q.prep,release=charge?0:q.cast;
+ const sway=wind*(1-Math.abs(side))*(kid?2.12:2.46);
+ const hip=side*(.52-2.46*hit+release*1.72-dip*1.51)+sway;
+ const floor=kid?9.65:10.96;
+ const lift=rise*(sprint?5.18:heavy?2.26:kid?4.38:3.39)*weight;
+ const y=-floor-lift-air*1.62-hop*2.14+hit*1.53+stamp*3.04+.53*breath+dip*2.86-release*2.18;
+ const slope=side*((air?.17+q.bank*.14:sprint?.14:heavy?.029:.057)+hop*.127-hit*.22+release*.074-dip*.084)+wind*(heavy?.017:.036);
+ // Height and width respond in opposite directions, centred on the hem.
+ // The leg solver still uses the unscaled, planted road contact.
+ const squash=(.5-rise)*(heavy?.026:kid?.033:.045)*weight+.048*dip-.033*release+hit*.041;
+ return {hip,y,slope,air,sprint,heavy,squash};
 }
 function groundFoot(q,pose,s){
  const {phase,kid,dir,drive,side,depth,span,hop,a}=q;

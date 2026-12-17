@@ -63,9 +63,19 @@
 #skills{gap:16px}
 .skill{flex-direction:column;gap:1px;font-size:25px;background-color:#cce8e5;height:118px}
 .skill:nth-child(2){background-color:#ffda9b}
+.skill.combo:nth-child(2){background:linear-gradient(150deg,#d1fcff 10%,#8eeaf4 39%,#ffefb2 65%,#ffc455);border-color:#195877;color:#46290f;box-shadow:inset 0 0 0 4px #ffffeb,0 5px #27425b}
+.skill.combo.marked:nth-child(2){border-color:#a9481a;box-shadow:inset 0 0 0 5px #fff,0 0 0 3px #fa932e}
 .skill img{width:66px;height:66px}
-.skill b{position:absolute;inset:0;display:none;font-size:38px;align-items:center;justify-content:center}
-.skill.cool b{display:flex;background:#261f17a6;color:#fff6ca;border-radius:inherit}
+.skill b{display:none}
+.skill.cool{--ready:#3995aa;--count:#215869;--rest:#d2e4df}
+.skill.cool:nth-child(2){--ready:#db7a2f;--count:#864524;--rest:#f5deba}
+.skill.cool,.skill.cool:nth-child(2){background:var(--rest)}
+.skill.cool img{filter:saturate(.63);opacity:.78}
+.skill.cool span{display:none}
+.skill.cool b{display:block;position:relative;color:var(--count);min-width:3em;font-size:1em;line-height:1.05;text-align:center;font-variant-numeric:tabular-nums;padding-bottom:12px}
+.skill.cool b::after{content:"";position:absolute;bottom:0;left:4%;width:92%;height:6px;border-radius:9px;background:linear-gradient(to right,var(--ready) var(--recharge),#fffceb var(--recharge));box-shadow:0 0 0 1.6px var(--count)}
+.wide .skill.cool b{font-size:1.05em;padding-bottom:15px}
+.wide .skill.cool b::after{height:8px}
 .actions,.coop-actions{display:flex;flex-direction:column;gap:16px;align-items:stretch;text-align:center}
 .actions>.btn,.coop-actions .btn{width:100%;padding:0 3px;height:98px;font-size:26px;gap:6px;flex-direction:column}
 .actions>.btn{height:122px;font-size:29px}
@@ -286,8 +296,8 @@
 .help-grid article{padding:13px 18px}
 .help-grid h3{font-size:28px}
 .help-grid p{font-size:24px;line-height:1.38}
-.trial-body{grid-template-columns:455px 1fr;gap:30px}
-.trial-info{gap:12px}
+.trial-body{grid-template-columns:455px minmax(0,1fr);gap:30px}
+.trial-info{min-width:0;gap:12px}
 .trial-info .tabs button{font-size:27px}
 .trial .menu-foot{margin-top:15px}
 .trial .menu-foot .note{font-size:22px;margin-left:8px}
@@ -296,7 +306,7 @@
 .trial-card p,.trial-tip{font-size:25px;line-height:1.4}
 .trial-tip{min-height:67px}
 .trial-row{height:67px}
-#trialBoard{max-height:296px;object-fit:fill}
+#trialBoard{height:296px;max-height:296px;object-fit:fill}
 
 /* A fixed, one-hand keypad leaves all six digits and Join on screen. */
 .lobby.typing .coop-columns{grid-template-columns:1fr 512px;grid-template-rows:255px auto 57px;align-items:center;row-gap:14px;column-gap:36px}

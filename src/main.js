@@ -179,7 +179,12 @@ function doSkill(k){
  if(p.cd[k]>0){message('还需 '+Math.ceil(p.cd[k])+' 秒',1.15);return}
  if(!game.combat||!game.foes.length){message(SKILLS[k].desc+'，等敌人出现再用',1.6);return}
  const prev=aim;clearSelection();
- if(k){aim=prev==='cast'?'':'cast';mouse={x:W*.5,y:364}}else act({op:'cast',k:0});
+ if(k){
+   aim=prev==='cast'?'':'cast';
+   // A tap only previews the threatened area. The next tap confirms it.
+   const marked=game.foes.filter(e=>e.hp>0).sort((a,b)=>Number(game.willCombo(b,me))-Number(game.willCombo(a,me))||a.left-b.left)[0];
+   mouse=marked?{x:marked.x,y:marked.y}:{x:W*.5,y:364};
+ }else act({op:'cast',k:0});
 }
 function selectSite(site){
  const prev=selected;clearSelection();selected=prev===site.id?0:site.id;sound('select');refreshHUD(true);
@@ -454,6 +459,9 @@ function setupInput(){
      const k=+action.split(':')[1];
      drag={id:e.pointerId,from:toLocal(e.clientX,e.clientY),k,active:false};
    }
+   if(action==='skill:1'&&!game.players[me].cd[1]&&game.combat&&game.foes.length){
+     drag={id:e.pointerId,from:toLocal(e.clientX,e.clientY),star:true,active:false};
+   }
    if(e.pointerType!=='mouse'&&(action.startsWith('card:')||action.startsWith('skill:'))){
      longTimer=setTimeout(()=>{suppress=performance.now()+5000;drag=null;showTip(action,button)},450);
    }
@@ -465,7 +473,8 @@ function setupInput(){
      clearTimeout(longTimer);hideTip();
      const d=drag;
      clearSelection();drag=d;drag.active=true;
-     if(!pointError(d.k))picked=d.k;
+     if(d.star)aim='cast';
+     else if(!pointError(d.k))picked=d.k;
    }
    if(e.target===world)world.style.cursor=aim||picked>=0?'crosshair':openCells.some(a=>a.index===gridKey(mouse.x,mouse.y))||game.sites.some(a=>near(mouse,{x:a.x,y:a.y-20},38))||game.foes.some(a=>near(mouse,{x:a.x,y:enemyY(a)},37))?'pointer':'default';
  });
@@ -483,6 +492,11 @@ function setupInput(){
      if(!d.active)return;
      suppress=performance.now()+130;
      const pos=toLocal(e.clientX,e.clientY);
+     if(d.star){
+       if(aim==='cast'&&gridAt(pos.x,pos.y)&&document.elementFromPoint(e.clientX,e.clientY)===world)
+         act({op:'cast',k:1,...pos});
+       clearSelection();return;
+     }
      if(picked>=0&&gridAt(pos.x,pos.y))purchase(d.k,pos,e.shiftKey);else clearSelection();
      if(!e.shiftKey&&picked>=0)clearSelection();
    }

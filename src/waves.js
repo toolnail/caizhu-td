@@ -1,5 +1,5 @@
-// Spawn times advance independently of kills in co-op. A wave boundary is
-// exactly one normal spawn interval after the last arrival, even with a boss alive.
+// The headcount belongs to the map and escort fuel budget. Staging only changes
+// who enters together, from which gate, and the beats between them.
 const SQUADS=[
  [0,0,0,0,1,0,0,0,1,0],
  [0,1,0,1,0,0,2,0,0,1,0,1],
@@ -14,6 +14,56 @@ const SQUADS=[
  [4,2,2,6,1,3,3,1,7,5,2,4,0,2,5,1,1,6,2,1,17,3,1],
  [2,0,6,4,1,3,3,7,1,2,5,4,2,2,2,6,6,0,5,3,5,1,1,11,12]
 ];
+// Each bar is two parallel queues. Short notes on one road let the other
+// road breathe. The last note carries directly into the next bar / wave.
+const ENTRANCES=[
+ [[0,1,0,1,0,1],[.52,.86,.61,.93,.87,1.29]],
+ [[0,1,1,0,0,1],[.60,1.12,.66,1.04,.54,1.22]],
+ [[0,1,0,0,1,1],[.48,.77,1.08,.68,1.07,1.18]],
+ [[0,1,0,1,1,0],[.66,.72,.58,1.05,.89,1.30]]
+];
+function paradePlan(m,wave,types,gap,rand,escort){
+ const left=types.slice(),n=m.paths.length,events=[];
+ // The first two cart roads are always open. A closed branch joins its
+ // same-colour road, so keep both halves of each bar on opposite colours.
+ const gates=Array.from({length:n},(_,j)=>j);
+ if(escort&&n===3)gates.push(1);
+ let gate=Math.floor(rand()*gates.length),bar=0,time=0;
+ const swift=t=>[1,5,10,12,13,15,19,20,23].includes(t);
+ const support=t=>[4,6,7,21,22,24,26].includes(t);
+ const heavy=t=>[2,8,11,14].includes(t);
+ const take=(wanted,otherwise)=>{let j=left.findIndex(wanted);if(j<0)j=left.findIndex(otherwise);return left.splice(Math.max(j,0),1)[0]};
+ function queue(k,wing){
+   const royal=wing&&left.includes(8);
+   const front=royal?take(t=>t===8):!bar&&!wing?left.shift():
+     wave===1&&!bar?take(t=>t===10,swift):take(wing?swift:heavy,t=>!support(t)&&t!==8);
+   const q=[front];
+   for(let i=1;i<k;i++){
+     // Keep classmates close enough to run together. A drummer, doctor or
+     // warden follows the armour. Swift visitors get a clear overtaking lane.
+     const nearPace=t=>t!==8&&Math.abs(PIGS[t].speed-PIGS[front].speed)<22;
+     const want=front===16?t=>t===16:swift(front)?swift:
+       i===1&&heavy(front)?support:front===26?t=>t>=9:t=>nearPace(t)&&!heavy(t);
+     q.push(take(want,nearPace));
+   }
+   return q;
+ }
+ while(left.length){
+   const beat=Math.floor(rand()*ENTRANCES.length);
+   const [order,interval]=ENTRANCES[beat],size=Math.min(6,left.length);
+   const count=order.slice(0,size).filter(i=>!i).length;
+   const groups=[queue(count,0),size>count?queue(size-count,1):[]];
+   for(let j=0;j<size;j++){
+     const side=order[j],type=groups[side].shift(),route=gates[(gate+side)%gates.length];
+     events.push({time,type,route});
+     // One-lane training maps need a whole stride between two entrants.
+     const length=n===1?(swift(type)?.77:heavy(type)?1.20:1.02):interval[j];
+     time+=Math.min(1.30,gap*length+(type===8?.085:0));
+   }
+   gate=(gate+(n===2?1:2))%gates.length;bar++;
+ }
+ return {events,time};
+}
 function buildWave(stage,wave,endless=false,duo=false,seed=0,escort=false){
  const m=routeMap(stage,escort),extra=Math.max(0,wave-m.waves),rand=rngSeed(seed+stage*599+wave*1013);
  const types=SQUADS[Math.min(wave-1,SQUADS.length-1)].slice();
@@ -45,7 +95,10 @@ function buildWave(stage,wave,endless=false,duo=false,seed=0,escort=false){
    if(!escort&&wave>=m.waves&&(duo||m.grade===3))types.splice(Math.floor(types.length*.63),0,8);
    if(extra>6)types.splice(10,0,8);
  }
- const gap=(escort?.94:1)*Math.max(.465,.985-.027*(wave-1)-.012*m.grade)*(duo?.956:1);
+ // Two fixed-goal lanes share their last stretch. Leave space for the
+ // returning skill escorts as armour and reinforcements build up after wave 4.
+ const regroup=duo&&!escort?1+.085*cap((wave-4)/6,0,1):1;
+ const gap=(escort?.94:1)*Math.max(.465,.985-.027*(wave-1)-.012*m.grade)*(duo?.956:1)*regroup;
  // Introduce the little rider early. Keep costume selection on its own
  // random stream so that it never moves a spawn to a different route.
  if(wave===1)types[Math.min(4,types.length-1)]=10;
@@ -60,15 +113,8 @@ function buildWave(stage,wave,endless=false,duo=false,seed=0,escort=false){
    if(type<9)return skins()<.47?36+type:type;
    return variant[type]&&skins()<.42?variant[type]:type;
  };
- const events=[],group=cap(Math.floor(types.length/m.paths.length),2,duo?3:4);
- let time=0,offset=(wave+Math.floor(rand()*m.paths.length))%m.paths.length;
- for(const [i,type] of types.entries()){
-   // Each lane receives traffic every wave. Rotate in blocks to produce small groups.
-   const route=(Math.floor(i/group)+offset)%m.paths.length;
-   events.push({time,type,route,skin:style(type,i)});
-   const compact=i%group===group-1?1.1:.9;
-   time+=gap*(type===8?1.24:type===1?.92:1)*compact;
- }
+ const {events,time}=paradePlan(m,wave,types,gap,rand,escort);
+ for(const [i,event] of events.entries())event.skin=style(event.type,i);
  return {events,boss,types:[...new Set(types)].sort((a,b)=>b-a),time};
 }
 function hpAt(m,w,diff,duo){

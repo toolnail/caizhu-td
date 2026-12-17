@@ -4,7 +4,7 @@ const {core}=require('./core.cjs');
 const root=__dirname;
 function read(f){return fs.readFileSync(path.join(root,f),'utf8')}
 function build(android=false){
- const scripts=[core,...['audio','art','icons','cards','scene','pigment','motion','gait','feet','parade','wardrobe','stride','springs','brush','projectiles','terrain','river','blooms','bursts','fx','network','ui','journey','journey-ui','menus','trial','camera','main'].map(k=>read('src/'+k+'.js'))].join('\n');
+ const scripts=[core,...['audio','art','icons','cards','scene','pigment','motion','gait','feet','parade','wardrobe','stride','acting','mechanisms','springs','brush','projectiles','terrain','river','spells','blooms','bursts','fx','network','ui','journey','journey-ui','menus','trial','camera','main'].map(k=>read('src/'+k+'.js'))].join('\n');
  const vendor='/*! '+read('vendor/peerjs.LICENSE')+' */\n'+read('vendor/peerjs.min.js').replace(/\/\/# sourceMappingURL=.*$/gm,'')+'\n;\n'+read('vendor/qrcode.js');
  new Function(scripts);new Function(vendor);
  const cover='data:image/webp;base64,'+fs.readFileSync(path.join(root,'assets/meadow.webp')).toString('base64');
@@ -30,8 +30,8 @@ function write(file,data){
 module.exports={build,write};
 if(require.main===module){
  const doc=build();
- write('dist/Caizhu-2.3.1.html',doc);
+ write('dist/Caizhu-2.4.0.html',doc);
  write('docs/index.html',doc);
  write('docs/.nojekyll','');
- console.log('Built docs/index.html and dist/Caizhu-2.3.1.html ('+Math.round(Buffer.byteLength(doc)/1024)+' KiB)');
+ console.log('Built docs/index.html and dist/Caizhu-2.4.0.html ('+Math.round(Buffer.byteLength(doc)/1024)+' KiB)');
 }

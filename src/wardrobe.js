@@ -209,7 +209,7 @@ Object.assign(GardenInk.prototype,{
    const {px,hem,neck,ex,ey,eye,sc,pig,head,base,cloth,bell}=costumeParts(k);
    const c=this.c,abs=Math.abs(side),pose=groundStride(q);
    const {hip,y,slope,sprint:run}=pose;
-   const cast=i<4?0:clamp01(1-Math.abs(e.pulse-.24)/.4);
+   const cast=q.portrait?0:q.cast,prep=q.portrait?0:q.prep;
    const facing=k===31?1:-dir;
    const back=groundFoot(q,pose,dir),near=groundFoot(q,pose,-dir);
    const joint=openHip(q);
@@ -223,8 +223,9 @@ Object.assign(GardenInk.prototype,{
      c.translate(-px,-hem);
      // Pin each edge at its stitch, so the wind is free to catch the tip.
      for(const s of cloth){
-       const flap=[12,19,24,48].includes(k)?sin(q.time*(i===19?23:15)+e.id)*drive:wind;
-       this.part(s.ax,s.ay,s.f*flap,()=>s.tile(c,s.ax,s.ay),1.043,1.026);
+       const wings=[12,19,24,48].includes(k);
+       const flap=wings?sin(q.time*(i===19?25:15)+e.id)*drive:wind*.87-.42*(e.dash||e.boost?1:0)+q.bank;
+       this.part(s.ax,s.ay,s.f*flap,()=>s.tile(c,s.ax,s.ay),1.043,wings?.93+.16*flap:1.026);
      }
      if(pig&&i===0&&abs>.41){
        this.part(px+81,hem-59,.28*wind,()=>{
@@ -233,12 +234,18 @@ Object.assign(GardenInk.prototype,{
        });
      }
      base(c);
-     const nod=wind*(run?.063:.038)+.018*breath+Math.sin(q.a*2)*drive*.021+hit*.1-.034*cast;
+     const nod=wind*(run?.077:pose.heavy?.025:.047)+.018*breath+sin(q.a*2-.6)*drive*.028+hit*.125-.092*cast+.083*prep;
      this.part(px,neck,nod,()=>{
        head(c,px,neck);
        // Place eyes in hood space. Blinks and winces follow head rotation,
        // with the painted resting expression left intact between gestures.
-       const happy=!pig&&((i===13&&hop>.2)||(k===18&&spring>.82)||(k===28&&wind>.54)||cast>.74&&k!==31);
+       const happy=!pig&&((i===13&&hop>.2)||(k===18&&spring>.82)||(k===28&&wind>.54)||cast>.62&&k!==31);
+       if(pig&&(e.dash||prep>.21||cast>.18||e.boost)&&!panic&&!q.blink&&!hit){
+         this.part(ex-px,ey-neck,0,()=>{
+           const action=Math.max(cast,prep,e.dash?.86:.4);
+           for(const d of [-1,1])this.curve(d*(eye-7),-14,d*eye,-15-5*action,d*(eye+8),-14-8*action,'#321f17',4.3);
+         });
+       }
        if(q.asleep||q.blink||hit>.24||happy||panic){
          this.part(ex-px,ey-neck,0,()=>{
            for(const s of [-1,1]){
@@ -260,10 +267,10 @@ Object.assign(GardenInk.prototype,{
        }
      });
      if(bell){
-       const a=.15*wind+cast*.41-.025;
+       const a=.18*wind+cast*.54-.19*prep-.025;
        this.part(bell.ax,bell.ay,a,()=>bell.tile(c,bell.ax,bell.ay));
      }
-   },sc*facing,sc);
+   },sc*facing*(1+pose.squash),sc*(1-pose.squash));
    if(joint)drawShortLeg(c,q,near);
    if(panic&&!q.quiet)this.dew(hip-dir*29,y-43+3*wind,-dir*.35);
  }
