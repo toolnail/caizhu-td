@@ -68,15 +68,15 @@ function roadDistance(path,x,y){
 
 const LAND=[
  // field, meadow shade, path, edge, accent, canopy, type
- ['#c0d979','#86b55b','#ffdfa1','#c68850','#ffbe35','#6e9244','mill'],
- ['#b9d287','#8db66c','#ffe6b7','#ce8e64','#ff8387','#bf637d','cherry'],
- ['#d9e9e6','#b6d6d8','#fff1d4','#8eaaaa','#78a7b2','#59898b','snow'],
- ['#88b593','#709783','#efd498','#9d784d','#ffd56c','#436c62','mushroom'],
- ['#d8cf75','#a7a844','#ffe1ac','#c6884b','#dc773f','#a08838','grain'],
- ['#9bd6aa','#71b187','#fce3a5','#ad8154','#80bace','#4b8865','pond'],
- ['#e7c393','#d7a373','#fae5bb','#a97853','#de7951','#8d9954','canyon'],
- ['#b3d587','#80ac61','#fce5af','#b28755','#d7b449','#558455','bamboo'],
- ['#aecf9e','#8ca58a','#ffe9c6','#bf8b68','#9e7db0','#776586','lilac']
+ ['#a9df82','#62b16a','#ffe2a9','#cf985f','#ffbe35','#468855','mill'],
+ ['#afe6a7','#75be87','#ffe2ba','#d99d78','#ff8387','#4a9272','cherry'],
+ ['#bef0fb','#77c6e9','#fff3da','#9ebdcd','#78a7b2','#59898b','snow'],
+ ['#87d7b8','#54b4ab','#ffe1a8','#ce9668','#ffd56c','#367c71','mushroom'],
+ ['#e9dc86','#c7ad55','#ffeac2','#d39550','#dc773f','#a08838','grain'],
+ ['#88e3cc','#4ab99c','#ffe4ad','#ca9666','#80bace','#4b8865','pond'],
+ ['#edbb8c','#d59373','#ffebc7','#c38959','#de7951','#a87753','canyon'],
+ ['#a6e39a','#69b381','#ffecbe','#ca9c68','#d7b449','#558455','bamboo'],
+ ['#bddecd','#8eb8b2','#ffe7cc','#bf927a','#9e7db0','#619c97','lilac']
 ];
 const GRADE=['入门','进阶','困难','险境'];
 // Winding/shared lanes give far more effective firing time than equally long
@@ -99,6 +99,7 @@ function gridAt(x,y){
  return gridCenter(col,row);
 }
 const gridKey=(x,y)=>gridAt(x,y)?.index??-1;
+const SAVED_STAGES=[];
 const STAGES=[
  ['风车菜园',0,0,12,10,'把豌豆种在回弯，让同一株多打几轮。','A6 D6 D4 B4 B2 F2 F6 H6 H2 L2 L4 J4 J6 M6'],
  ['樱花双溪',1,1,14,13,'两队会在中央相遇，玉米可以跨路弹跳。','A1 D1 D4 J4 J7 M7','A7 D7 D4 G4 G1 J1 J7 M7'],
@@ -125,12 +126,18 @@ const STAGES=[
  ['竹林棋局',7,2,17,10,'四个角的竹道都经过中央竹桥。','A1 E1 E5 I5 I3 M3 M5 M7 G7','A7 C7 C3 E3 E1 I1 I5 G5 G7','M1 I1 I5 E5 E3 C3 C7 G7'],
  ['紫灯四象',8,3,18,15,'沿外圈交叉回旋，内圈收口。','A1 I1 I5 E5 E3 G3 G4','M7 E7 E3 I3 I5 G5 G4','A7 A3 E3 E1 I1 I5 G5 G4','M1 M5 I5 I7 E7 E3 G3 G4']
 ].map(([name,biome,grade,waves,wild,tip,...rows],stage)=>{
- const routes=rows.map(row=>row.split(' ').map(token=>[LANE_X+(token.charCodeAt(0)-65)*TILE,LANE_Y+(+token[1]-1)*TILE]));
+ function layout(lanes){
+ const routes=lanes.map(row=>row.split(' ').map(token=>[LANE_X+(token.charCodeAt(0)-65)*TILE,LANE_Y+(+token[1]-1)*TILE]));
  const paths=routes.map(r=>makeRoute(r,56));
  const shortest=Math.min(...paths.map(p=>p.length));
  const gold=360+grade*45;
  return {stage,name,biome,grade,waves,wild,tip,routes,paths,shortest,gold,seed:126+151*stage,
    hp:PRESSURE[stage]*(1+.095*grade)*cap(shortest/2150,.88,1.22),goal:paths[0].end};
+ }
+ const saved=layout(rows);
+ SAVED_STAGES.push(saved);
+ // Move the northern ford one bend inland, clear of the east gate.
+ return stage===14?layout([rows[0],rows[1],'J1 G1 G7 K7 K4 M4']):saved;
 });
 const DUO_MAPS=STAGES.filter(m=>m.paths.length>1);
 function pickMap(random,previous=-1){
@@ -171,11 +178,11 @@ function sceneryPlots(m){
  return m.sceneryPlots||(m.sceneryPlots=plots(m).filter(pt=>!onVerge(pt)&&!near(pt,m.goal,TILE)&&
    (!m.track||!near(pt,m.track.first,TILE))&&!m.paths.some(p=>near(pt,p.first,TILE))));
 }
-function firstPlots(m){
+function clearings(m){
  if(m.opening)return m.opening;
  const samples=m.paths.map(path=>Array.from({length:64},(_,i)=>path.at(path.length*i/64)));
  const slots=[];
- // Choose the first two sites for complementary coverage of the lanes.
+ // Reserve two empty clearings with space to target nearby obstacles.
  for(let i=0;i<2;i++){
    let best=-1,chosen;
    for(const pt of sceneryPlots(m)){
@@ -197,11 +204,10 @@ function firstPlots(m){
      }
      if(score>best){chosen=pt;best=score}
    }
-   slots.push({...chosen,k:i,owner:i});
+   slots.push(chosen);
  }
  // A single optional chest is easy to read, and frees the exact spot when opened.
  const far=sceneryPlots(m).filter(p=>p.x>260&&p.x<1170&&p.y>175&&p.y<582&&slots.every(s=>!near(p,s,165)));
  const chest=far.sort((a,b)=>Math.abs(a.x-820)+Math.abs(a.y-367)-Math.abs(b.x-820)-Math.abs(b.y-367))[0];
- if(chest)slots.push({...chest,k:-1,owner:-1});
- return m.opening=slots;
+ return m.opening={slots,chest};
 }

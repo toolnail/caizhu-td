@@ -1,10 +1,10 @@
 'use strict';
 // Compare the same player's path reads with and without active escort skills.
 // No wave preview, no access to future spawns and no changes to gold or health.
-const {Battle,EXPRESS,rngSeed,plots,dist2}=require('./common.cjs');
+const {Battle,EXPRESS,rngSeed}=require('./common.cjs');
 const {bot}=require('./sim.cjs');
 function convoy(stage,duo,options={}){
- const {seed=1572,level=1,tactical=2,skill=1,hero=0,show=false,split=false,road=0,onTick}=options;
+ const {seed=1572,level=1,tactical=1,skill=1,style='mixed',hero=0,show=false,split=false,onTick}=options;
  const events=[],visits=[],losses=[];let danger=0,peak=0;
  const g=new Battle(stage,level,hero,e=>{
   if(e.kind==='arrive')visits.push([e.stop,g.wave,Math.round(g.battleTime)]);
@@ -12,22 +12,13 @@ function convoy(stage,duo,options={}){
   if(e.kind==='leak')losses.push([g.wave,g.cart.stop,e.hurt]);
   if(show&&'arrive depart leak sweep'.split(' ').includes(e.kind))events.push([Math.round(g.battleTime),g.hp,g.wave,e.kind,g.cart.fuel]);
  },duo,seed,true,{split});
- g.act(0,{op:'route',k:road});
- const pilot=bot(g,'mixed',skill,rngSeed(seed));
- let moved=-1;
+ const pilot=bot(g,style,skill,rngSeed(seed));
  const defend=()=>{
   if(tactical<1||!g.combat)return;
   for(let i=0;i<g.players.length;i++){
     const p=g.players[i];
     const nearby=g.foes.slice().sort((a,b)=>a.left-b.left);
     if(nearby[0]?.bite>.16&&!p.bell)g.act(i,{op:'bell'});
-    if(tactical>1&&p.moves&&g.cart.stop>0&&moved!==g.cart.stop){
-      const towers=g.sites.filter(s=>!s.object&&s.owner===i&&dist2(s,g.goal)>455**2);
-      const now=plots(g.m).filter(s=>!g.placeError(s.x,s.y,i)).sort((s,t)=>dist2(s,g.goal)-dist2(t,g.goal))[0];
-      if(towers.length&&now&&!g.placeError(now.x,now.y)){
-        g.act(i,{op:'move',x:now.x,y:now.y,id:towers.sort((a,b)=>b.l-a.l)[0].id});moved=g.cart.stop;
-      }
-    }
   }
  };
  for(let n=0;n<30000&&!g.finished;n++){
@@ -41,11 +32,11 @@ function convoy(stage,duo,options={}){
  }
  if(show)console.log({events,visits,losses});
  if(!g.finished)throw Error('stuck '+stage+' '+seed);
- return {stage,duo,level,seed,skill,tactical,hp:g.hp,w:g.wave,stop:g.cart.stop,sweeps:g.cart.sweeps,split,road,peak,danger,moves:g.players.reduce((n,p)=>n+p.transfers,0),time:Math.round(g.battleTime)};
+ return {stage,duo,level,seed,skill,tactical,hp:g.hp,w:g.wave,stop:g.cart.stop,sweeps:g.cart.sweeps,split,peak,danger,time:Math.round(g.battleTime)};
 }
 module.exports={convoy};
 if(require.main===module){
- const [count='1',modes='2,0',name='voyage',two='both',pilot='1',diff='1']=process.argv.slice(2);
+ const [count='1',modes='1,0',name='voyage',two='both',pilot='1',diff='1']=process.argv.slice(2);
  const fs=require('node:fs'),path=require('node:path'),out=[];
  for(let tactical of modes.split(',').map(Number))for(const duo of (two==='both'?[true,false]:[two==='duo'])){
   const stats=[];

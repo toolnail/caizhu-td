@@ -61,7 +61,7 @@ Object.assign(Battle.prototype,{
    const friends=this.foes.filter(n=>n.hp>0&&n.hp<n.max&&near(e,n,158))
      .sort((a,b)=>a.hp/a.max-b.hp/b.max).slice(0,2);
    for(const n of friends){
-     n.hp=Math.min(n.max,n.hp+Math.min(.16*e.max,.12*n.max));this.emit('heal',n.x,n.y);
+     if(mend(n,Math.min(.16*e.max,.12*n.max)))this.emit('heal',n.x,n.y);
    }
    if(friends.length)this.babyCue(e,friends[0]);
  },
@@ -77,11 +77,41 @@ Object.assign(Battle.prototype,{
    if(!e.berries||e.hp<=0)return;
    e.berryWait-=dt;
    if(e.berryWait<=0){
-     e.hp=Math.min(e.max,e.hp+e.berryPower);
-     e.berryWait=.55;e.berries--;this.emit('heal',e.x,e.y);
+     if(mend(e,e.berryPower))this.emit('heal',e.x,e.y);
+     e.berryWait=.55;e.berries--;
    }
  },
 
+ // A flight follows the road. Only the gift travels across a gap.
+ flightGift(e){
+   const kite=e.skin===12;
+   const party=this.foes.filter(n=>n!==e&&n.hp>0&&near(n,e,196)&&
+     (kite?n.r===e.r&&n.d<e.d:n.left<e.left));
+   const n=closestPoint(party,e);
+   if(n){
+     if(kite)n.windwall=1.65;
+     else{n.sauce=n.photo=n.thorn=0;n.expose=0}
+   }
+   this.babyCue(e,n||e);
+ },
+ deflect(e,friendly){
+   // Only a real incoming projectile can be swept. Beams and ground
+   // effects are unaffected, as are strikes aimed at scenery.
+   const i=this.missiles.findIndex(p=>p.age>=0&&p.t&&!p.e.object&&p.e.hp>0&&
+     (friendly?p.e!==e&&near(e,p.e,133):p.e===e));
+   if(i<0){if(!friendly)this.babyCue(e);return false}
+   const [bolt]=this.missiles.splice(i,1);
+   this.babyCue(e,bolt);return true;
+ },
+ frogLanding(e){
+   e.splashReady=false;
+   if(e.mute||e.freeze||e.land)return;
+   for(const t of this.sites){
+     if(t.object||t.protect||!t.wind||!near(t,e,121))continue;
+     t.wind=0;t.cool=Math.max(t.cool,this.hasKeeper(9)?.09:.18);
+   }
+   this.emit('drops',e.x,e.y,{r:86,k:TYPES.water});
+ },
  // These moves replace the inherited role timer. Pig outfits and the
  // original parade still run their own dedicated rules in enemySkill().
  outfitMove(e,dt){
@@ -93,7 +123,7 @@ Object.assign(Battle.prototype,{
     case 27:{
      const n=closestPoint(allies(200).filter(n=>n.r===e.r&&n.d<e.d&&!n.boss&&!n.mute&&!n.dash&&!n.bite),e);
      if(!n){e.pulse=.35;return}
-     n.dash=.36;e.pulse=3.6;this.babyCue(e,n);return;
+     n.dash=.36;n.pulse=Math.max(0,n.pulse-1);e.pulse=3.6;this.babyCue(e,n);return;
     }
     case 28:
      if(!e.summon&&e.hp<=.6*e.max){
@@ -110,15 +140,16 @@ Object.assign(Battle.prototype,{
      n.shield=Math.max(n.shield,Math.min(.14*e.max,.16*n.max));this.babyCue(e,n);return;
     }
     case 30:{
-     const n=closestPoint(allies(162).filter(n=>n.bind||n.cold||n.sticky),e);
+     const n=closestPoint(allies(162).filter(n=>n.bind||n.cold||n.sticky),e)||closestPoint(allies(162),e);
      if(!n){e.pulse=.32;return}
+     if(!n.bind&&!n.cold&&!n.sticky)n.petal=2;
      n.bind=n.cold=n.sticky=n.slow=n.syrup=0;e.pulse=3.4;
      this.emit('petals',n.x,n.y,{r:54});this.babyCue(e,n);return;
     }
     case 32:
      if(!e.summon&&e.hp<=.7*e.max){
-       e.summon=true;e.sauce=e.expose=0;e.hp=Math.min(e.max,e.hp+.15*e.max);
-       this.emit('heal',e.x,e.y);this.babyCue(e);
+       e.summon=true;e.sauce=e.expose=0;if(mend(e,.15*e.max))this.emit('heal',e.x,e.y);
+       this.babyCue(e);
      }
      return;
     case 33:
@@ -128,8 +159,8 @@ Object.assign(Battle.prototype,{
      return;
     case 35:{
      const spot=this.way.paths[e.r].at(e.d+48);
-     const f=closestPoint(this.fields.filter(f=>['mine','honey'].includes(f.kind)&&near(spot,f,96)),spot);
-     if(!f){e.pulse=.22;return}
+     const f=closestPoint(this.fields.filter(f=>['mine','honey','hoop'].includes(f.kind)&&near(spot,f,96)),spot);
+     if(!f){e.pulse=this.deflect(e,true)?4.1:.22;return}
      this.fields.splice(this.fields.indexOf(f),1);e.pulse=4.1;
      this.babyCue(e,f);return;
     }
@@ -155,12 +186,15 @@ Object.assign(Battle.prototype,{
     case 50:
      if(e.land>0){e.rebound=false;return}
      e.hop=.29;
-     if(e.rebound){e.pulse=2.54;e.rebound=false}
+     if(e.rebound){e.pulse=2.54;e.rebound=false;e.mark=e.thorn=0}
      else{e.pulse=.46;e.rebound=true;this.babyCue(e)}
      return;
     case 51:{
      const cover=this.sites.some(s=>isObstacle(s)&&near(s,e,130));
-     if(cover&&e.armor<.4)this.babyCue(e);
+     const shrub=this.sites.find(s=>isObstacle(s)&&s.hp>0&&s.hp<s.max&&near(s,e,130));
+     if(shrub&&!e.patched){
+       shrub.hp=Math.min(shrub.max,shrub.hp+.10*shrub.max);e.patched=true;this.babyCue(e,shrub);
+     }else if(cover&&e.armor<.4)this.babyCue(e);
      e.armor=cover?.42:.18;e.pulse=.25;return;
     }
     case 52:

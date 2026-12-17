@@ -1,11 +1,11 @@
 // Each seat gets its own seeded draw. A reconnecting seat keeps the same hand.
-// The first two slots are the two starting towers. Each hand includes ranged
-// anti-air damage, crowd clearing, control and at least one illustrated gadget.
+// The hand guarantees a ranged opening, a group attack and control. Three
+// slots are gadgets (at least two new ones). Either player can lead a combo.
 const HAND_ROLES=[
- ['pea','corn','tea','potato','grape','pine','apple','rose','lemon','book','plane','lantern'],
- ['tomato','cherry','bamboo','melon','cactus','pumpkin','chili','pineapple','kettle','top','chime'],
- ['mint','gourd','onion','banana','garlic','cotton','lotus','honey','clock','yarn','fan','camera','stamp'],
- ['sun','carrot','flytrap','dandelion','berry','strawberry','osmanthus','aloe','clover','willow','peach','canola'],
+ ['pea','corn','tea','potato','grape','pine','apple','rose','lemon','book','plane','lantern','water','beam','dice','marble','rocket','prism','forge','coil'],
+ ['tomato','cherry','bamboo','melon','cactus','pumpkin','chili','pineapple','kettle','top','chime','rocket','prism','train','dish','orbit','sonar','horn'],
+ ['mint','gourd','onion','banana','garlic','cotton','lotus','honey','clock','yarn','fan','camera','stamp','bubble','magnet','glove','hoop','hourglass','icebox'],
+ ['sun','carrot','flytrap','dandelion','berry','strawberry','osmanthus','aloe','clover','willow','peach','canola','ufo','palette','genie','lucky','auger'],
  TOWERS.slice(36).map(q=>q.id)
 ].map(list=>list.map(id=>TYPES[id]));
 function deckFor(stage,seed,owner=0){
@@ -13,8 +13,12 @@ function deckFor(stage,seed,owner=0){
  // Mix the high bits of adjacent seeds before choosing the main card.
  rand();rand();
  const hand=[],groups=new Set();
- for(const role of HAND_ROLES){
-   const pool=role.filter(k=>!hand.includes(k)),varied=pool.filter(k=>!groups.has(TOWERS[k].group));
+ const rotation=[0,1,2,3];
+ for(let i=3;i>0;i--){const j=Math.floor(rand()*(i+1));[rotation[i],rotation[j]]=[rotation[j],rotation[i]]}
+ for(let i=0;i<5;i++){
+   const floor=i===4||i===rotation[0]?INVENTION_START:i===rotation[1]?36:0;
+   const pool=HAND_ROLES[i].filter(k=>!hand.includes(k)&&k>=floor&&(i!==rotation[2]||k<36));
+   const varied=pool.filter(k=>!groups.has(TOWERS[k].group));
    const options=varied.length?varied:pool;
    const k=options[Math.floor(rand()*options.length)];
    hand.push(k);groups.add(TOWERS[k].group);
@@ -23,8 +27,8 @@ function deckFor(stage,seed,owner=0){
 }
 // Aim and drawing use the same pivot and exit point. A high throw first
 // travels upwards. Its release still comes from the moving head.
-const LOBBERS=new Set(['tomato','melon','apple','cherry','pumpkin','potato','pineapple','honey','top','yarn']);
-const TOWER_Z=1.31;
+const LOBBERS=new Set(['tomato','melon','apple','cherry','pumpkin','potato','pineapple','honey','top','yarn','dice','hoop','train','icebox','forge','palette']);
+const TOWER_Z=1.365;
 // Grip, time to load (seconds), exit radius (in tower art coordinates).
 // The same grip drives the pose, the release and the projectile's motion.
 const ACTIONS=Object.create(null);
@@ -48,13 +52,17 @@ for(const [grip,load,radius,ids] of [
  ['pendulum',.28,33,'clock chime lantern'],
  ['paper',.25,34,'plane stamp book']
 ])for(const name of ids.split(' '))ACTIONS[name]={grip,load,radius};
+for(const [id,,,,,,,,grip,load,radius] of INVENTIONS)ACTIONS[id]={grip,load,radius};
 const TECHNIQUE=TOWERS.map(q=>ACTIONS[q.id]);
 function shotArc(t,e){
  const id=TOWERS[t.k].id;
  if(LOBBERS.has(id))return cap(Math.sqrt(dist2(t,e))*.31,29,75);
  return id==='plane'?32:id==='cotton'||id==='dandelion'?18:0;
 }
-function nozzleHeight(t){return t.y-7*TOWER_Z}
+// Low mounting point along the north verge. The large head clears the
+// resource bar, and the projectile still emerges from the same pivot.
+function mountDrop(t){return t.y===Y0?7:0}
+function nozzleHeight(t){return t.y-(7-mountDrop(t))*TOWER_Z}
 function throwAngle(t,e){
  const dx=e.x-t.x,dy=e.y-(e.object?4:19)-nozzleHeight(t);
  // Tangent of the actual parabolic flight at release.

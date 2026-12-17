@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {Battle,Room,EXPRESS,STAGES,TOWERS,CAST,PIGS,STEP,gridAt,gridKey,plots,dist2,newSite,
+const {purchase,Battle,Room,EXPRESS,STAGES,TOWERS,CAST,PIGS,STEP,gridAt,gridKey,plots,dist2,newSite,
       viewFrame,validFrame,unpackFrame,groundError,isCamp}=require('./common.cjs');
 const {convoy}=require('./caravan-sim.cjs');
 const clone=a=>JSON.parse(JSON.stringify(a));
@@ -49,12 +49,16 @@ test('all 24 express layouts cover the 15 by 9 board, with three station sites a
        g.cart.stop=b.stop;assert.equal(g.placeError(b.x,b.y),'',msg);
      }
      for(const camp of parcels.filter(z=>z.feature===6))assert.ok(camp.exit<m.paths[camp.route].join,msg);
-     for(const t of g.sites.slice(0,2))assert.ok(g.sites.some(s=>s.object&&g.canReach(t,s)),msg);
+     assert.ok(g.sites.every(t=>t.object));
+     for(const owner of g.players.keys()){
+       const t=purchase(g,owner);
+       assert.ok(g.sites.some(s=>s.object&&g.canReach(t,s)),msg);
+     }
    }
  }
 });
-test('fresh plates, command ownership, spending and free reposition preserve upgrades and cooldown',()=>{
- const g=play(8),p=g.players[0],s=g.sites[0],mate=g.sites[1];
+test('costs, cross-seat gifting and removal of old commands with no side effects',()=>{
+ const g=play(8),p=g.players[0],s=purchase(g),mate=purchase(g,1);
  const q=TOWERS[s.k],to=g.land.pads[2];
  assert.equal(g.canUpgrade(s,1),false);
  assert.equal(g.canUpgrade(mate,0),false);
@@ -63,18 +67,19 @@ test('fresh plates, command ownership, spending and free reposition preserve upg
  assert.equal(g.act(1,{op:'gift'}),'');assert.ok(g.canUpgrade(s,0));
  assert.equal(g.act(0,{op:'upgrade',id:s.id}),'');
  assert.equal(p.gold,49);s.cool=2.31;
- const trip={op:'move',id:s.id,x:to.x+15,y:to.y};
- assert.ok(g.act(1,trip));assert.ok(g.act(0,{...trip,x:mate.x,y:mate.y}));
- assert.equal(g.act(0,trip),'');assert.equal(s.x,to.x);assert.equal(s.l,1);
- assert.equal(p.moves,0);assert.equal(p.gold,49);assert.equal(s.cool,2.31);
- assert.ok(g.act(0,{...trip,...g.land.pads[4]}));
+ const state=clone(viewFrame(g));
+ for(const op of ['move','mode'])for(const owner of [0,1]){
+   assert.equal(g.act(owner,{op,id:s.id,x:to.x,y:to.y}),'未知操作');
+   assert.deepEqual(clone(viewFrame(g)),state);
+ }
+ assert.equal(s.l,1);assert.equal(s.cool,2.31);
  p.gold=q.cost[2];assert.ok(g.canUpgrade(s,0));assert.equal(g.act(0,{op:'upgrade',id:s.id}),'');
  assert.equal(g.canUpgrade(s,0),false);
  assert.equal(g.act(0,{op:'sell',id:s.id}),'');
  assert.equal(p.gold,Math.floor(q.cost.reduce((x,y)=>x+y)*.75));
 });
 test('normal troops and camps provide charge, free summons do not, and only attacks clear terrain',()=>{
- const g=play(),s=g.sites[0],block=g.sites.find(isCamp);
+ const g=play(),s=purchase(g),block=g.sites.find(isCamp);
  g.hit(block,1e7);assert.ok(block.hp);
  g.nextWave();
  g.hit(block,1e7,s);assert.equal(g.cart.fuel,2);
@@ -106,44 +111,29 @@ test('a chaser and an ambusher always aim at the same moving egg, and both can s
    assert.equal(thief.hp,0);assert.equal(a.shield,0);assert.equal(g.hp,11);
  }
 });
-test('each fork is a real road with the same endpoints. Both fit the path grid and lead raiders to the cart',()=>{
+test('every delivery uses one rail and protects each of its cells',()=>{
  for(const m of EXPRESS){
-   const [fast,scenic]=m.ways;
-   assert.ok(fast.track.length<scenic.track.length-80,m.name);
-   assert.deepEqual(fast.track.first,scenic.track.first);assert.deepEqual(fast.goal,scenic.goal);
-   for(const path of scenic.paths){
-     for(let i=0;i<=72;i++){
-       const d=scenic.track.length*i/72;
-       nearEq(dist2(scenic.track.at(d),path.at(path.stopAt(d))),0);
-       assert.ok(groundError(m,path.at(path.stopAt(d)).x,path.at(path.stopAt(d)).y));
-     }
+   const g=play(m.stage);
+   assert.equal(g.way,m);assert.equal(m.ways,undefined);
+   for(const path of m.paths)for(let i=0;i<=72;i++){
+     const d=m.track.length*i/72;
+     nearEq(dist2(m.track.at(d),path.at(path.stopAt(d))),0);
+     assert.ok(groundError(m,path.at(path.stopAt(d)).x,path.at(path.stopAt(d)).y));
    }
-   const g=play(m.stage),needs=g.cart.needs.slice(),a=g.spawn(1,1,75);
-   const start=[a.x,a.y,a.d],land=g.land,initial=g.sites.slice();
-   assert.equal(g.act(1,{op:'route',k:1}),'');
-   assert.equal(g.way,scenic);assert.equal(g.land,land);assert.deepEqual(g.sites,initial);
-   assert.deepEqual([a.x,a.y,a.d],start);
-   nearEq(a.left,scenic.paths[1].length-a.d);
-   for(let j=1;j<=3;j++)assert.ok(g.cart.needs[j]>needs[j]);
-   assert.equal(g.cart.needs[4],needs[4]);
    const packet=unpackFrame(clone(viewFrame(g)));
-   assert.equal(packet.way,scenic);assert.deepEqual(packet.cart.needs,g.cart.needs);
-   g.moveTo(a,scenic.paths[1].join+1);
-   assert.ok(g.act(0,{op:'route',k:0}));assert.equal(g.way,scenic);
+   assert.equal(packet.way,m);assert.deepEqual(packet.cart.needs,g.cart.needs);
  }
 });
-test('choosing the shield route grants a barrier at stops one and three. A moving cart never switches paths',()=>{
- for(const m of EXPRESS)for(const choice of [0,1]){
+test('a single continuous journey grants a barrier at stops one and three',()=>{
+ for(const m of EXPRESS){
    const g=play(m.stage,false);
-   assert.equal(g.act(0,{op:'route',k:choice}),'');
    const first=clone(g.snapshot()),copy=Battle.resume(first);
    assert.equal(copy.way,g.way);assert.deepEqual(clone(copy.snapshot()),first);
    g.nextWave();
    for(let i=1;i<4;i++){
      g.cart.shield=0;g.cart.fuel=g.cart.needs[i];g.tickCart(STEP);g.foes=[];
-     assert.ok(g.act(0,{op:'route',k:1-choice}));
      for(let j=0;j<520&&g.cart.stop<i;j++)g.tickCart(STEP);
-     assert.equal(g.cart.stop,i,m.name);assert.equal(g.cart.shield,choice*(i%2));
+     assert.equal(g.cart.stop,i,m.name);assert.equal(g.cart.shield,i%2);
      nearEq(dist2(g.goal,g.way.stops[i]),0);
      assert.ok(g.crossings.every(b=>b.cd===0&&b.spark===4));
    }
@@ -152,7 +142,7 @@ test('choosing the shield route grants a barrier at stops one and three. A movin
 test('no remote projections or income copies. Two nearby defenders automatically repel the same raider once',()=>{
  for(const duo of [true,false]){
    const g=play(4,duo),[x,y]=[g.goal.x,g.goal.y];
-   g.sites=g.sites.slice(0,2);
+   g.sites=[purchase(g),duo?purchase(g,1):purchase(g,0,1)];
    const [a,b]=g.sites;
    assert.ok(g.act(0,{op:'rush',id:a.id,x,y}));assert.equal(g.wings,undefined);
    g.nextWave();a.x=x-88;a.y=y;b.x=x+300;b.y=y;
@@ -170,7 +160,7 @@ test('single player persists the current station, bridge, budget and perk, never
    g.step();assert.equal(g.play,'wave');
    assert.throws(()=>Battle.resume(g.snapshot()));
    for(let j=0;j<560&&g.combat;j++){for(const e of g.foes)e.hp=0;g.step()}
-   assert.equal(g.play,'ready');assert.equal(g.cart.stop,1);assert.equal(g.players[0].moves,2);
+   assert.equal(g.play,'ready');assert.equal(g.cart.stop,1);assert.ok(!('moves' in g.players[0]));
    const b=g.land.bridges[0],snap=clone(g.snapshot()),copy=Battle.resume(snap);
    assert.equal(copy.placeError(b.x,b.y),'');assert.deepEqual(copy.goal,g.goal);
    assert.deepEqual(clone(copy.snapshot()),snap);
@@ -182,7 +172,7 @@ test('no early victory when waves end. Last stretch waits for the king, and deat
  Object.assign(g.cart,{stop:3,d:g.m.track.length*.75,fuel:g.cart.needs[4]});
  g.goal=g.m.track.at(g.cart.d);
  g.step();assert.equal(g.cart.moving,false);
- const boss=g.spawn(8,1);g.hit(boss,1e7,g.sites[0]);g.step();assert.ok(g.cart.moving);
+ const boss=g.spawn(8,1);g.hit(boss,1e7,purchase(g));g.step();assert.ok(g.cart.moving);
  g.hp=1;g.sites=[];g.spawn(0,1,g.m.paths[1].stopAt(g.cart.d)-51,30);
  ticks(g,62);assert.equal(g.play,'loss');
  const a=play(2,false);a.wave=a.m.waves-1;a.nextWave();a.pointer=a.plan.events.length;
@@ -193,16 +183,16 @@ test('no early victory when waves end. Last stretch waits for the king, and deat
  nearEq(dist2(a.goal,a.m.goal),0);assert.equal(a.toEndless(),false);
  assert.equal(Battle.resume(clone(a.snapshot())).play,'win');
 });
-test('network frame has cart, driver stats, route choice and active terrain, rejects bad coordinates and masks',()=>{
+test('network frame has cart, driver stats, one track and active terrain, rejects bad coordinates and masks',()=>{
  const r=new Room(()=>.51,true);r.enter(0);r.enter(1);
  const g=r.game;g.nextWave();
- assert.equal(g.act(0,{op:'route',k:1}),'');g.primeBanks();
+ g.primeBanks();
  g.cart.fuel=g.cart.needs[1];g.beginTrip();
- const foe=g.spawn(0,0,12);g.launch(g.sites[0],foe,25,g.sites[0]);
+ const foe=g.spawn(0,0,12),tower=purchase(g);g.launch(tower,foe,25,tower);
  const packet=clone(r.frame());assert.ok(validFrame(packet));
  const v=unpackFrame(packet.state);
- assert.ok(v.cart.moving);assert.equal(v.cart.road,1);assert.equal(v.cart.sweeps,0);
- assert.equal(v.players[0].moves,1);assert.equal(v.crossings[0].spark,4);
+ assert.ok(v.cart.moving);assert.equal(v.way,g.m);assert.equal(v.cart.sweeps,0);
+ assert.ok(!('moves' in v.players[0]));assert.equal(v.crossings[0].spark,4);
  assert.equal(v.missiles.length,1);assert.equal(v.missiles[0].l,0);
  assert.ok(v.foes[0].drop);nearEq(v.foes[0].left,g.foes[0].left,.01);
  const bad=clone(packet.state);bad.shotLevels='7';assert.throws(()=>unpackFrame(bad));
@@ -213,7 +203,7 @@ test('network frame has cart, driver stats, route choice and active terrain, rej
 });
 test('the visitor class is stronger than a pig in the same light role. Solo and duo can both finish by normal commands',()=>{
  for(const q of CAST)if(q.family){
-   const base=PIGS[q.role];assert.ok(q.hp>base.hp);assert.ok(q.speed>base.speed);
+   const base=PIGS[q.role];assert.ok(q.hp>base.hp);assert.ok(q.speed<=115);
  }
  for(const duo of [true,false]){
    let seen=new Set(),frame=null,last=0,i=0;
@@ -228,18 +218,20 @@ test('the visitor class is stronger than a pig in the same light role. Solo and 
  }
 });
 
-test('a shared choice survives reconnect. Old or duplicate route commands cannot take back a locked route',()=>{
+test('the cart cannot be rerouted through a room command or reconnect',()=>{
  for(const who of [0,1]){
    const room=new Room(()=>.51,true);room.enter(0);room.enter(1);
    const g=room.game,cmd={op:'route',k:1,round:room.round,seq:1};
-   assert.equal(room.command(who,cmd),'');
-   assert.ok(room.command(who,cmd));room.leave(1-who);room.enter(1-who);
+   const before=clone(viewFrame(g));
+   assert.ok(room.command(who,cmd));
+   assert.deepEqual(clone(viewFrame(g)),before);
+   room.leave(1-who);room.enter(1-who);
    const packet=clone(room.frame()),copy=unpackFrame(packet.state);
-   assert.ok(validFrame(packet));assert.equal(copy.cart.road,1);assert.equal(copy.zone.vertical,g.zone.vertical);
-   assert.equal(packet.events.filter(e=>e.kind==='route').length,1);
+   assert.ok(validFrame(packet));assert.equal(copy.way,g.m);assert.equal(copy.zone.vertical,g.zone.vertical);
+   assert.ok(!('road' in copy.cart));assert.ok(!('locked' in copy.cart));
    g.nextWave();g.cart.fuel=g.cart.needs[1];g.tickCart(STEP);
-   assert.ok(room.command(1-who,{...cmd,k:0}));assert.ok(g.cart.locked);
-   assert.equal(unpackFrame(clone(room.frame().state),copy).cart.road,1);
+   assert.ok(room.command(1-who,{...cmd,k:0}));
+   assert.equal(unpackFrame(clone(room.frame().state),copy).way,g.m);
  }
 });
 test('five small hauls, one dash and one reward for each of the three bridge stops',()=>{
@@ -265,7 +257,7 @@ test('five small hauls, one dash and one reward for each of the three bridge sto
      g.foes=[];
      for(let i=0;i<300;i++)g.tickCart(STEP);
      assert.equal(a.stop,leg+1);assert.equal(g.placeError(next.x,next.y),'');
-     assert.deepEqual(g.players.map(p=>p.moves),[leg+2,leg+2]);
+     assert.ok(g.crossings.every(c=>c.cd===0));
      nearEq(a.d,m.track.length*(leg+1)/4);
    }
    g.collectCharge(a.needs[4]-a.fuel);

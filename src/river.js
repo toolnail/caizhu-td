@@ -85,15 +85,15 @@ function paintRiver(c,m,preview=false){
  const [rim,sand,deep,water,light,bright,wood,style]=ink,hot=style==='gorge',ice=style==='ice';
  const rand=rngSeed(m.seed^41815);
  c.save();c.lineJoin='round';c.lineCap='round';
- for(const [w,clr,d] of [[18,rim+'38',4],[12,rim,2],[9,sand,1],[4,bright+'dc',0],
-   [2,deep,0],[-2,water,-1],[-8,light+'9b',-2],[-14,light+'92',-2],[-27,water+'66',0]]){
+ for(const [w,clr,d] of [[12,rim+'53',3],[9,sand,0],[5,bright+'d5',0],
+   [2,deep+'bf',0],[-2,water,-1],[-9,light+'a9',-2],[-22,water+'42',0]]){
    riverBand(c,nodes,w,clr,d);
  }
  if(!preview)for(const [i,p] of nodes.entries()){
    if(p.x<-810||p.x>W+810||p.y<-175||p.y>H+142)continue;
    const side=rand()>.5?1:-1,u=(rand()-.5)*1.27*p.r;
    const x=p.x+u*p.nx,y=p.y+u*p.ny;
-   if(i%2===0){
+   if(i%3===0){
      const l=5+rand()*14;
      currentStroke(c,x,y,p.angle+(rand()-.5)*.53,l,rand()<.8?bright+'8c':deep+'66',1+rand()*1.7);
      if(i%6===0)currentStroke(c,x+p.nx*6,y+p.ny*6,p.angle,l*.59,bright+'89',1.5);
@@ -106,7 +106,7 @@ function paintRiver(c,m,preview=false){
    if((style==='lotus'||style==='marsh')&&i%7===2)riverLily(c,x,y,.68+rand()*.54,i%3===0);
    if(style==='sakura'&&i%2===0)oval(c,x,y,5,2.7,'#ffd7db','#dc8391',.8,rand()*3);
    if(style==='night'&&i%5===2)localDraw(c,x,y,rand()*.42+.6,()=>pathInk(c,'M0 -9 Q2 -1 7 0 Q0 1 0 9 Q-2 1 -7 0 Q-1 -3 0 -9','#fff5a3'));
-   if(i%3===1){
+   if(i%6===1){
      const r=side*(p.r+6),u=p.x+p.nx*r,v=p.y+p.ny*r;
      if(rand()<.38){
        stoneBank(c,u,v,rand()*.52+.6,ink,side);
@@ -246,15 +246,6 @@ function crossingDetail(q){
    <div class="field-note"><b>${ico('bolt',22)} 护送途中刷新</b><p>蛋车中途到站会刷新双桥，4 秒内强化一次。分区局两人各守一桥，也能同时点亮双桥。</p></div>
  </aside>`;
 }
-function fieldPrompt(){
- if(!game||game.finished||game.focusFor(me)||selected||aim||point||routePin>=0||picked>=0)return '';
- if(game.play!=='ready'||game.wave)return '';
- const [a,b]=game.crossings.map(q=>CROSSINGS[q.kind]);
- if(game.duo)return (game.zone?'分区防守 · 你守'+regionName(game,me):'全图共建')+'　·　选塔查看可种空格　·　点桥看机关';
- if(!profile.learned)return '选塔看可用空格　·　点障碍清地　·　点桥看机关';
- return '桥边放塔启动机关　·　'+a.name+a.tag+'　·　'+b.name+b.tag;
-}
-
 // Bridge effects are short enough that enemies, tower upgrade hints and
 // destination markers stay readable. No full-screen flashes.
 function crossingFx(c,e,f){

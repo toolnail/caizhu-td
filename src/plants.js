@@ -1,18 +1,15 @@
 // Plants share targeting and projectile flight. Effects operate on the same simulation
 // on all platforms, including shots fired by helpers, delayed blasts and time fields.
-const GROUND_ONLY=new Set(['chili','pumpkin','pineapple','gourd','banana','carrot','top','yarn']);
+const GROUND_ONLY=new Set(['chili','pumpkin','pineapple','gourd','banana','carrot','top','yarn','hoop','train']);
 Object.assign(Battle.prototype,{
  targets(s){
    const focus=this.focusFor(s.owner),r=this.radius(s),q=TOWERS[s.k],ground=GROUND_ONLY.has(q.id);
    const score=e=>{
      let val=-e.left;
-     if(q.id==='camera'&&e.hide>0)val+=1e7;
+     if((q.id==='sonar'||q.id==='horn'||q.id==='camera')&&e.hide>0)val+=1e7;
      if(q.id==='stamp'&&(e.mail>0||e.posted))val-=1e5;
-     if(s.mode===1)val+=e.hp*150;
-     if(s.mode===2)val+=e.pace*600;
-     if(s.mode===3&&([4,6,7,9,11,21,22,24,26].includes(e.type)||[27,29,30,34,35,45,48].includes(e.skin)))val+=1e6;
      if(q.id==='pine'&&this.flying(e))val+=1e7;
-     if(q.id==='lemon'&&e.shield>0)val+=1e7;
+     if((q.id==='lemon'||q.id==='ufo')&&e.shield>0)val+=1e7;
      if(q.id==='tea'&&s.stock===3)val+=e.hp*150;
      if(q.id==='flytrap'&&e.hp<e.max*(.25+s.l*.06)&&!e.boss)val+=1e6;
      if((q.id==='garlic'||q.id==='gourd')&&e.immune>0)val-=1e5;
@@ -22,7 +19,7 @@ Object.assign(Battle.prototype,{
      return val;
    };
    const a=this.foes.filter(e=>e.hp>0&&(near(s,e,r)||q.id==='lantern'&&near(s,e,r*1.73)&&near(this.relay(s,e),e,r*.82))&&(!ground||!this.flying(e))&&
-     (q.id==='camera'||e.hide<=0||this.hasKeeper(15)||focus===e||near(s,e,108)));
+     (q.id==='camera'||q.id==='sonar'||q.id==='horn'||e.hide<=0||this.hasKeeper(15)||focus===e||near(s,e,108)));
    a.sort((x,y)=>score(y)-score(x));
    if(focus?.object&&this.canReach(s,focus))a.unshift(focus);
    else if(this.combat&&!a.length){
@@ -30,12 +27,16 @@ Object.assign(Battle.prototype,{
    }
    return a;
  },
+ fireSpeed(t,level=t.l){
+   const escort=this.cart&&near(t,this.goal,ESCORT_RANGE);
+   const first=this.hasKeeper(25)&&t.l===0&&level>0?.12:0;
+   return (1+t.perk-first+(escort?.22:0))*(t.web>0?.32:t.rime>0?.48:1);
+ },
  grow(t,dt){
    for(const k of ['jump','jam','web','protect','moon','rime'])if(t[k]>0)t[k]=Math.max(0,t[k]-dt);
    if(t.jam>0||(!this.combat&&!this.players[t.owner].focusId)){t.wind=0;return}
    const q=TOWERS[t.k],l=t.l;
-   const escort=this.cart&&near(t,this.goal,ESCORT_RANGE);
-   const delta=dt*(1+t.perk+(escort?.22:0))*(t.web>0?.32:t.rime>0?.48:1);
+   const delta=dt*this.fireSpeed(t);
    t.cool=Math.max(0,t.cool-delta);
    if(this.combat){
      t.age+=delta;t.timer+=delta;
@@ -81,6 +82,7 @@ Object.assign(Battle.prototype,{
    if(id==='canola')power*=1+t.neighbors*.22;
    if(id==='tea'){power*=1+t.stock*.58;t.timer=0;t.stock=0}
    if(id==='pea')power*=1+.12*t.combo;
+   if(k>=INVENTION_START)return this.useGadget(t,list,power);
    if(e.object){
      // A plant uses its own attack when clearing. Only the focused object can
      // lose durability. Area and chain attacks still catch nearby animals.
@@ -153,6 +155,7 @@ Object.assign(Battle.prototype,{
    const {x,y}=src===t?outlet(t,dir):{x:src.x,y:src.y-(t?12:17)};
    this.missiles.push({id:++this.serial,sx:x,sy:y,x,y,e,k,l:t?.l||0,power,t,age:-delay,duration,angle:Math.atan2(e.y-y-(e.object?4:19)-arc*4,e.x-x),arc,basic,shots:t?.shots||0});
    if(!delay)this.emit('fire',x,y,{k,dir});
+   return this.missiles.at(-1);
  },
  blast(at,r,power,t,kind='splash',secondary=false,ground=false){
    this.emit(kind,at.x,at.y,{r,k:t?.k??-1,l:t?.l||0,after:at.kind==='cherry'});
@@ -178,6 +181,7 @@ Object.assign(Battle.prototype,{
      return;
    }
    if(!t||p.basic){this.hit(e,power,t,!t);return}
+   if(k>=INVENTION_START)return this.gadgetImpact(p);
    if(k>=36)return this.toolImpact(p);
    const id=TOWERS[k].id,path=this.way.paths[e.r];
    const crowd=(r,ground=false)=>this.foes.filter(a=>a.hp>0&&near(e,a,r)&&(!ground||!this.flying(a)));
@@ -330,7 +334,8 @@ Object.assign(Battle.prototype,{
        const e=this.foes.find(e=>e.hp>0&&near(e,a,radius));
        if(e){a.pulse=.87;this.launch(a,e,power,t,0,true)}
      }
-     if(t?.k>=36)done=this.toolField(a,dt,done);
+     if(t?.k>=INVENTION_START)done=this.gadgetTick(a,dt,done);
+     else if(t?.k>=36)done=this.toolField(a,dt,done);
      if(done)this.fields.splice(i,1);
    }
  }

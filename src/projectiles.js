@@ -103,6 +103,7 @@ function shotBody(b,k,n,age){
 function drawShot(c,a){
  a=sampleMotion(a,game);
  if(a.age<0)return;
+ if(a.k>=INVENTION_START){gadgetShot(c,a);return}
  const b=new GardenInk(c);
  b.part(a.x,a.y,a.angle||0,()=>{
    if(!prefs.reduce)shotStream(c,a);

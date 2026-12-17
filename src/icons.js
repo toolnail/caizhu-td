@@ -1,5 +1,6 @@
 // Ink icons for the parchment UI.
 const ICONS={
+  music:'<path d="M12 24V8L29 4v18M12 13l17-4"/><ellipse cx="7.5" cy="26" rx="5" ry="4" fill="#e8af45"/><ellipse cx="24.5" cy="23" rx="5" ry="4" fill="#e8af45"/>',
   users:'<circle cx="12" cy="12" r="6"/><path d="M2 30v-3a10 9 0 0120 0v3ZM21 7a6 6 0 010 11m4 2q7 1 7 10h-6"/>',
   single:'<circle cx="17" cy="11" r="7"/><path d="M4 30a13 11 0 0126 0Z"/>',
   book:'<path d="M2 6Q10 3 17 8Q24 3 32 6V29Q25 26 17 30Q9 26 2 29ZM17 8V30M6 12Q10 11 13 13M6 18Q10 17 13 19M21 14L27 12M21 19L27 17"/>',

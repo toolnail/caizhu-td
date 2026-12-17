@@ -1,7 +1,8 @@
 const DIG_TIME=.95;
 function canBurrow(g,a,z){
  return a.r===z.route&&a.hp>0&&!a.boss&&a.type!==11&&!g.flying(a)&&!a.usedTunnel&&
-   !a.bind&&!a.freeze&&!a.sleep&&!a.daze&&!a.charge&&!a.bite&&a.d>=z.d-12&&a.d<=z.d+17;
+   !a.bind&&!a.bubble&&!a.freeze&&!a.sleep&&!a.daze&&!a.charge&&!a.bite&&a.d>=z.d-12&&a.d<=z.d+17&&
+   (!g.cart||!near(g.way.paths[z.route].at(z.exit),g.goal,2.5*TILE));
 }
 function stopDig(g,s){
  const e=g.foes.find(a=>a.id===s.runner);
@@ -22,6 +23,7 @@ Object.assign(Battle.prototype,{
      const reward=FEATURES[s.feature].bounty+(this.hasKeeper(10)&&isObstacle(s)?12:0);
      if(this.cart&&isCamp(s))this.collectCharge(2);
      this.gain(reward,s,-1,true);
+     for(const t of this.sites)if(t.k===TYPES.forge&&near(t,s,222+t.l*30))t.stock=Math.min(6,t.stock+2);
      this.emit('clear',s.x,s.y,{owner,zone:s.zone,feature:s.feature});
    },
    tickLand(dt){
@@ -51,7 +53,8 @@ Object.assign(Battle.prototype,{
          }
        }else if(s.feature===10){
          if(this.pointer<this.plan.events.length&&this.time>1){
-           const v=this.spawn(9,z.route,z.d,.54,true);active=true;v.pulse=.85;
+           const skin=this.duo?this.visitors[0]:9;
+           const v=this.reinforce(CAST[skin].role,z.route,z.d,.54,true,this.wave,skin);active=true;v.pulse=.85;
            this.emit('hatch',v.x,v.y);
          }
        }else if(s.feature===13){
@@ -63,7 +66,7 @@ Object.assign(Battle.prototype,{
          for(const e of this.foes)if(e.hp>0&&near(s,e,def.radius)&&e.mute<=0){
            if(s.feature===7){e.boost=2.5;active=true}
            if(s.feature===8&&e.hp<e.max){
-             e.hp=Math.min(e.max,e.hp+.13*e.max);e.thorn=0;this.emit('heal',e.x,e.y);active=true;
+             if(mend(e,.13*e.max)){e.thorn=0;this.emit('heal',e.x,e.y);active=true}
            }
            if(s.feature===9&&shields<3){e.shield=Math.max(e.shield,.20*e.max);active=true;shields++}
            if(s.feature===11){e.hide=2;active=true}
@@ -80,7 +83,7 @@ Object.assign(Battle.prototype,{
      const s=this.sites.find(s=>s.object&&s.feature===12&&this.wave>=s.opens&&s.pulse<=0&&near(s,e,FEATURES[12].radius));
      if(!s)return;
      s.pulse=8;s.flash=.42;
-     const ghost=this.spawn(e.type,e.r,Math.max(0,e.d-50),.33,true,e.w,e.skin);
+     const ghost=this.reinforce(e.type,e.r,Math.max(0,e.d-50),.33,true,e.w,e.skin);
      ghost.usedTunnel=e.usedTunnel;
      this.emit('spirit',ghost.x,ghost.y);
    }

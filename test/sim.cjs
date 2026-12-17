@@ -17,6 +17,7 @@ function ranked(m){
  spots.set(m,scores);return scores;
 }
 const builds={
+ workshop:['water','rocket','bubble','magnet','prism','coil','marble','glove','dice','horn','hoop','train','beam','dish','ufo','hourglass','orbit','sonar','palette','forge','genie','auger','icebox','lucky'],
  mixed:['tomato','corn','cactus','rose','bamboo','osmanthus','pine','cherry','mint','apple','aloe','pea','grape','lotus','canola','garlic'],
  basic:['pea','tomato','corn','mint','cactus','sun','pea','tomato','mint','cactus','corn'],
  burst:['tomato','cactus','corn','grape','osmanthus','pumpkin','chili','pine','onion','apple','cactus','lotus','canola','grape','grape']
@@ -25,14 +26,19 @@ const builds={
 // crowded bend over and over. No wave composition or path of future enemies
 // is consulted. Consider both partners when spotting an undefended lane.
 function planner(g){
- const rows=g.way.paths.map(path=>Array.from({length:44},(_,i)=>path.at(path.length*(i+.5)/44)));
- let key='',heat;
+ // A visible path ends at the moving egg. A late side gate should not
+ // attract opening purchases before either starting lane is defended.
+ const rows=()=>g.way.paths.filter(path=>!g.cart||path.opens<=g.cart.stop).map(path=>{
+   const length=g.cart?path.stopAt(g.cart.d):path.length;
+   return Array.from({length:44},(_,i)=>path.at(length*(i+.5)/44));
+ });
+ let key=null,heat;
  return function place(k,available,owner){
    const towers=g.sites.filter(t=>!t.object);
-   const signature=towers.map(t=>t.id+'-'+t.l).join(',');
+   const signature=towers.map(t=>t.id+'-'+t.l).join(',')+'@'+Math.floor((g.cart?.d||0)/60);
    if(signature!==key){
      key=signature;
-     heat=rows.map(path=>{
+     heat=rows().map(path=>{
        const samples=path.map(p=>{
          let power=0,air=0;
          for(const t of towers)if(near(p,t,g.radius(t))){
@@ -59,6 +65,7 @@ function planner(g){
        score+=(Math.sqrt(n)+.12*n)/(1+.63*coverage);
      }
      if(g.partnerAt(s,k,owner))score*=1.18;
+     if(g.cart&&near(s,g.goal,Math.min(radius,185)))score*=1.40;
      if([TYPES.aloe,TYPES.osmanthus,TYPES.willow].includes(k)){
        const n=towers.filter(t=>near(t,s,radius)&&t.k!==k).length;
        score*=1+Math.min(5,n)*.17;

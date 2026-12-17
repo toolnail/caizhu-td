@@ -1,57 +1,18 @@
-// The live cart and the invaders share one continuous rail. The other
-// branch remains a path, and is drawn as a choice only before departure.
+// One delivery track. The flags show where the raiders enter.
 const SEAT_INK=['#087b75','#c94b32'];
-function strokeBranch(c,alt,rail){
- // Only show the branch off the active rail. Never stripe the common
- // trunk or carry the dashes over to the route icons.
- let visible=false;
- c.beginPath();
- for(let d=0;d<=alt.length;d+=5){
-   const p=alt.at(d);
-   if(rail.distance2(p.x,p.y)<37**2){visible=false;continue}
-   if(visible)c.lineTo(p.x,p.y);else c.moveTo(p.x,p.y);
-   visible=true;
- }
- c.stroke();c.setLineDash([]);
-}
-function waypoints(c,m){
+function waypoints(c){
  const rail=game.way.track;
- if(m.ways){
-   const a=game.cart,alt=m.ways[1-a.road].track;
-   c.save();
-   c.lineWidth=4.4;c.strokeStyle=a.locked?'#cb9c6159':a.road?'#cc6e25':'#22768a';
-   c.setLineDash([10,13]);strokeBranch(c,alt,rail);
-   if(!a.locked){
-     let best,score=-1;
-     for(let d=40;d<alt.length-40;d+=7){
-       const p=alt.at(d);
-       const n=Math.min(210,Math.sqrt(rail.distance2(p.x,p.y)))-Math.abs(d-alt.length/2)*.15;
-       if(n>score){best=p;score=n}
-     }
-     if(best&&score>22){
-       const {x,y}=best;
-       oval(c,x,y,22,22,'#fff7d0',a.road?'#985020':'#25687e',2.8);
-       if(!a.road)Art.paint(c,'cart8',x,y,39);
-       else routeArrow(c,x,y,best.angle,'#c76523',1.7);
-     }
-   }
-   c.restore();
- }
  c.save();
- // Narrow twin wheel ruts. Keep the stalk of the route a constant
- // width even on a hairpin. A single center stripe carries the arrows.
- for(const side of [-1,1]){
-   const pts=[];
-   for(let d=0;d<=rail.length+3;d+=4){
-     const a=rail.at(d),b=rail.at(d-11),z=rail.at(d+11),r=Math.atan2(z.y-b.y,z.x-b.x);
-     pts.push([a.x-side*17*sin(r),a.y+side*17*cos(r)]);
-   }
-   line(c,pts,'#fffae5',8.2);line(c,pts,'#ac6b31',6);line(c,pts,'#f6b659',3.3);
- }
- for(let i=0;i<4;i++)for(const q of [.28,.56,.8]){
-   const pos=rail.at(rail.length*(i+q)/4);
-   if(q===.56)routeArrow(c,pos.x,pos.y,pos.angle,'#c86328',1.29);
-   else oval(c,pos.x,pos.y,4.5,4.5,'#df863a','#fff1ba',1.5);
+ // One subtle inlay for the cart track, with one arrow per leg.
+ // The numbered waypoints carry priority over the direction hints.
+ c.beginPath();
+ c.moveTo(rail.first.x,rail.first.y);
+ for(const p of rail.pts)c.lineTo(p.x,p.y);
+ c.strokeStyle='#d79c5b52';c.lineWidth=29;c.stroke();
+ c.strokeStyle='#ffcc786e';c.lineWidth=23;c.stroke();
+ for(let i=0;i<4;i++){
+   const pos=rail.at(rail.length*(i+.5)/4);
+   routeArrow(c,pos.x,pos.y,pos.angle,'#c17936',1.24);
  }
  c.restore();
 }
@@ -73,11 +34,10 @@ function stageInk(c){
      c.restore();continue;
    }
    if(d<56)continue;
-   const gold=done?'#177567':soon?'#da6529':'#966037',r=soon?24:20;
+   const gold=done?'#177567':soon?'#a34b19':'#956034',r=soon?23:19;
    if(soon)oval(c,p.x,p.y,r+6+sin(visual*4)*2,r+6+sin(visual*4)*2,null,'#fffbea',3);
-   oval(c,p.x,p.y+2,r,r,'#9a5729','#653d23',2);
-   oval(c,p.x,p.y,r,r,done?'#bce3a8':soon?'#ffe074':'#ffeec1','#674328',2.5);
-   oval(c,p.x,p.y,r-4,r-4,null,gold,2);
+   oval(c,p.x,p.y+2,r,r,'#8b5e3252');
+   oval(c,p.x,p.y,r,r,done?'#bcebd8':soon?'#ffcc50':'#fff3d9',soon?'#ed9d33':'#deb074',2.3);
    if(done)line(c,[[p.x-8,p.y],[p.x-2,p.y+6],[p.x+9,p.y-7]],gold,4.7);
    else inkText(c,String(i),p.x,p.y,28,gold);
  }
@@ -154,34 +114,10 @@ function dropCanopy(c,e,x,foot,h){
  Art.paint(c,'cart5',x+shift,top,100*r,1,shift*.013);
  c.restore();
 }
-function drawOrder(c){
- if(aim==='chooseTower'){
-   for(const s of game.sites)if(!s.object&&s.owner===me)ring(c,s.x,s.y,44,SEAT_INK[me],'#ffe67735',3);
-   return;
- }
- const t=game.getSite(orderFrom),to=gridAt(mouse.x,mouse.y);
- if(!t)return;
- oval(c,t.x,t.y,44,44,null,'#fff4b1',5.5);
- if(!to||near(t,to,16))return;
- const valid=!game.placeError(to.x,to.y,me),col=valid?SEAT_INK[me]:'#b22d1c';
- ring(c,to.x,to.y,game.radius(t),col,col+'23',3,[9,7]);
- c.save();c.lineDashOffset=-visual*35;c.setLineDash([10,8]);line(c,[[t.x,t.y],[to.x,to.y]],col,4);c.restore();
- if(valid){c.save();c.globalAlpha=.8;Art.paint(c,'p'+t.k,to.x,to.y-4,84);c.restore()}
-}
-const ROAD_TIMES={move:.48,sweep:.81,bell:.68,guard:.57,deck:1.1,danger:.35,arrive:.81,depart:.57};
+const ROAD_TIMES={sweep:.81,bell:.68,guard:.57,deck:1.1,danger:.35,arrive:.81,depart:.57};
 function roadFx(c,e,f){
  const {x,y,tx,ty,kind,k}=e,fade=1-f,p=brake(f),col=SEAT_INK[e.owner]||'#da9b18';
- if(kind==='move'){
-   const a=clamp01(f*1.09),at=t=>[lerp(x,tx,t),lerp(y-22,ty,t)-29*sin(PI*t)];
-   const [u,v]=at(a);
-   if(!prefs.reduce){
-     const paint=at(Math.max(0,a-.36));
-     dashBrush(c,...paint,u,v,-10,12,col,'#fff9c9');
-     dashBrush(c,paint[0],paint[1]+9,u,v,-4,4,'#f9bd36');
-     sheen(c,u,v,43,TINTS[k],1);
-   }
-   gleam(c,u,v,24,'#fff6c1',a*2);
- }else if(kind==='sweep'){
+ if(kind==='sweep'){
    const r=11+(e.r-11)*p;
    for(const [color,w] of [['#266e6f',9],['#84dfcb',6],['#ffffcd',3]])oval(c,x,y,r,r*.78,null,color,w*fade);
    if(!prefs.reduce)for(const t of escorts(game)){

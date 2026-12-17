@@ -37,7 +37,7 @@ function prepCanvas(canvas,scale){
  canvas.width=num((W+pad*2)*scale);canvas.height=num(H*scale);
  const c=canvas.getContext('2d');c.scale(scale,scale);if(pad)c.translate(pad,0);
  if(canvas!==map)fieldCamera(c);
- c.imageSmoothingQuality=canvas===world?'low':'medium';
+ c.imageSmoothingQuality=canvas===world?'medium':'high';
  c.lineCap='round';c.lineJoin='round';
  return c;
 }
@@ -66,71 +66,96 @@ function onRoad(c,path,d,fn){
 function routeArrow(c,x,y,a,col,size=1){
  localDraw(c,x,y,size,()=>pathInk(c,'M-5 -7 L3 0 L-5 7 M4 -7 L12 0 L4 7',null,col,3.2),a);
 }
-function paperNoise(c,w,h,rand){
- // Two ink densities, like the unprinted flecks and darker fibers in the cover.
- const t=document.createElement('canvas');t.width=w;t.height=h;
- const a=t.getContext('2d'),b=a.createImageData(w,h);
- for(let i=0;i<b.data.length;i+=4){
-   const r=rand();const col=r<.48?33:255;
-   b.data[i]=col;b.data[i+1]=col;b.data[i+2]=col;b.data[i+3]=Math.abs(r-.5)*26;
+// A quiet playfield with a hand-cut leafy border. Keep the dark leaves
+// behind the controls, away from open grass and from the route silhouette.
+function meadow(c,m,rand,land){
+ const span=W+2*outer;
+ c.save();c.translate(-outer,0);
+ const field=c.createRadialGradient(span/2,H*.47,17,span/2,H*.47,span*.59);
+ field.addColorStop(0,land[0]);field.addColorStop(.59,land[0]);field.addColorStop(1,land[1]);
+ c.fillStyle=field;c.fillRect(0,0,span,H);
+ c.globalAlpha=.095;c.globalCompositeOperation='multiply';
+ c.drawImage(Art.sprites.pastel0.source,0,0,span,H);
+ c.globalCompositeOperation='source-over';
+ for(let i=0;i<42;i++){
+   const x=rand()*span,y=rand()*H,r=36+rand()*89;
+   c.globalAlpha=.07+rand()*.06;
+   oval(c,x,y,r,r*.48,rand()<.5?land[1]:'#ffffe9','',0,(rand()-.5)*.46);
  }
- a.putImageData(b,0,0);c.drawImage(t,-outer,0,W+2*outer,H);
+ c.globalAlpha=1;
+ const edges=(span-COLS*TILE*BOARD_SCALE)/2;
+ for(const side of [-1,1]){
+   c.save();
+   if(side===1){c.translate(span,H);c.rotate(PI)}
+   const v=c.createLinearGradient(0,0,edges+22,0);
+   v.addColorStop(0,land[5]+'b4');v.addColorStop(.9,land[1]+'20');v.addColorStop(1,land[1]+'00');
+   c.fillStyle=v;c.fillRect(0,0,edges+22,H);
+   for(let j=0;j<16;j++){
+     const x=rand()*(edges*.46),y=j*56-12;
+     localDraw(c,x,y,.68+rand()*.55,()=>{
+       for(const dir of [.54,-.34]){
+         c.save();c.rotate(dir);
+         pathInk(c,'M-17 1Q11 -45 59 -14 Q32 20 -17 1Z',land[1],land[5]+'78',2);
+         pathInk(c,'M-17 1Q11 -45 59 -14 Q35 -13 -17 1Z','#ffffec34');
+         pathInk(c,'M-10 0Q19 -11 46 -12',null,land[5]+'69',2);c.restore();
+       }
+     },rand()-.5);
+   }
+   c.restore();
+ }
+ c.restore();
+}
+function roadSurface(c,m,land,rand){
+ // Fill the whole road in passes. Painting each lane to completion would
+ // leave a seam and a false curb wherever two entrances join.
+ pathRoad(c,m,'#37523422',97,4);
+ pathRoad(c,m,land[5]+'b0',92,2);
+ pathRoad(c,m,land[3],89,1.7);
+ pathRoad(c,m,'#fff6d6',86,-1);
+ pathRoad(c,m,land[2],82,-1);
+ pathRoad(c,m,'#fff8dd33',71,0);
+ // Paving seams meet at cell boundaries. Shared segments get one seam,
+ // and turns get a single unbroken rounded corner.
+ const walked=new Set();
+ for(const path of m.roads||m.paths){
+   for(let d=0;d<=path.length+12;d+=12){
+     const p=path.at(d);walked.add(gridKey(p.x,p.y));
+   }
+ }
+ for(const key of walked){
+   if(key<0)continue;
+   const {x,y,col}=gridCenter(key%COLS,Math.floor(key/COLS));
+   for(const [step,angle] of [[1,0],[COLS,PI/2]]){
+     if(!walked.has(key+step)||step===1&&col===COLS-1)continue;
+     const a=x+45*cos(angle),b=y+45*sin(angle);
+     if(!(m.roads||m.paths).some(p=>p.distance2(a,b)<25))continue;
+     localDraw(c,a,b,1,()=>{
+       pathInk(c,'M1 -40 V40',null,'#fffce066',2.6);
+       pathInk(c,'M-1 -40 V40',null,'#bc77381f',2.1);
+     },angle);
+   }
+   const side=rand()>.5?1:-1;
+   if(rand()<.52)oval(c,x-19,y+side*26,4,2.5,land[3]+'66');
+   if(rand()<.34)oval(c,x+22,y-side*24,3.4,2,'#fffbe68a');
+ }
 }
 function bakeGround(m){
  pastureKey='';
  const c=prepCanvas(map,resolution);prepCanvas(world,resolution);
- const rand=rngSeed(m.seed),land=LAND[m.biome],pick=a=>a[Math.floor(rand()*a.length)];
- const span=W+2*outer;
- c.fillStyle=land[0];c.fillRect(-outer,0,span,H);
- c.save();
- c.globalAlpha=.33;
- c.globalCompositeOperation='multiply';c.drawImage(Art.sprites.pastel0.source,-outer,0,span,H);
- c.globalCompositeOperation='source-over';c.globalAlpha=m.biome===2?.09:.18;c.drawImage(Art.sprites.pastel0.source,-outer,0,span,H);
- c.restore();
- // Soft masses of pigment on cream paper leave the silhouette of each
- // structure clear. The playable route is always exactly one cell wide.
- for(let i=0;i<84;i++){
-   const x=rand()*span-outer,y=rand()*H,r=16+rand()*84;
-   c.globalAlpha=.085+rand()*.115;
-   oval(c,x,y,r,r*.39,rand()<.6?land[1]:'#fffbd3','',0,(rand()-.5)*.66);
- }
- c.globalAlpha=1;
- for(let i=0;i<264;i++){
-   const x=rand()*span-outer,y=rand()*H;
-   if(i%3===0)tuft(c,x,y,.26+rand()*.36,'#45562675');
-   else oval(c,x,y,1+rand()*3,1+rand()*1.6,i%3===2?land[1]:'#f7ffb965');
- }
- c.save();fieldCamera(c);paintRiver(c,m);c.restore();
- // A low leafy margin. Reuse the palette of the meadow, with no ornaments
- // around a plantable cell and no decorative objects that look clickable.
- // Watercolour margins. The visible board has no rectangular frame.
- const foliage=[14,20,18,16,14,22,14,22,24][m.biome];
- for(const side of [-1,1]){
-   for(let j=0;j<span/100+1;j++){
-     const x=j*100+rand()*18-25-outer,y=side<0?-17:H+31;
-     const key='f'+(j%3===2?[3,24,21,3,15,3,2,3,3][m.biome]:foliage);
-     Art.paint(c,key,x,y,146+rand()*19,j%2?1:-1,side<0?PI:0);
-   }
-   for(let i=0;i<11;i++){
-     const x=side<0?-21-outer:W+21+outer,y=60+i*76;
-     const key='f'+(i%3===0?foliage:3);
-     Art.paint(c,key,x,y,128+19*rand(),1,side<0?PI*.5:-PI*.5);
-   }
- }
+ const rand=rngSeed(m.seed),land=LAND[m.biome];
+ meadow(c,m,rand,land);
  c.save();fieldCamera(c);
- pathRoad(c,m,'#63512c30',97,4);
- pathRoad(c,m,'#77522f',91,1);
- pathRoad(c,m,land[3],86,1);
- pathRoad(c,m,'#fff0c9',83,-1);
- pathRoad(c,m,land[2],78,-1);
- pathRoad(c,m,'#fff3d72d',64,-2);
- for(const path of m.paths){
-   for(let d=5;d<path.length-5;d+=17+rand()*26)onRoad(c,path,d,()=>{
-     const offset=rand()<.5?1:-1;
-     if(rand()<.55)oval(c,0,offset*(17+rand()*16),1+rand()*4,1.06+1.02*rand(),'#82593239');
-     else line(c,[[0,offset*31],[8,offset*30]],'#fffbe492',1.95);
-   });
+ for(const p of plots(m)){
+   if(rand()>.56)continue;
+   const x=p.x+(rand()-.5)*50,y=p.y+(rand()-.5)*44;
+   if(rand()>.4)tuft(c,x,y,.36+rand()*.28,land[5]+'73');
+   else{
+     oval(c,x,y,4,2.1,'#fffde18a');
+     oval(c,x+7,y+4,2.2,1.5,land[5]+'56');
+   }
  }
+ paintRiver(c,m);
+ roadSurface(c,m,land,rand);
  for(const b of crossingPlan(m))paintSpan(c,m,b);
  for(const [i,path] of m.paths.entries()){
    const {x,y,angle}=path.at(0);
@@ -154,8 +179,7 @@ function bakeGround(m){
  }
  }
  c.restore();
- paperNoise(c,span,H,rand);
- scenery=Array.from({length:10},()=>({x:rand()*W,y:104+rand()*639,phase:rand()*6.28,z:.55+rand()*.5}));
+ scenery=Array.from({length:6},()=>({x:rand()*W,y:104+rand()*639,phase:rand()*6.28,z:.55+rand()*.5}));
 }
 function ring(c,x,y,r,color='#48642a',fill='#e0ff862e',w=2.5,dash=[8,6]){
  c.save();c.setLineDash(dash);oval(c,x,y,r,r,fill,color,w);c.restore();
@@ -260,6 +284,7 @@ function drawFoe(c,e,view=game,labels=null){
    drawRunner(c,0,foot-cy,zoom,q);c.restore();
  }else drawRunner(c,x,foot,zoom,q);
  statusAct(c,q,x,contact,cy,h);
+ statusTokens(c,e,x,cy,h);
  c.globalAlpha=1;
  const head=Math.max(battle?24:9,foot-CROWN[k]*zoom-3);
  const small=!picked&&!e.boss&&battle&&view.foes.length>=16;
@@ -271,9 +296,16 @@ function drawFoe(c,e,view=game,labels=null){
 // target, a boss or an active bite gets first choice of space. Spare bars
 // collapse only where even a shortened one would obscure another bar.
 const BAR_STEPS=[0,0,-13,13,-26,26];
-function fitVitals(labels){
+function fitVitals(labels,board=null){
  if(!labels.length)return;
  const slots=[],marked=[];
+ if(board)for(const t of board.sites)if(!t.object){
+   slots.push({left:t.x-26,right:t.x+26,top:t.y-28,bottom:t.y+17});
+   if(board.canUpgrade(t,me)){
+     const {x,y}=upgradeMarker(t);
+     slots.push({left:x-17,right:x+17,top:y-17,bottom:y+17});
+   }
+ }
  for(const a of labels){
    const e=a.e;
    a.health=e.hp<e.max||e.boss||e.shield>0||a.picked;
@@ -288,14 +320,14 @@ function fitVitals(labels){
      else marked.push({x:sx,y:sy});
    }
    if(!a.health&&!e.bite)continue;
-   const full=e.boss?90:Math.min(76,h*(a.small?.47:.57));
+   const full=e.boss?86:Math.min(63,h*(a.small?.40:.52));
    const above=!a.health?0:e.shield>0?12:6,below=e.bite>0?16:6;
    a.hidden=true;
    for(let i=0;i<BAR_STEPS.length;i++){
      const shift=BAR_STEPS[i],width=i===0?full:Math.min(full,e.boss?64:46);
      const y=head+shift,left=x-Math.max(e.bite>0?34:0,width/2)-2,right=x+Math.max(e.bite>0?47:0,width/2)+2;
      const top=y-above,bottom=y+below;
-     if(top>=17&&y<a.cy-h*.19&&!slots.some(b=>left<b.right&&right>b.left&&top<b.bottom&&bottom>b.top)){
+     if(top>=20&&y<a.cy-h*.19&&!slots.some(b=>left<b.right&&right>b.left&&top<b.bottom&&bottom>b.top)){
        slots.push({left,right,top,bottom});
        a.hidden=false;a.width=width;a.head=y;break;
      }
@@ -306,7 +338,7 @@ function foeLabel(c,{e,x,head,cy,h,small,picked,status,width,hidden}){
  c.save();
  if(!hidden&&e.bite>0){meter(c,x,head+9,66,7,e.bite,'#ff512e');inkText(c,'!',x+37,head+4,23,'#fff6bd','#9c2a18',5)}
  if(!hidden&&(e.hp<e.max||e.boss||e.shield>0||picked)){
-   meter(c,x,head,width??(e.boss?92:h*(small?.49:.61)),e.boss?8:small?5:6,e.hp/e.max,e.boss?'#f37542':e.hp/e.max<.29?'#ee6b51':'#a2d655');
+   meter(c,x,head,width??(e.boss?92:h*(small?.49:.61)),e.boss?7:small?4.4:5.4,e.hp/e.max,e.boss?'#f37542':e.hp/e.max<.29?'#ee6b51':'#a2d655');
    if(e.shield>0)meter(c,x,head-7,width??h*.61,4,e.shield/e.max*5,'#daaff6');
  }
  if(!e.showcase&&status==='✉')brushMail(c,x+h*.36,cy-h*.35);
@@ -316,6 +348,7 @@ function foeLabel(c,{e,x,head,cy,h,small,picked,status,width,hidden}){
 }
 function brushMail(c,x,y){const b=new GardenInk(c);b.part(x,y,-.18,()=>envelope(b))}
 function drawField(c,a){
+ if(GEAR_FIELDS.includes(a.kind)){gadgetField(c,a,false);return}
  const {x,y,age,life,kind}=a,f=clamp01(age/life),t=prefs.reduce?0:age;
  if(kind==='hot'){
    // Embers flow separately in every tile of a pepper trail.
@@ -428,8 +461,7 @@ function drawScene(){
  if(game.cart)caravanBase(c,game);
  drawEgg(c,game);
  if(game.cart)caravanTop(c,game);
- if(picked>=0||point||aim==='move'){dragGrid(c);if(picked>=0)drawAim(c)}
- if(aim==='move'||aim==='chooseTower')drawOrder(c);
+ if(picked>=0||point){dragGrid(c);if(picked>=0)drawAim(c)}
  for(const a of game.fields)fieldOver(c,a);
  for(const p of game.missiles)drawShot(c,p);
  for(const [i,p] of game.players.entries()){
@@ -448,7 +480,7 @@ function drawScene(){
    const x=e.x+(both?i?13:-13:0);
    inkText(c,game.duo?(i+1)+'P':'▼',x,Math.max(35,y-r-12)+sin(visual*6)*2,22,col,'#fff6dc',4);
  }
- fitVitals(labels);drawFx(c,effects,labels);for(const a of labels)foeLabel(c,a);drawUpgradeHints(c);
+ fitVitals(labels,game);drawFx(c,effects,labels);for(const a of labels)foeLabel(c,a);drawUpgradeHints(c);
  if(aim==='cast'&&gridAt(mouse.x,mouse.y))aimStarMarks(c,mouse.x,mouse.y);
  if(game.cart&&!aim&&picked<0)drawBell(c);
  if(game.lifeHit>0){

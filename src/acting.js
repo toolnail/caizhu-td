@@ -99,7 +99,7 @@ function trailAct(c,q,x,contact,cy,h){
    },e.angle||0);
  }
  if(e.charge||q.prep>.08){
-   const p=e.charge?1-e.charge/(kind===10?.47:.28):q.prep;
+   const p=e.charge?1-e.charge/(kind===10?.54:.28):q.prep;
    const r=19+14*(1-p);
    c.save();c.globalAlpha*=.34+.58*p;
    oval(c,x,contact-1,r,8,null,'#ae5323',3.6);

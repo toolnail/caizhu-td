@@ -37,7 +37,7 @@ const {setScene,boots,sample,guest,anchors,fitVitals}=new Function('document','p
    game=b;tweenFrames(a,b);interpolate(receiveAt+t*tweenDuration);return game.foes[0];
  }
  return {setScene,boots,sample,guest,anchors,fitVitals};`)({getElementById:()=>({getContext:()=>null})},{reduce:false});
-const maps=[...STAGES,...EXPRESS.flatMap(m=>m.ways)];
+const maps=[...STAGES,...EXPRESS];
 const routes=maps.flatMap(m=>m.paths);
 const R=39;
 function checkRoad(path,x,y,what){
@@ -52,7 +52,7 @@ test('all layouts keep shadows and ice on the painted road at maximum passing of
  const ring=Array.from({length:16},(_,i)=>[30*Math.cos(i*Math.PI/8),11*Math.sin(i*Math.PI/8)]);
  const g={foes:[]};setScene(g,true);
  for(const lane of routes){
-   for(let i=0,n=Math.ceil(lane.length/16);i<=n;i++){
+   for(let i=0,n=Math.ceil(lane.length/10);i<=n;i++){
      const d=lane.length*i/n,p=lane.at(d);
      for(const flank of [-29,29]){
        const e={...roadPose(lane,d,flank),type:8,skin:44,boss:true,freeze:1,cold:1,march:d,id:1,hit:0};

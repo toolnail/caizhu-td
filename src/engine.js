@@ -1,35 +1,37 @@
 const PREP=18,TEAM_RANGE=166,TEAM_BOOST=.12;
-const AILMENTS=['freeze','cold','daze','immune','dash','boost','sauce','expose','hit','webbed','charge','mute','sleep','bind','shell','hide','hop','land','mark','thorn','link','fruit','bounty','glide','mail','sticky','parasol','photo','cue'];
+const AILMENTS=['freeze','cold','daze','immune','dash','boost','sauce','expose','hit','webbed','charge','mute','sleep','bind','shell','hide','hop','land','mark','thorn','link','fruit','bounty','glide','mail','sticky','parasol','photo','cue','windwall','petal','bubble','soapWait','ink','coinTag','scorch','wet','timeLock'];
 function newSite(id,x,y,k,owner){
  const q=TOWERS[k];
  if(!q)throw Error('无效的炮塔');
- return {id,x,y,k,owner,l:0,total:q.cost[0],mode:0,cool:0,shots:0,combo:0,target:0,hits:0,
+ return {id,x,y,k,owner,l:0,total:q.cost[0],cool:0,shots:0,combo:0,target:0,hits:0,
   face:1,aim:0,wind:0,jump:.27,perk:0,reach:0,neighbors:0,stock:q.id==='potato'?2:0,timer:0,energy:0,earned:0,
-  web:0,jam:0,protect:0,age:0};
+  web:0,jam:0,protect:0,age:0,moon:0,rime:0,payWave:0,paid:0};
+}
+function restoreKnown(defaults,saved){
+ for(const key of Object.keys(defaults))if(Object.hasOwn(saved,key))defaults[key]=saved[key];
+ return defaults;
 }
 class Battle{
- constructor(stage=0,mode=1,hero=0,fx=()=>{},duo=false,seed=1,escort=false,{split=false,legacy=false}={}){
-   this.stage=stage;this.m=legacy?OLD_EXPRESS[stage]:routeMap(stage,escort);this.mode=mode;this.hero=hero;this.fx=fx;this.duo=duo;this.seed=seed;
+ constructor(stage=0,mode=1,hero=0,fx=()=>{},duo=false,seed=1,escort=false,{split=false,archive=0,saved=false}={}){
+   this.archive=archive;this.saved=saved;this.stage=stage;this.m=archive===3?OLD_EXPRESS[stage]:routeMap(stage,escort,saved);this.mode=mode;this.hero=hero;this.fx=fx;this.duo=duo;this.seed=seed;
+   this.visitors=duo?roomVisitors(stage,seed,escort):null;
    this.hands=duo?[deckFor(stage,seed,0),deckFor(stage,seed,1)]:null;
    this.hp=MAXHP;this.wave=0;this.play='ready';this.endless=false;this.prep=duo?PREP:0;
    this.time=0;this.tick=0;this.battleTime=0;this.kills=0;this.built=0;this.damage=0;
    this.foes=[];this.bossSkin=8;this.missiles=[];this.fields=[];this.serial=0;this.heroCool=0;
-   this.cart=escort?newCart(stage,duo,seed,legacy):null;
+   this.cart=escort?newCart(stage,duo,seed,archive>=2):null;
    this.plan=this.wavePlan(1);this.pointer=0;this.lifeHit=0;
    this.goal=escort?this.m.track.at(0):this.m.goal;this.startSnap=null;
    this.players=Array.from({length:duo?2:1},()=>({
-     ...(escort?driver():{}),look:hero,focusId:0,gold:duo?(escort?370:325)+this.m.grade*15:this.m.gold+MODES[mode].cash+(this.hero===12?90:0),cd:[0,0],gift:0,ping:0,damage:0,builds:0
+     ...(escort?driver():{}),look:hero,focusId:0,gold:duo?(escort?480:435)+this.m.grade*15:this.m.gold+190+MODES[mode].cash+(this.hero===12?90:0),cd:[0,0],gift:0,ping:0,damage:0,builds:0
    }));
-   this.crossings=newCrossings(this.m);this.land=makeLand(this.m,seed,duo);this.meal=this.hero===12;this.prevented=false;
+   this.crossings=newCrossings(this.m);this.land=makeLand(this.m,seed,duo,saved);this.meal=this.hero===12;this.prevented=false;
    this.zone=duo&&split?splitLand(this.m,this.land):null;
-   this.sites=firstPlots(this.m).filter(p=>p.k>=0).map(p=>{
-     const pos=homeSite(this,p);
-     return newSite(++this.serial,pos.x,pos.y,duo?this.hands[p.owner][p.owner]:p.k,duo?p.owner:0);
-   });
-   for(const z of this.land.parcels)this.sites.push(newBlock(++this.serial,z,this.m));
+   // A new match contains scenery only. Building always pays the selected card's cost.
+   this.sites=this.land.parcels.map(z=>newBlock(++this.serial,z,this.m));
    this.updateAura();
  }
- get way(){return this.m.ways?.[this.cart.road]||this.m}
+ get way(){return this.archive===2?this.m.archived:this.m}
  get perkId(){return this.hero}
  get combat(){return this.play==='wave'}
  get finished(){return this.play==='loss'||this.play==='win'}
@@ -58,7 +60,7 @@ class Battle{
  set focus(a){this.players[0].focusId=a?.id||0}
  wavePlan(w){return buildWave(this.stage,w,this.endless,this.duo,this.seed,!!this.cart)}
  baseRange(k,l=0){return num(TOWERS[k].range[l]*(this.hasKeeper(0)?1.08:1))}
- radius(s){return num(this.baseRange(s.k,s.l)*(1+s.reach)*(s.moon>0?.76:1))}
+ radius(s,level=s.l){return num(this.baseRange(s.k,level)*(1+s.reach)*(s.moon>0?.76:1))}
  rangeAt(k,pt){
    let reach=0;
    for(const a of this.sites)if(a.k===TYPES.willow&&near(pt,a,this.baseRange(a.k,a.l)))reach=Math.max(reach,.16+.07*a.l);
@@ -67,8 +69,8 @@ class Battle{
  partnerAt(pt,k,owner){
    return this.duo&&this.sites.find(a=>!a.object&&a.owner!==owner&&a.k!==k&&near(pt,a,TEAM_RANGE));
  }
- attackPower(t){
-   return TOWERS[t.k].dmg[t.l]*(this.hasKeeper(3)?(this.hp<7?1.18:1.10):1)*(t.paired?1+TEAM_BOOST:1);
+ attackPower(t,level=t.l){
+   return TOWERS[t.k].dmg[level]*(this.hasKeeper(3)?(this.hp<7?1.18:1.10):1)*(t.paired?1+TEAM_BOOST:1);
  }
  count(k,owner){return this.sites.filter(s=>s.k===k&&s.owner===owner).length}
  getSite(id){return this.sites.find(s=>s.id===id)}
@@ -126,7 +128,6 @@ class Battle{
      if(!this.combat){p.keeper=k;this.updateAura()}
      return '';
    }
-   if(op==='route'&&this.cart)return this.chooseRoad(owner,k);
    if(op==='plant'){
      const err=this.buyError(k,owner)||(!cell?'请选择草地':this.placeError(cell.x,cell.y,owner));if(err)return err;
      const t=newSite(++this.serial,cell.x,cell.y,k,owner);
@@ -152,13 +153,10 @@ class Battle{
      p.gold-=50;p.gift=1.2;this.players[1-owner].gold+=50;
      this.emit('gift',0,0,{owner});return '';
    }
+   if(op!=='upgrade'&&op!=='sell')return '未知操作';
    const t=this.getSite(id);
    if(!t||t.object)return '未选中炮塔';
    if(t.owner!==owner)return '这是队友的炮塔';
-   if(this.cart&&op==='move')return this.transfer(owner,t,cell);
-   if(op==='mode'){
-     t.mode=(t.mode+1)%PRIORITY.length;return '';
-   }
    if(op==='upgrade'){
      if(t.l===2)return '已经满级';
      const price=TOWERS[t.k].cost[t.l+1];
@@ -166,28 +164,30 @@ class Battle{
      t.l++;p.gold-=price;t.total+=price;t.jump=.38;this.updateAura();
      this.emit('upgrade',t.x,t.y,{k:t.k,owner});return '';
    }
-   if(op==='sell'){
-     const amount=this.refund(t);p.gold+=amount;this.sites.splice(this.sites.indexOf(t),1);this.updateAura();
-     const target=this.focusFor(owner);
-     if(target?.object&&!this.shooters(owner,target).length)p.focusId=0;
-     this.emit('sell',t.x,t.y,{amount,owner});return '';
-   }
-   return '未知操作';
+   const amount=this.refund(t);p.gold+=amount;this.sites.splice(this.sites.indexOf(t),1);this.updateAura();
+   const target=this.focusFor(owner);
+   if(target?.object&&!this.shooters(owner,target).length)p.focusId=0;
+   this.emit('sell',t.x,t.y,{amount,owner});return '';
  }
  snapshot(){
    if(this.duo)throw Error('联机由房间保存进度');
-   return {rev:this.cart?(this.m.ways?9:8):7,banks:bankState(this),...(this.cart?{cart:{...this.cart,needs:undefined}}:{}),meal:this.meal,stage:this.stage,mode:this.mode,hero:this.hero,hp:this.hp,wave:this.wave,endless:this.endless,
+   return {layout:this.saved?1:2,...(this.archive?{archive:this.archive}:{}),rev:this.cart?10:7,banks:bankState(this),...(this.cart?{cart:{...this.cart,needs:undefined}}:{}),meal:this.meal,stage:this.stage,mode:this.mode,hero:this.hero,hp:this.hp,wave:this.wave,endless:this.endless,
      won:this.play==='win',kills:this.kills,built:this.built,damage:this.damage,battleTime:this.battleTime,seed:this.seed,
      players:this.players.map(p=>({...p,cd:p.cd.slice()})),serial:this.serial,sites:this.sites.map(s=>({...s}))};
  }
  static resume(a,fx=()=>{}){
-   const escort=a?.rev===8||a?.rev===9,map=routeMap(a?.stage,escort);
-   if(!a||![4,5,6,7,8,9].includes(a.rev)||!Number.isInteger(a.stage)||!STAGES[a.stage]||!MODES[a.mode]||!HERO[a.hero]||!Array.isArray(a.sites)||
+   const escort=[8,9,10].includes(a?.rev),map=routeMap(a?.stage,escort);
+   if(!a||![4,5,6,7,8,9,10].includes(a.rev)||!Number.isInteger(a.stage)||!STAGES[a.stage]||!MODES[a.mode]||!HERO[a.hero]||!Array.isArray(a.sites)||
       a.sites.length>300||!Number.isFinite(a.players?.[0]?.gold)||!Array.isArray(a.players[0].cd)||!Number.isInteger(a.wave)||
       a.hp<=0||a.hp>MAXHP||a.wave<0||(!a.endless&&a.wave>=map.waves&&!(a.won&&a.wave===map.waves)))throw Error('存档不匹配');
-   const g=new Battle(a.stage,a.mode,a.hero,fx,false,a.seed,escort,{legacy:a.rev===8});
+   // Import a previous campaign once. A saved board keeps its purchased
+   // squares and current stop. No pre-2.5 commands are restored.
+   const archive=a.rev===8?3:a.rev===9?1+a.cart?.road:a.rev===10?(a.archive??0):0;
+   if(![0,1,2,3].includes(archive)||archive&&a.layout===2)throw Error('地图版本不匹配');
+   const g=new Battle(a.stage,a.mode,a.hero,fx,false,a.seed,escort,{archive,saved:a.layout!==2});
    for(const k of ['hp','wave','endless','kills','built','damage','battleTime','serial','meal'])g[k]=a[k];
-   g.players=a.players.map(p=>({focusId:0,...p,cd:p.cd.slice()}));
+   // Restore only active game fields. Obsolete options cannot leak into new saves.
+   g.players=a.players.map(p=>({...restoreKnown(g.players[0],p),cd:p.cd.slice()}));
    if(a.banks!=null)restoreBanks(g,a.banks);
    const original=g.sites;g.sites=[];
    const used=new Set(),ids=new Set();
@@ -195,10 +195,9 @@ class Battle{
    if(g.players.length!==1||!Number.isSafeInteger(g.serial))reject();
    if(escort){
      const b=a.cart,p=g.players[0];
-     if(a.rev===9){
-       if(!b||![0,1].includes(b.road)||typeof b.locked!=='boolean'||(!b.locked&&(b.d||b.stop))||
-          !Number.isSafeInteger(b.sweeps)||b.sweeps<0||!Number.isFinite(b.ward)||b.ward<0||b.ward>GUARD_CD)reject();
-       Object.assign(g.cart,{road:b.road,locked:b.locked,sweeps:b.sweeps,ward:b.ward,needs:milestones(g.stage,false,g.seed,!b.road)});
+     if(a.rev>=9){
+       if(!b||!Number.isSafeInteger(b.sweeps)||b.sweeps<0||!Number.isFinite(b.ward)||b.ward<0||b.ward>GUARD_CD)reject();
+       g.cart.sweeps=b.sweeps;g.cart.ward=b.ward;
      }
      if(!b||a.endless||![0,1,2,3,4].includes(b.stop)||!!a.won!==(b.stop===4)||
         !Number.isSafeInteger(b.fuel)||b.fuel<0||b.fuel>g.cart.needs[4]||b.fuel<g.cart.needs[b.stop]||
@@ -226,7 +225,7 @@ class Battle{
      }
      if(!cell||used.has(cell.index)||groundError(g.m,cell.x,cell.y)||a.rev>=7&&(s.x!==cell.x||s.y!==cell.y))reject();
      used.add(cell.index);
-     add({...newSite(s.id,cell.x,cell.y,s.k,0),...s,x:cell.x,y:cell.y,owner:0});
+     add({...restoreKnown(newSite(s.id,cell.x,cell.y,s.k,0),s),x:cell.x,y:cell.y,owner:0});
    }
    if(a.rev>=7){
      for(const block of a.sites.filter(s=>s.object)){
@@ -306,10 +305,24 @@ class Battle{
  willCombo(e,owner,i=0){
    return this.canCombo(e,owner)&&e.freeze>Math.ceil(STAR_TIMES[i]/STEP)*STEP+1e-6;
  }
+ // A folded track can bring the egg alongside a distant lane. Try another
+ // open approach rather than dropping support straight onto the cart.
+ reinforce(type,r,preferred,...args){
+   if(this.towerDemo||this.visitorDemo)return this.spawn(type,r,preferred,...args);
+   const paths=this.way.paths,choices=[r];
+   if(this.cart)for(const i of paths.keys())if(r!==i&&paths[i].opens<=this.cart.stop)choices.push(i);
+   const occupied=this.foes.filter(e=>e.hp>0&&(e.drop||e.mini||!e.march));
+   for(const route of choices){
+     const p=paths[route],limit=this.cart?p.stopAt(this.cart.d):p.length;
+     const d=arrivalDistance(this.m,p,preferred,limit,this.goal,occupied);
+     if(d!=null)return this.spawn(type,route,d,...args);
+   }
+   // Only an old campaign can lack a safe interval on every open road.
+   return this.spawn(type,r,0,...args);
+ }
  spawn(type,r,d=0,mult=1,mini=false,w=this.wave,skin=type){
    const q=PIGS[type],path=this.way.paths[r],pos=path.at(d),boss=type===8;
-   // Costumed visitors have a little extra stamina. Preserve the economy,
-   // lane schedule and all existing armour and control interactions.
+   // A costume determines both durability and the reward for a defeat.
    const look=CAST[skin]||q;
    const hp=num(hpAt(this.m,w,this.mode,this.duo)*look.hp*mult*(this.cart?1+.008*(w-1):1)*(boss?(w<this.m.waves?.74:.91):1));
    const e={id:++this.serial,type,skin,r,w,d,...pos,hp,max:hp,mini,boss,armor:look.armor,face:Math.cos(pos.angle)<-.1?-1:1,
@@ -323,6 +336,10 @@ class Battle{
    this.foes.push(e);if(boss)this.emit('boss',e.x,e.y);return e;
  }
  flying(e){return e.drop>0||([12,19].includes(e.type)&&e.land<=0)||e.hop>0||e.glide>0}
+ payDefeat(e){
+   const look=CAST[e.skin],coins=e.mini?2:this.duo?look.teamGold:look.gold;
+   for(const p of this.players)p.gold+=coins;
+ }
  gain(n,at,owner=-1,bonus=false){
    if(owner>=0)this.players[owner].gold+=n;
    else for(const p of this.players)p.gold+=this.duo?Math.ceil(n*.55):n;
@@ -351,6 +368,7 @@ class Battle{
      if(t&&this.hasKeeper(15)&&e.hide>0)power*=1.25;
      if(t&&this.hasKeeper(16)&&e.mini)power*=2;
      if(e.parasol>0&&!pure&&!secondary&&t){e.parasol=0;this.emit('popcap',e.x,e.y);return}
+     if(!pure&&e.windwall>0)power*=.70;
      if(!pure)power*=(1-(e.sauce>0?0:e.armor*(this.hasKeeper(26)?.6:1)))*(e.shell>0?.21:1);
      if(e.expose>0)power*=1.18;
      if(e.photo>0)power*=1.21;
@@ -381,7 +399,7 @@ class Battle{
    if(!e.hp){
      this.clearFocus(e);
      if(this.cart){this.resolveGuard(e);if(!e.mini&&!e.raider)this.collectCharge(e.boss?5:1)}
-     this.kills++;this.keeperKill(e);this.feedBasket(e);this.gain(e.mini?2:PIGS[e.type].gold,e);
+     this.kills++;this.collectWishes(e,t);this.keeperKill(e);this.feedBasket(e);this.payDefeat(e);
      if(e.bounty>0)this.gain(e.prize,e,-1,true);
      this.emit('poof',e.x,e.y,{type:e.type,skin:e.skin,dir:e.face,mini:e.mini,charge:!!this.cart&&!e.raider&&!e.mini,royal:e.boss});this.revive(e);
      if(this.hasKeeper(1)&&this.kills%12===0)this.gain(35,this.goal,-1,true);
@@ -393,6 +411,7 @@ class Battle{
    }
    // A copied or triggered hit must never recursively retrigger a lock or a mark.
    if(secondary||!dealt)return;
+   if(e.ink||e.bubble)this.onPartnerHit(e,t,secondary);
    if(e.link>0&&e.pair?.hp>0)this.hit(e.pair,dealt*e.share,t,true,true);
    if(e.mark>0&&++e.marks>=3){
      e.mark=0;this.blast(e,81,e.jamPower,e.jamTower,'berry',true);
@@ -403,8 +422,8 @@ class Battle{
    if(e.skin>=27&&CAST[e.skin].family){this.outfitMove(e,dt);return}
    if(e.boss&&!e.summon&&e.hp<e.max*.5){
      e.summon=true;
-     const party=e.skin===44?[29,38,13]:[1,2,1];
-     party.forEach((skin,i)=>this.spawn(CAST[skin].role,e.r,Math.max(0,e.d-86-73*i),i===1?.65:.8,false,e.w,skin));
+     const party=this.duo?(e.skin===44?[this.visitors[0],38]:[1,2]):e.skin===44?[29,38,13]:[1,2,1];
+     party.forEach((skin,i)=>this.reinforce(CAST[skin].role,e.r,Math.max(0,e.d-86-73*i),i===1?.65:.8,false,e.w,skin));
      e.cue=1.18;this.emit('rally',e.x,e.y,{skin:e.skin,type:e.type});
    }
    if(e.type===14&&!e.summon&&e.hp<=e.max*.5){e.shell=2.5;e.summon=true;this.babyCue(e);this.emit('shell',e.x,e.y)}
@@ -414,8 +433,13 @@ class Battle{
    }
    if([10,23].includes(e.type)&&e.charge>0){
      e.charge=Math.max(0,e.charge-dt);
-     if(!e.charge&&e.type===23&&e.land<=0)e.hop=.62;
-     else if(!e.charge&&e.type===10){e.dash=1.28;this.emit('dash',e.x,e.y)}
+     if(!e.charge&&e.type===23&&e.land<=0){e.hop=.62;e.splashReady=true;}
+     else if(!e.charge&&e.type===10){
+       e.dash=.81;this.emit('dash',e.x,e.y);
+       const tower=closestPoint(this.sites.filter(t=>!t.object&&!t.protect&&near(t,e,159)),e);
+       if(tower)tower.cool+=this.hasKeeper(9)?.18:.36;
+       this.babyCue(e,tower||e);
+     }
    }
    if((e.pulse-=dt)>0)return;
    if(e.type<9){this.pigMove(e);return}
@@ -425,7 +449,7 @@ class Battle{
      const t=targets[0];e.pulse=t?3.9:.32;
      if(t){this.babyCue(e,t);t.web=this.hasKeeper(9)?1.65:3.3;this.emit('web',e.x,e.y,{tx:t.x,ty:t.y})}
    }
-   if(e.type===10){this.babyCue(e);e.charge=.47;e.pulse=4.2}
+   if(e.type===10){e.charge=.54;e.pulse=4.2}
    if(e.type===11){
      e.pulse=4.15;
      for(const t of this.sites)if(!t.object&&!t.protect&&near(e,t,137))t.jam=Math.max(this.hasKeeper(9)?.46:.92,t.jam);
@@ -433,23 +457,24 @@ class Battle{
    }
    // Gliders gain speed and altitude while following the same curves.
    if((e.type===12||e.type===20)&&e.land<=0&&!e.glide){
-     const span=Math.min(242,e.left-(this.cart?lampDistance(e):0)-.5);
+     const span=Math.min(e.type===20?186:164,e.left-(this.cart?lampDistance(e):0)-.5);
      if(span<58){e.pulse=.25;return}
-     e.pulse=e.type===20?4.3:3.68;e.glide=e.type===20?1.44:1.18;this.babyCue(e);
+     e.pulse=e.type===20?4.3:3.68;e.glide=e.type===20?1.44:1.18;
      e.flight=e.d+span;e.flightSpan=span;
+     this.flightGift(e);
    }
    if(e.type===19){
      e.pulse=2.68;
      if(this.sites.some(s=>near(e,s,139)&&(s.object?[16,20,24].includes(s.feature):[5,17,24,25,30,32,34,35].includes(s.k)))){
-       e.hp=Math.min(e.max,e.hp+.13*e.max);this.babyCue(e);this.emit('heal',e.x,e.y);
+       if(mend(e,.13*e.max)){this.babyCue(e);this.emit('heal',e.x,e.y)}
      }
    }
    if(e.type===21){
      const target=this.foes.filter(n=>n!==e&&n.hp>0&&near(n,e,151)&&n.hp<n.max).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
      e.pulse=target?3.1:.3;
      if(target){
-       target.hp=Math.min(target.max,target.hp+.25*e.max);target.boost=1.56;
-       this.babyCue(e,target);this.emit('snack',e.x,e.y,{tx:target.x,ty:target.y});this.emit('heal',target.x,target.y);
+       if(mend(target,.25*e.max))this.emit('heal',target.x,target.y);target.boost=1.56;
+       this.babyCue(e,target);this.emit('snack',e.x,e.y,{tx:target.x,ty:target.y});
      }
    }
    if(e.type===22){
@@ -470,11 +495,12 @@ class Battle{
      if(n&&e.armor===.08)this.babyCue(e);
      e.armor=.08+Math.min(3,n)*.13;
    }
-   if(e.type===13&&e.land<=0){e.pulse=2.79;e.hop=.52;this.babyCue(e)}
+   if(e.type===13&&e.land<=0){e.pulse=2.79;e.hop=.52;this.deflect(e,false)}
    if(e.type===15){e.pulse=4.55;e.hide=2.25;this.babyCue(e)}
    if(e.type===16){
      const prior=e.pack;e.pulse=.55;e.pack=Math.min(3,this.foes.filter(n=>n!==e&&n.hp>0&&n.type===16&&near(e,n,210)).length);
-     if(e.pack&&!prior)this.babyCue(e);
+     if(!e.reading||e.pack&&!prior)this.babyCue(e);
+     e.reading=true;e.armor=.08+.1*e.pack;
    }
  }
  moveTo(e,d){
@@ -491,12 +517,16 @@ class Battle{
  // Two queues sharing a road match strides. A sprint, leap or immobilised
  // leader opens the line for passing. No hard position snaps or spill onto grass.
  walkingPace(e){
-   if(e.bind||e.freeze||e.sleep||e.digging||e.charge||e.bite)return 0;
+   if(e.bind||e.bubble||e.freeze||e.sleep||e.digging||e.charge||e.bite)return 0;
    let v=e.pace*(1-Math.max(e.slow,e.syrup)*(e.boss||e.type===5?.5:1))*(e.boost>0?1.28:1)*(e.shell>0?.31:1);
-   if(e.dash>0)v*=e.type===10?2.45:2.28;
-   if(e.type===16&&e.mute<=0)v*=1+.2*e.pack;
-   if(e.hop>0)v*=1.94;
-   return e.daze>0?-e.pace*.85:v;
+   const baby=CAST[e.skin].family;
+   if(e.dash>0)v*=baby?(e.skin===10?1.36:1.25):2.28;
+   if(e.hop>0)v*=baby?1.22:1.94;
+   if(e.glide>0)v*=1.18;
+   // Apply one limit after all boosts. A leap and a drum aura cannot
+   // multiply into a four-cell sprint, even on the last endless wave.
+   if(baby)v=Math.min(v,e.dash||e.hop||e.glide?154:136);
+   return e.daze>0?-(baby?Math.min(136,e.pace*.85):e.pace*.85):v;
  }
  steer(e,dt,speed){
    if(e.boss||speed<0||this.flying(e)){e.flank*=Math.exp(-9*dt);return 1}
@@ -509,9 +539,11 @@ class Battle{
      // Arc distance, even when the two heads are on opposite sides of a
      // right-angle bend. A merged lane uses the projection on the tangent.
      const space=a.r===e.r?a.d-e.d:dot>.94&&Math.abs(dy*ux-dx*uy)<28?gap:Infinity;
-     if(space<110&&(space>.01||space>=0&&a.id<e.id)&&!e.dash&&e.left>95&&lead>=speed*.69){
-       const stride=e.mini||a.mini?43:a.boss||a.skin===10||e.skin===10?85:74;
-       factor=Math.min(factor,cap((lead+1.85*(space-stride))/speed,.57,1));
+     // Give the horse room to rear and a leaper room to take off. A long
+     // freeze still leaves a passing lane for the following pack.
+     if(space<116&&(space>.01||space>=0&&a.id<e.id)&&!e.dash&&e.left>95&&(a.charge||lead>=speed*.60)){
+       const stride=e.mini||a.mini?47:a.boss||a.skin===10||e.skin===10?96:78+7*Math.abs(uy);
+       factor=Math.min(factor,cap((lead+1.85*(space-stride))/speed,a.charge?.34:.52,1));
      }
      if(Math.abs(dot)<.66)continue;
      const change=cap((lead*dot-speed)*.26,-44,44);
@@ -544,9 +576,13 @@ class Battle{
    if(e.drop>0){e.drop=Math.max(0,e.drop-dt);return}
    if(e.fruit>0&&e.fruit<=dt){this.bloom(e,false);if(e.hp<=0)return}
    if(e.berries)this.sweetTick(e,dt);
+   if(e.bubble>0&&e.bubble<=dt){this.popBubble(e);if(e.hp<=0)return}
    if(e.skin===52&&e.summon&&e.dash<=dt)e.armor=PIGS[e.type].armor;
    for(const k of AILMENTS)if(k!=='charge'&&k!=='glide'&&e[k]>0)e[k]=Math.max(0,e[k]-dt);
    if(e.cold<=0)e.slow=0;
+   if(e.petal>0&&(e.cold||e.sticky))e.petal=e.cold=e.sticky=e.slow=e.syrup=0;
+   if(e.skin===10&&e.charge&&(e.freeze||e.bind||e.mute))e.charge=0;
+   if(e.skin===23&&e.splashReady&&e.hop<=0)this.frogLanding(e);
    if(e.sticky<=0)e.syrup=0;
    if(e.dry&&(e.cold||e.freeze||e.bind||e.sticky)){
      e.cold=e.freeze=e.bind=e.sticky=e.slow=e.syrup=e.dry=e.immune=0;
@@ -554,13 +590,12 @@ class Battle{
    }
    if(!e.freeze)e.frostMask=0;
    if(e.link<=0)e.pair=null;
-   if(e.freeze>0||e.sleep>0||e.digging)return;
+   if(e.freeze>0||e.bubble>0||e.sleep>0||e.digging)return;
    if(this.cart&&!e.bind&&this.nibble(e,dt))return;
    this.enemySkill(e,dt);
    if(e.bind>0||e.charge>0)return;
    let v=this.walkingPace(e);
    if(v<0)e.glide=0;
-   if(e.glide>0)v*=1.62;
    const before=e.d;
    v*=this.steer(e,dt,v);
    this.moveTo(e,e.d+v*dt);

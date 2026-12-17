@@ -15,7 +15,7 @@ test('every visitor demonstrates its ability, with visible targets for moves tha
  for(let k=0;k<CAST.length;k++){
    const d=visitorTrial(k),{g}=d;
    const marks=new Set();
-   if(k===10)assert.equal(g.sites.length,0,'keep the horse silhouette clear');
+   if(k===10)assert.equal(g.sites.length,1,'show the tower delayed by the hoof strike');
    for(let tick=0;tick<135;tick++){
      visitorStep(d);
      for(const t of g.sites)if(t.web||t.jam||t.rime||t.moon)marks.add(t.id);
@@ -33,12 +33,13 @@ test('each tower and level takes a real shot before its showcase resets',()=>{
 });
 test('skill cues respect mute, the live room, and simultaneous attack limits',()=>{
  const audioSource=readFileSync(join(__dirname,'../src/audio.js'),'utf8');
- const api=new Function(core+'\n'+audioSource+`
+ const tracks=JSON.parse(readFileSync(join(__dirname,'../assets/music/tracks.json'),'utf8'));
+ const api=new Function('TRACKS',core+'\n'+audioSource+`
    const prefs={audio:true},document={hidden:false},notes=[];
    let game=null;
    audio={currentTime:0};note=(...a)=>notes.push(a);
    return {demoCue,combatCue,prefs,document,notes,room:g=>{game=g},advance:()=>audio.currentTime++}
- `)();
+ `)(tracks);
  const fire={kind:'fire',k:TYPES.mint},hoof={kind:'talent',skin:10};
  api.prefs.audio=false;api.demoCue(fire);
  api.prefs.audio=true;api.document.hidden=true;api.combatCue(hoof);
@@ -70,7 +71,7 @@ test('front and flank follow the same deterministic score in every room and lane
      const args=[m.stage,w,false,true,seed,trip],a=buildWave(...args),b=buildWave(...args);
      assert.deepEqual(a,b);
      assert.equal(a.events[0].time,0);
-     if(w===1){assert.equal(a.events[0].skin,0);assert.ok(a.events.slice(0,6).some(e=>e.skin===10))}
+     if(w===1){assert.equal(a.events[0].skin,0);assert.ok(a.events.some(e=>CAST[e.skin].family))}
      if(m.paths.length>1){
        const [first,next]=a.events;
        assert.ok(next.time>=.2&&next.time<.68);
@@ -165,9 +166,9 @@ test('drummer advances two casts, a star guard picks two weakest, queen calls a 
  assert.deepEqual(g.foes.slice(n).map(a=>a.skin),[29,38,13]);
  assert.ok(signs.some(e=>e.kind==='rally'&&e.skin===44));
 });
-test('48 wind-ups have real outlets and every flight ends at the current moving target',()=>{
+test('72 wind-ups have real outlets and every flight ends at the current moving target',()=>{
  const {g,spawn}=field(),e=spawn(0);
- assert.equal(new Set(TECHNIQUE.map(a=>a.grip)).size,18);
+ assert.equal(new Set(TECHNIQUE.map(a=>a.grip)).size,42);
  for(const q of TOWERS)for(const l of [0,1,2]){
    const t=newSite(1,e.x-135,e.y-57,q.k,0);t.l=l;
    t.aim=throwAngle(t,e);

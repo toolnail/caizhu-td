@@ -6,10 +6,6 @@ const Art=(()=>{
  const glyphs=['heart','coin','ice','comet','bell','book','gift','flag','sprout'];
  function labels(name,n){
    if(name==='tokens')return [glyphs[n]];
-   if(name.startsWith('flora')){
-     const j=(+name.slice(-1)-1)*9+n;
-     return ['p'+(j===35?9:j<9?j:j+1)];
-   }
    const group=['sprig','fest','bell','river','gentry','mascot'].indexOf(name);
    if(group>=0){
      const i=group*9+n;
@@ -25,7 +21,6 @@ const Art=(()=>{
    if(name==='propsB')return ['f'+(17+n)];
    if(name==='propsC')return n===8?['portal']:['f'+(6+n)];
    if(['longlogs','tallpine','pastel','fairhood','egg','cart','crossing'].includes(name))return [name+n];
-   if(name.startsWith('tools'))return ['p'+(36+(+name.slice(-1)-1)*6+n)];
    return [];
  }
  // Full-sized portraits are a CSS crop into the same sheet. Small button
@@ -59,6 +54,7 @@ const Art=(()=>{
  }
  async function load(){
    await Promise.all(Object.entries(GARDEN_ART).map(([name,data])=>loadSheet(name,data)));
+   for(let k=0;k<TOWERS.length;k++)sprites['p'+k]=toyIcon(k);
    for(const key of glyphs)if(!sprites[key])throw Error('Missing illustration '+key);
    // The knitting workshop has exactly the same layered sign on the card and field.
    const yarn=document.createElement('canvas');yarn.width=yarn.height=256;

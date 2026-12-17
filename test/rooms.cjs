@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const {test}=require('node:test');
 const {once}=require('node:events');
 const {makeServer}=require('../server.cjs');
-const {PROTOCOL,PREP,pickMap,unpackFrame,validFrame,TOWERS}=require('../core.cjs');
+const {plots,PROTOCOL,PREP,pickMap,unpackFrame,validFrame,TOWERS}=require('../core.cjs');
 
 test('two LAN seats, competing for one cell, joint clearing, drop-in and rematch',{timeout:24000},async t=>{
  let now=100;
@@ -73,7 +73,7 @@ test('two LAN seats, competing for one cell, joint clearing, drop-in and rematch
  const frame=await a.until(f=>f.state);
  const initial=unpackFrame(frame.state);
  assert.deepEqual((await b.until(f=>f.state)).state,frame.state);
- assert.notDeepEqual(initial.hands[0],initial.hands[1]);assert.equal(initial.play,'ready');
+ assert.notDeepEqual(initial.hands[0],initial.hands[1]);assert.equal(initial.play,'ready');assert.ok(initial.sites.every(t=>t.object));
  const seq=[0,0];
  const send=async(p,c,round=1)=>post('act',{...([one,two][p]),cmd:{...c,round,seq:++seq[p]}});
  for(const op of ['pause','start'])assert.ok((await send(1,{op})).error);
@@ -87,9 +87,12 @@ test('two LAN seats, competing for one cell, joint clearing, drop-in and rematch
  assert.equal(g.built,1);
  const here=g.sites.filter(s=>!s.object&&s.x===pad.x&&s.y===pad.y);assert.equal(here.length,1);
  assert.ok((await send(1-here[0].owner,{op:'sell',id:here[0].id})).error);
- // A shared four-cell tree is within reach of both original towers.
- const shared=g.sites.find(s=>s.object&&g.land.parcels[s.zone].cells.length===4&&[0,1].every(p=>g.shooters(p,s).length));
+ // Buy two adjacent real towers and order them onto a shared four-cell tree.
+ const options=plots(g.m).filter(p=>!g.placeError(p.x,p.y));
+ const shared=g.sites.find(s=>s.object&&g.land.parcels[s.zone].cells.length===4&&options.filter(q=>Math.hypot(q.x-s.x,q.y-s.y)<150).length>=2);
  assert.ok(shared);
+ const near=options.filter(q=>Math.hypot(q.x-shared.x,q.y-shared.y)<150);
+ for(const p of [0,1])assert.equal((await send(p,{op:'plant',x:near[p].x,y:near[p].y,k:g.hands[p][0]})).error,'');
  for(const p of [0,1])assert.equal((await send(p,{op:'focus',id:shared.id})).error,'');
  const together=await b.until(f=>f.state.players.every(p=>p.focusId===shared.id));
  const oldGold=together.state.players.map(p=>p.gold);
@@ -109,7 +112,7 @@ test('two LAN seats, competing for one cell, joint clearing, drop-in and rematch
  const again=await connect(two);
  const returnFrame=await again.until(f=>f.online.every(Boolean));
  const rejoined=unpackFrame(returnFrame.state);
- assert.deepEqual(rejoined.hands,g.hands);assert.equal(rejoined.built,1);
+ assert.deepEqual(rejoined.hands,g.hands);assert.equal(rejoined.built,3);
  assert.ok(!rejoined.getSite(shared.id));assert.equal(rejoined.wave,2);
  now+=600000;await a.until(f=>f.state.play==='loss');
  assert.equal((await send(1,{op:'again'})).error,'');

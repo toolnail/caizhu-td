@@ -23,7 +23,7 @@ function crossingPlan(m){
    for(let d=107;d<length-104;d+=6){
      const pos=lane.at(d),p=gridAt(pos.x,pos.y);
      if(!p||seen.has(p.index)||!near(pos,p,4)||near(p,m.goal,132)||
-       flags.some(f=>near(p,f,111))||(m.track&&(m.ways||[m]).some(w=>w.track.distance2(p.x,p.y)<105**2)))continue;
+       flags.some(f=>near(p,f,111))||(m.track&&(m.track.distance2(p.x,p.y)<105**2||m.archived?.track.distance2(p.x,p.y)<105**2)))continue;
      const a=lane.at(d-40),b=lane.at(d+40);
      if(Math.min(Math.abs(a.x-b.x),Math.abs(a.y-b.y))>2)continue;
      seen.add(p.index);

@@ -25,20 +25,4 @@ function splitLand(m,land){
  }
  return best;
 }
-function homeSite(g,p){
- if(!g.zone)return p;
- // The original pair can land on the same side of the seam. Keep each
- // starter within its actual firing range of a lane and some breakable
- // scenery, even with short range cards and two-cell trees.
- const owned=q=>g.zone.cells[gridKey(q.x,q.y)]===p.owner;
- const radius=g.baseRange(g.hands[p.owner][p.owner]);
- const roadside=q=>g.m.paths.some(a=>a.distance2(q.x,q.y)<radius**2);
- const scenery=g.land.parcels.filter(z=>isObstacle({object:true,feature:z.feature}))
-   .flatMap(z=>z.cells.map(i=>gridCenter(i%COLS,Math.floor(i/COLS))));
- const canClear=q=>scenery.some(a=>near(q,a,radius));
- if(owned(p)&&roadside(p)&&canClear(p))return p;
- const spots=g.land.pads.concat(g.land.bridges).filter(owned);
- const close=spots.filter(roadside),useful=close.filter(canClear);
- return closestPoint(useful.length?useful:close.length?close:spots,p);
-}
 function regionName(g,owner){return g.zone?g.zone.names[owner]:'全图'}

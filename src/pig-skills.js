@@ -12,12 +12,12 @@ Object.assign(Battle.prototype,{
      const friend=this.foes.filter(n=>n!==e&&n.hp>0&&n.hp<n.max&&near(n,e,141))
        .sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
      if(!friend)return;
-     friend.hp=Math.min(friend.max,friend.hp+Math.min(.08*friend.max,.12*e.max));
+     if(!mend(friend,Math.min(.08*friend.max,.12*e.max)))return;
      this.pigCue(e,[friend]);return;
    }
    const bun=e.skin===39;
    for(const d of [-65,-6]){
-     const child=this.spawn(0,e.r,Math.max(0,e.d+d),.285,true,e.w,bun?36:0);
+     const child=this.reinforce(0,e.r,Math.max(0,e.d+d),.285,true,e.w,bun?36:0);
      if(bun&&!e.mute)child.hop=d===-6?.48:.35;
    }
    this.pigCue(e);
@@ -47,7 +47,7 @@ Object.assign(Battle.prototype,{
      if(e.type===4){
        if(n.hp===n.max)continue;
        if(k===40)n.sauce=n.expose=0;
-       n.hp=Math.min(n.max,n.hp+(k===40?Math.min(n.max*.23,e.max*.31):Math.min(n.max*.14,e.max*.21)));
+       if(!mend(n,k===40?Math.min(n.max*.23,e.max*.31):Math.min(n.max*.14,e.max*.21)))continue;
        this.emit('heal',n.x,n.y);targets.push(n);
        if(k===40)break;
      }else if(e.type===6){

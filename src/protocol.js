@@ -1,12 +1,12 @@
 // A single authority runs the battle. Frames contain only visible state, with
 // compact numeric rows rather than recursive references or executable code.
-const SITE_KEYS='id x y k owner l total mode shots hits face aim wind jump perk reach stock timer energy earned neighbors web jam protect hp max hit feature zone opens pulse flash paired moon rime runner dig'.split(' ');
-const FOE_KEYS='id x y type r hp max face march angle pulse pack hit shield cold freeze daze dash boost sauce expose bind mute sleep shell hide hop land bounty mark fruit thorn link charge glide dry mail sticky parasol photo bite drop left cue skin'.split(' ');
-const CART_KEYS='stop d fuel shield road locked sweeps ward'.split(' ');
+const SITE_KEYS='id x y k owner l total shots hits face aim wind jump perk reach stock timer energy earned neighbors web jam protect hp max hit feature zone opens pulse flash paired moon rime runner dig'.split(' ');
+const FOE_KEYS='id x y type r hp max face march angle pulse pack hit shield cold freeze daze dash boost sauce expose bind mute sleep shell hide hop land bounty mark fruit thorn link charge glide dry mail sticky parasol photo bite drop left cue windwall petal wet bubble ink scorch coinTag skin'.split(' ');
+const CART_KEYS='stop d fuel shield sweeps ward'.split(' ');
 const DRIVE_KEYS=Object.keys(driver());
-const FIELD_KEYS='id x y age life radius angle'.split(' ');
-const SHOT_KEYS='id x y k age duration angle shots'.split(' ');
-const FIELD_NAMES=['hot','cherry','mine','roll','runner','meteor','kettle','honey','plane','top','chime','yarn'];
+const FIELD_KEYS='id x y age life radius angle ox oy car'.split(' ');
+const SHOT_KEYS='id x y k age duration angle shots value'.split(' ');
+const FIELD_NAMES=['hot','cherry','mine','roll','runner','meteor','kettle','honey','plane','top','chime','yarn',...GEAR_FIELDS];
 const compact=n=>Number.isFinite(n)?Math.round(n*100)/100:0;
 const row=(v,keys)=>keys.map(k=>compact(v[k]));
 function fromRow(a,keys){
@@ -17,7 +17,7 @@ function viewFrame(g){
    stage:g.stage,seed:g.seed,split:!!g.zone,banks:bankState(g).map(r=>r.map(compact)),play:g.play,wave:g.wave,time:compact(g.time),tick:compact(g.tick),prep:compact(g.prep),
    hp:g.hp,kills:g.kills,damage:num(g.damage),built:g.built,battleTime:compact(g.battleTime),lifeHit:compact(g.lifeHit),
    pointer:g.pointer,
-   trip:g.cart?{cart:[...row({...g.cart,locked:+g.cart.locked},CART_KEYS),+g.cart.rolling,+g.cart.moving,+g.cart.halt,+g.cart.guard],drivers:g.players.map(p=>row(p,DRIVE_KEYS))}:null,
+   trip:g.cart?{cart:[...row(g.cart,CART_KEYS),+g.cart.rolling,+g.cart.moving,+g.cart.halt,+g.cart.guard],drivers:g.players.map(p=>row(p,DRIVE_KEYS))}:null,
    players:g.players.map(p=>({look:p.look,keeper:p.keeper??p.look,focusId:p.focusId,gold:p.gold,builds:p.builds,damage:num(p.damage),cd:p.cd.map(compact),gift:compact(p.gift),ping:compact(p.ping)})),
    sites:g.sites.map(s=>row(s,SITE_KEYS)),foes:g.foes.map(e=>[...row(e,FOE_KEYS),+e.mini]),
    fields:g.fields.map(a=>[...row(a,FIELD_KEYS),FIELD_NAMES.indexOf(a.kind)]),
@@ -31,7 +31,7 @@ function viewFrame(g){
 // Decoder builds a view from the protocol's own fields. Never attach arbitrary
 // peer data to a Battle or copy unvalidated strings into a player-facing menu.
 const FRAME_NUMBERS='stage seed wave time tick prep hp kills damage built battleTime lifeHit pointer'.split(' ');
-const EVENTS=new Set(('build focus ping gift upgrade sell start blizzard shower boss gold heart wake thorn poof rally shell dash heal aura web stomp leak end round hero cleanse arc needles spear bite fire skid thread clear tunnel hatch camp spirit frost splash rind vine haze root seeds acid berry mine lucky meteor snack petals lightning popcap dry return steam lens gust time drops relay echo stars yarn post hitfx depart arrive deck danger guard bell move route sweep talent prime crossing fork').split(' '));
+const EVENTS=new Set(('build focus ping gift upgrade sell start blizzard shower boss gold heart wake thorn poof rally shell dash heal aura web stomp leak end round hero cleanse arc needles spear bite fire skid thread clear tunnel hatch camp spirit frost splash rind vine haze root seeds acid berry mine lucky meteor snack petals lightning popcap dry return steam lens gust time drops relay echo stars yarn post hitfx depart arrive deck danger guard bell sweep talent prime crossing fork gadget').split(' '));
 const frameValue=n=>Number.isFinite(n)&&Math.abs(n)<=4294967296;
 const countValue=n=>Number.isSafeInteger(n)&&n>=0;
 const rowsOK=(list,max,length)=>Array.isArray(list)&&list.length<=max&&list.every(a=>Array.isArray(a)&&a.length===length&&a.every(frameValue));
@@ -43,11 +43,10 @@ function validFrame(frame){
      if(!e||!EVENTS.has(e.kind)||!frameValue(e.x)||!frameValue(e.y))return false;
      if(e.r!=null&&(!frameValue(e.r)||e.r<0||e.r>1900))return false;
      if((e.kind==='prime'||e.kind==='crossing')&&(!Number.isInteger(e.k)||!CROSSINGS[e.k]))return false;
+     if(e.kind==='gadget'&&(!Number.isInteger(e.k)||e.k<INVENTION_START||!TOWERS[e.k]||![0,1,2].includes(e.l)||!frameValue(e.tx)||!frameValue(e.ty)||!frameValue(e.r)))return false;
      if(e.kind==='talent'&&(!countValue(e.id)||!Number.isInteger(e.skin)||!CAST[e.skin]?.family||!frameValue(e.tx)||!frameValue(e.ty)))return false;
      if((e.kind==='arc'||e.kind==='fork')&&!rowsOK(e.points,8,2))return false;
-     if(e.kind==='route'&&(![0,1].includes(e.k)||![0,1].includes(e.owner)))return false;
-     if(e.kind==='move'&&(!Number.isInteger(e.k)||!TOWERS[e.k]))return false;
-     if(['move','tunnel'].includes(e.kind)&&(!frameValue(e.tx)||!frameValue(e.ty)))return false;
+     if(e.kind==='tunnel'&&(!frameValue(e.tx)||!frameValue(e.ty)))return false;
      if(e.kind==='crossing'&&(![120,154].includes(e.r)||typeof e.strong!=='boolean'))return false;
      return Object.keys(e).every(k=>k==='kind'||(k==='points'?rowsOK(e.points,8,2):typeof e[k]==='boolean'||frameValue(e[k])));
    });
@@ -66,26 +65,26 @@ function unpackFrame(v,old){
       !frameValue(p.damage)||!frameValue(p.gift)||!frameValue(p.ping)||!Array.isArray(p.cd)||p.cd.length!==2||!p.cd.every(frameValue))invalid();
    const {look,focusId,gold,builds,damage,cd,gift,ping}=p;return {look,keeper:p.keeper,focusId,gold,builds,damage,cd:cd.slice(),gift,ping};
  });
- g.hands=[deckFor(g.stage,g.seed,0),deckFor(g.stage,g.seed,1)];
  const same=old?.m===g.m&&old.seed===g.seed;
+ g.visitors=same?old.visitors:roomVisitors(g.stage,g.seed,!!v.trip);
+ g.hands=[deckFor(g.stage,g.seed,0),deckFor(g.stage,g.seed,1)];
  g.goal=g.m.goal;g.land=same?old.land:makeLand(g.m,g.seed,true);
  g.zone=v.split?(same&&old.zone||splitLand(g.m,g.land)):null;
  if(v.trip){
    const {cart,drivers}=v.trip;
    if(!rowsOK([cart],1,CART_KEYS.length+4)||!rowsOK(drivers,2,DRIVE_KEYS.length)||drivers.length!==2)invalid();
    const a=fromRow(cart,CART_KEYS);
-   if(![0,1].includes(a.road)||![0,1].includes(a.locked)||(!a.locked&&(a.stop||a.d)))invalid();
-   a.locked=!!a.locked;g.cart=a;
+   g.cart=a;
    if(!countValue(a.stop)||a.stop>4||a.d<0||a.d>g.way.track.length+.01||
       !countValue(a.fuel)||![0,1].includes(a.shield)||
       !countValue(a.sweeps)||a.ward<0||a.ward>GUARD_CD||!cart.slice(-4).every(k=>k===0||k===1))invalid();
-   a.needs=same&&old.cart.road===a.road?old.cart.needs:milestones(g.stage,true,g.seed,!a.road);
+   a.needs=same?old.cart.needs:milestones(g.stage,true,g.seed);
    if(a.fuel>a.needs[4]||a.fuel<a.needs[a.stop])invalid();
    a.rolling=!!cart.at(-4);a.moving=!!cart.at(-3);a.halt=!!cart.at(-2);a.guard=!!cart.at(-1);
    g.goal=g.way.track.at(a.d);
    for(const [i,p] of g.players.entries()){
      const d=fromRow(drivers[i],DRIVE_KEYS);
-     if(drivers[i].some(n=>n<0)||!countValue(d.moves)||d.moves>4||d.bell>BELL_CD)invalid();
+     if(drivers[i].some(n=>n<0)||d.bell>BELL_CD)invalid();
      Object.assign(p,d);
    }
  }
@@ -95,7 +94,7 @@ function unpackFrame(v,old){
    if(s.object){
      const z=g.land.parcels[s.zone];
      if(!z||s.feature!==z.feature||s.x!==z.x||s.y!==z.y||s.max<=0)invalid();
-   }else if(!TOWERS[s.k]||![0,1,2].includes(s.l)||![0,1].includes(s.owner)||!g.hands[s.owner].includes(s.k)||(g.zone&&g.zone.cells[gridKey(s.x,s.y)]!==s.owner)||!PRIORITY[s.mode]||s.reach<0||s.reach>1)invalid();
+   }else if(!TOWERS[s.k]||![0,1,2].includes(s.l)||![0,1].includes(s.owner)||!g.hands[s.owner].includes(s.k)||(g.zone&&g.zone.cells[gridKey(s.x,s.y)]!==s.owner)||s.reach<0||s.reach>1)invalid();
    return s;
  });
  g.crossings=newCrossings(g.m);restoreBanks(g,v.banks);linkBanks(g);

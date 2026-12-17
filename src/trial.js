@@ -9,7 +9,8 @@ const SHOWCASE=[
  [10,1,13,1],[0,0,0,0,0],[11,0,2],[2,0,2,0],[2,7,0],[2,0,0,0],
  [11,0,0],[9,9,2],[0,1,0,1],[2,0,1],[0,1,0,1],[11,2,0],
  [2,7,0,10],[15,24,3,16],[19,12,2,0],[0,0,2,0],[18,0,3,1,2],[2,11,12],
- [0,2,0,0],[2,1,3,1,6],[26,18,24,0,2],[2,1,0,1],[2,14,11,0],[0,2,0,0,0,0]
+ [0,2,0,0],[2,1,3,1,6],[26,18,24,0,2],[2,1,0,1],[2,14,11,0],[0,2,0,0,0,0],
+ ...INVENTIONS.map(row=>row.at(-1))
 ];
 function trialBattle(k,level,listen=null){
  const q=TOWERS[k],id=q.id,fx=[];
@@ -41,6 +42,12 @@ function trialBattle(k,level,listen=null){
  if(id==='peach'){t.energy=27-5*level;add(TYPES.pea,464,79)}
  if(id==='clover')t.shots=3;
  if(id==='fan'||id==='clock')t.shots=2;
+ if(id==='lucky'||id==='palette'||id==='bubble')add(TYPES.water,469,91);
+ if(id==='coil')add(TYPES.water,253,250);
+ if(id==='ufo')add(TYPES.rocket,263,76);
+ if(id==='genie')t.energy=3;
+ if(id==='forge')t.stock=2;
+ if(id==='glove'||id==='water')t.shots=id==='glove'?2:3;
  if(id==='lantern')add(TYPES.aloe,254,78);
  if(id==='clock')add(TYPES.tomato,474,79);
  if(['osmanthus','aloe','berry','willow'].includes(id)){
@@ -57,7 +64,7 @@ function trialBattle(k,level,listen=null){
    const skin=type===0&&types.length>=4?looks[basic++]:type;
    const target=g.spawn(type,0,lead+base+first.start-i*first.gap,1,false,g.wave,skin);
    if(type===12)target.pulse=.76;
-   if(id==='lemon'||id==='pineapple'||id==='kettle')target.shield=.33*target.max;
+   if(id==='lemon'||id==='pineapple'||id==='kettle'||id==='ufo')target.shield=.33*target.max;
    if(type===15)target.hide=2.2;
    if(id==='stamp'){target.hp*=3;target.max*=3;target.pace*=1.35}
    if(id==='onion'&&type===5)target.dash=1.2;
@@ -168,15 +175,15 @@ function visitorTrial(skin,listen=null){
  // Only put towers in a visitor's lane if they're part of the move.
  // Place the target by the casting position so a short slam really hits,
  // and give the ice dragon two visible targets for its two-wing sweep.
- const needsTower=[9,11,17,19,22,31,33,48,49].includes(skin);
+ const needsTower=[9,10,11,13,17,19,22,23,31,33,48,49].includes(skin);
  const y=needsTower?231:202;
  const path=makeRoute(skin===37?[[-268,202],[440,202],[440,124],[1080,124]]:[[-268,y],[360,y],[572,y],[1056,y]],39);
- g.sites=[];g.hero=-1;g.m={...STAGES[0],paths:[path]};
+ g.sites=[];g.visitorDemo=true;g.hero=-1;g.m={...STAGES[0],paths:[path]};
  g.goal=path.end;g.heroCool=100;g.wave=6;g.play='wave';
  g.plan={time:20,events:[]};g.pointer=0;
- const tx=skin===11?270:skin===48?293:338;
- const ty=[9,17,22,31,49].includes(skin)?85:100;
- const t=newSite(++g.serial,tx,ty,skin===19?TYPES.sun:TYPES.pea,0);
+ const tx=skin===11?270:skin===13?215:skin===23?388:skin===48?293:338;
+ const ty=[9,17,22,31,49].includes(skin)?85:skin===23?128:100;
+ const t=newSite(++g.serial,tx,ty,skin===19?TYPES.sun:skin===23?TYPES.rocket:TYPES.pea,0);
  t.cool=t.timer=30;
  if(needsTower)g.sites.push(t);
  if(skin===48){
@@ -188,22 +195,30 @@ function visitorTrial(skin,listen=null){
  if(skin===0||skin===1){
    spawn(0,139);spawn(0,48);spawn(0,328);
  }
- if([4,6,7,16,21,24,26,27,29,30,34,36,40,42,43,45,46,53].includes(skin)){
-   const friend=spawn(skin===16?16:skin===26?18:0,skin===27?122:327);
+ if([4,6,7,12,16,20,21,24,26,27,29,30,34,36,40,42,43,45,46,53].includes(skin)){
+   const friend=spawn(skin===16?16:skin===26?18:0,skin===27||skin===12?122:327);
    friend.pace=star.pace;friend.hp*=.46;friend.pulse=30;
    if(skin===30){friend.slow=.5;friend.cold=5}
-   if(skin===40)friend.expose=friend.sauce=5;
+   if(skin===40||skin===20)friend.expose=friend.sauce=5;
    if([6,7,42,43].includes(skin)){
      const buddy=spawn(4,115);buddy.pace=star.pace;buddy.pulse=2.27;
    }
  }
- if(skin===51)g.sites.push({object:true,feature:16,x:408,y:98,hit:0,flash:0});
+ if(skin===50)star.mark=3;
+ if(skin===51)g.sites.push({object:true,feature:16,x:339,y:102,hp:115,max:220,hit:0,flash:0});
  if(skin===35)g.field('mine',430,202,9,59,31,t);
  if([19,46,53].includes(skin))star.hp*=.64;
  return {g,t,skin,star,fx,clock:0,dt:0,prepared:false,canvas:$('trialBoard')};
 }
 function visitorStep(d){
  const {g,t,star:e,skin:k}=d;
+ // Time a real incoming pea before the jump and a rocket wind-up before the splash.
+ if(k===13&&!d.fired&&e.pulse<=.13){
+   d.fired=true;t.aim=throwAngle(t,e);t.jump=.2;g.launch(t,e,18,t);
+ }
+ if(k===23&&!d.fired&&e.hop>0&&e.hop<=.1){
+   d.fired=true;t.cool=Math.min(.16,TECHNIQUE[t.k].load);
+ }
  // A hit, a chill or an ally already in need of help sets up passive moves.
  if(!d.prepared&&g.time>=1.19){
    d.prepared=true;

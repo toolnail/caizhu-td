@@ -112,13 +112,13 @@ test('focus order, structure attack rewards, shielded chest and manual clearing'
  assert.ok(!h.getSite(chest.id));assert.ok(pea.shots>0);assert.equal(h.players[0].gold-m,85);
  const test=game(),small=test.spawn(0,0,115),nurse=test.spawn(4,0,116),end=test.spawn(0,0,250),fast=test.spawn(1,0,198);
  const caster=add(test,'tea',small,28);assert.equal(test.targets(caster)[0],end);
- caster.mode=1;assert.equal(test.targets(caster)[0],nurse);caster.mode=2;assert.equal(test.targets(caster)[0],fast);
- caster.mode=3;assert.equal(test.targets(caster)[0],nurse);
+ assert.equal(test.act(0,{op:'focus',id:nurse.id}),'');assert.equal(test.targets(caster)[0],nurse);
+ test.hit(nurse,1e6,caster);assert.equal(test.targets(caster)[0],end);
 });
 test('outfit effects: resources, skills, clearing, defenses and contextual damage',()=>{
  const p=game(1);const cost=p.players[0].gold;
  for(let i=0;i<12;i++)p.hit(p.spawn(0,0),1e4);
- assert.equal(p.players[0].gold-cost,12*7+35);
+ assert.equal(p.players[0].gold-cost,12*8+35);
  const a=game(2);a.wave=2;a.hp=10;a.reward();assert.equal(a.hp,11);
  const strong=game(3),plant=add(strong,'pea',{x:375,y:200});assert.equal(strong.attackPower(plant),15*1.10);
  strong.hp=5;assert.equal(strong.attackPower(plant),15*1.18);
@@ -127,7 +127,7 @@ test('outfit effects: resources, skills, clearing, defenses and contextual damag
  assert.ok(bunny.baseRange(0)<game(0).baseRange(0));
  bunny.hit(visitor,100,add(bunny,'pea',visitor));assert.equal(visitor.max-visitor.hp,122);
  const gardener=new Battle(0,1,7),tree=gardener.sites.find(s=>s.feature>=1&&s.feature<6);
- gardener.hit(tree,25,gardener.sites[0]);assert.equal(tree.max-tree.hp,40);
+ gardener.hit(tree,25,require('./common.cjs').purchase(gardener));assert.equal(tree.max-tree.hp,40);
  const panda=game(8);for(let i=0;i<2;i++)panda.walk(panda.spawn(0,0,panda.m.paths[0].length-.1),STEP);
  assert.equal(panda.hp,MAXHP-1);
  const jacket=game(9),web=ready(jacket,9),t=add(jacket,'pea',web);jacket.enemySkill(web,STEP);assert.equal(t.web,1.65);

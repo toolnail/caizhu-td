@@ -11,7 +11,7 @@ const FEATURES=[
  ['drum','菜猪鼓楼','擂鼓','每 4 秒鼓舞周围敌人，加速 28%，持续 2.5 秒。洋葱可以打断鼓舞。',750,30,194,4],
  ['well','森林药泉','泉水','每 5 秒给附近受伤的敌人回复 13% 生命，并清洗玫瑰刺。集中火力，别让它们久留。',765,33,186,5],
  ['forge','护盾工坊','制盾','每 5 秒为附近最多 3 只敌人套盾。用柠檬把护盾化成酸雾。',890,38,202,5],
- ['nest','织线小屋','接应','每 9 秒派一名迷你织线宝宝赶来缠住炮塔。芦荟能清除毛线。',710,28,0,9],
+ ['nest','织线小屋','接应','每 9 秒派一名迷你宝宝。单人会遇到织线宝宝，双人从本局阵容中派出。',710,28,0,9],
  ['lantern','迷雾灯笼','隐身','每 4 秒释放薄雾，让附近的敌人潜行 2 秒。手动集火、近距离攻击和洋葱都有效。',660,27,177,4],
  ['totem','回声图腾','复生','每 8 秒可让附近一只倒下的普通敌人以少量生命再跑一次。迷你队员和首领无法复生。',900,39,166,8],
  ['mill','霜风磨坊','冻土','每 6 秒吹出冷风，令附近的植物短暂停火。芦荟的保护可以防住它。',805,35,183,6],
@@ -64,16 +64,45 @@ function nearestLane(m,pt){
  });
  return {route,d};
 }
-function makeLand(m,seed,duo){
+// Choose a doorway and a safe exit together. Caching the route geometry
+// keeps the room seed in charge of the parcel, not the other way around.
+const burrows=new WeakMap();
+function tunnelOptions(m){
+ if(burrows.has(m))return burrows.get(m);
+ const spans=crossingPlan(m),options=[];
+ for(const [route,road] of m.paths.entries()){
+   const length=road.join||road.length,leap=Math.min(length*(m.track?.34:.22),495);
+   for(let exit=258;exit<=length-4*TILE;exit+=12){
+     const end=road.at(exit);
+     if(!awayFromEnds(m,end,3.25*TILE))continue;
+     const d=Math.round(cap(exit-leap,48,Math.min(exit-206,length*.45)));
+     const start=road.at(d);
+     const score=Math.min(315,Math.sqrt(dist2(start,end)))*.56-Math.abs(leap-(exit-d))*.71-
+       (spans.some(b=>near(b,end,92)||near(b,start,82))?180:0)-
+       (m.paths.some(p=>near(p.first,end,128))?120:0)-Math.abs(d-length*.26)*.19;
+     options.push({route,d,exit,start,score});
+   }
+ }
+ if(!options.length)throw Error('没有安全的地道出口 '+m.name);
+ burrows.set(m,options);return options;
+}
+function tunnelAt(m,p,preferred){
+ let best=-Infinity,lane;
+ for(const o of tunnelOptions(m)){
+   const distance=Math.sqrt(dist2(p,o.start));
+   const v=o.score+(o.route===preferred?230:0)-distance*.64-Math.max(0,distance-151)*5;
+   if(v>best){best=v;lane=o}
+ }
+ return {score:best,route:lane.route,d:lane.d,exit:lane.exit};
+}
+function makeLand(m,seed,duo,saved=false){
  const rand=rngSeed(seed^m.seed),candidates=sceneryPlots(m);
- const occupied=firstPlots(m),pads=occupied.filter(a=>a.k>=0).map(({x,y})=>({x,y}));
- const chest=occupied.find(a=>a.k<0);
+ const {slots,chest}=clearings(m),pads=slots.map(({x,y})=>({x,y}));
  const parcels=[];
- const reserve=[...occupied];
- // Secure one light, adjacent obstacle per starting tower before allocating
- // camps or empty pads. Even the shortest range can open a new slot.
+ const reserve=chest?[...slots,chest]:[...slots];
+ // Keep a light obstacle near each clearing so early expansion stays affordable.
  const firstClear=[];
- for(const [i,t] of occupied.slice(0,2).entries()){
+ for(const [i,t] of slots.entries()){
    const p=closestPoint(candidates.filter(p=>!reserve.some(a=>p.x===a.x&&p.y===a.y)),t);
    if(p&&near(t,p,TILE*1.42)){
      firstClear.push({x:p.x,y:p.y,feature:i?16:15});reserve.push(p);
@@ -97,7 +126,8 @@ function makeLand(m,seed,duo){
    const route=(j+(seed>>>0)%m.paths.length)%m.paths.length,path=m.paths[route];
    const length=m.track?path.join:path.length;
    const aim=path.at(length*(isDoor?.26:.36+.15*j));
-   const pt=place((p,space)=>Math.min(185,space)*.23-Math.sqrt(dist2(p,aim))+rand()*30,103);
+   const pt=place((p,space)=>Math.min(185,space)*.23+
+     (isDoor&&!saved?tunnelAt(m,p,route).score:-Math.sqrt(dist2(p,aim)))+rand()*30,103);
    if(!pt)continue;
    const lane=nearestLane(m,pt);
    if(m.track){
@@ -105,26 +135,12 @@ function makeLand(m,seed,duo){
      lane.d=Math.min(length*.38,Math.max(32,lane.d));
    }
    if(isDoor){
-     lane.route=route;
-     let best=Infinity;
-     for(let d=length*.11;d<=length*.43;d+=10){
-       const entry=path.at(d);
-       const score=Math.sqrt(dist2(entry,pt))+.08*Math.abs(length*.26-d)+
-         (crossingPlan(m).some(b=>near(b,entry,92))?500:0);
-       if(score<best){best=score;lane.d=num(d)}
-     }
-     const start=path.at(lane.d);
-     lane.exit=lane.d+num(Math.min(length*(m.track?.35:.22),526));
-     let merit=-Infinity;
-     for(let d=lane.d+302;d<=Math.min(length*.72,lane.d+570);d+=15){
-       const end=path.at(d);
-       const v=Math.min(360,Math.sqrt(dist2(start,end)))*.43+Math.min(220,Math.sqrt(dist2(end,m.goal)))+
-         Math.min(...m.paths.map(p=>Math.min(162,Math.sqrt(dist2(end,p.first)))))-Math.abs(lane.exit-d)*.58-
-         (crossingPlan(m).some(b=>near(b,end,92))?500:0);
-       if(v>merit){merit=v;lane.exit=d}
-     }
+     const dest=tunnelAt(m,pt,route);
+     lane.route=dest.route;lane.d=dest.d;lane.exit=dest.exit;
    }else if(feature===10){
-     lane.d=Math.min(lane.d,m.paths[lane.route].length*.48);
+     const road=m.paths[lane.route],limit=road.join||road.length;
+     // Advertise the same safe position that a click on the hut will show.
+     lane.d=arrivalDistance(m,road,Math.min(lane.d,limit*.48),limit,null)??0;
    }
    parcels.push({...pt,feature,...lane,opens:j===0?1:j*3+1});
  }
@@ -188,14 +204,20 @@ function makeLand(m,seed,duo){
    if(!p.cells)p.cells=[gridKey(p.x,p.y)];
    for(const cell of p.cells)byCell[cell]=i;
  }
- // Append the clear verge without consuming RNG or changing the opening towers.
+ // Append the clear verge without consuming RNG or changing the central clearings.
  const scenery=new Set(candidates.map(p=>p.index));
  for(const p of plots(m))if(!scenery.has(p.index))pads.push({x:p.x,y:p.y});
  return {pads,parcels,byCell,bridges};
 }
+function featureHealth(feature,cells=1,grade=0){
+ // Light clearings still open in a few hits. Solid and multi-cell parcels
+ // take a deliberate investment without multiplying durability per tile.
+ const sturdy=[0,1,2,4,14,17,18,19,20,21,22,25].includes(feature);
+ const scale=isCamp({object:true,feature})?1.07:(sturdy?1.17:1.055)+(cells>1?.08:0);
+ return num(FEATURES[feature].hp*scale*(feature===0?1:1+.05*grade));
+}
 function newBlock(id,z,m){
- const info=FEATURES[z.feature];
- const hp=num(info.hp*(z.feature===0?1:1+.05*m.grade));
+ const hp=featureHealth(z.feature,z.cells?.length,m.grade);
  return {id,x:z.x,y:z.y,k:-1,owner:-1,object:true,hp,max:hp,hit:0,feature:z.feature,zone:z.zone,
     opens:z.opens||0,pulse:z.feature===12?0:1.4,flash:0};
 }

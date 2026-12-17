@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),{test}=require('node:test');
-const {Battle,COLS,ROWS,TILE,onVerge,STAGES,EXPRESS,gridCenter,gridKey,plots,groundError,
+const {purchase,Battle,COLS,ROWS,TILE,onVerge,STAGES,EXPRESS,gridCenter,gridKey,plots,groundError,
   TYPES,viewFrame,unpackFrame,TOWERS}=require('./common.cjs');
 
 const board=Array.from({length:COLS*ROWS},(_,i)=>gridCenter(i%COLS,Math.floor(i/COLS)));
@@ -14,7 +14,7 @@ const on=(g,p)=>g.sites.find(t=>!t.object&&t.x===p.x&&t.y===p.y);
 // future entry, the first/last point and the entire moving goal's journey.
 function walked(m){
  const path=new Set();
- for(const route of m.track?m.ways.flatMap(w=>[...w.paths,w.track]):m.paths){
+ for(const route of m.track?[...m.paths,m.track]:m.paths){
    const count=Math.ceil(route.length/2);
    for(let i=0;i<=count;i++){
      const p=route.at(route.length*i/count);
@@ -25,7 +25,7 @@ function walked(m){
  return path;
 }
 function clearAll(g){
- const t=g.sites.find(s=>!s.object);
+ const t=purchase(g);
  for(const s of g.sites.slice())if(s.object){
    const z=g.land.parcels[s.zone];
    for(const i of z.cells)assert.ok(g.placeError(board[i].x,board[i].y));
@@ -52,13 +52,13 @@ test('every cell outside the walking paths is eligible, all the way to the edges
    }
  }
 });
-test('Windmill Path opens 60 clear cells including the outer garden, 8 verges and all future decks',()=>{
+test('Windmill Path opens 62 open cells including all verges and future decks',()=>{
  const g=gameFor(EXPRESS[0],false);
  assert.equal(g.m.name,'风车小路');
- assert.equal(plots(g.m).length,96);
- assert.equal(available(g).length,60);
+ assert.equal(plots(g.m).length,102);
+ assert.equal(available(g).length,62);
  assert.equal(available(g).filter(onVerge).length,44);
- assert.deepEqual(available(g).filter(p=>!onVerge(p)).map(coord),'I2 H3 D4 G5 H5 K5 L5 B6 D6 E6 E7 F7 G7 L7 M7 E8'.split(' '));
+ assert.deepEqual(available(g).filter(p=>!onVerge(p)).map(coord),'I2 F3 G3 H3 J3 D4 I5 K5 L5 B6 D6 E6 H7 J7 K7 L7 M7 G8'.split(' '));
  g.players[0].gold=6000;
  for(const p of available(g))assert.equal(use(g,0,p),'',coord(p));
  assert.equal(available(g).length,0);
@@ -105,13 +105,13 @@ test('clear every footprint, fill all grass simultaneously and reject every road
    assert.deepEqual(available(g),plots(m));
  }
 });
-test('a move releases the previous square immediately for the other player on every escort map',()=>{
+test('selling releases the previous square immediately for the other player on every escort map',()=>{
  for(const m of EXPRESS){
-   const g=gameFor(m,true),t=g.sites.find(t=>!t.object&&t.owner===0);
-   const home={x:t.x,y:t.y},b=g.land.bridges[2];
+   const g=gameFor(m,true),t=purchase(g);
+   const home={x:t.x,y:t.y};
    const view=unpackFrame(json(viewFrame(g)));
-   assert.equal(g.act(0,{op:'move',id:t.id,x:b.x,y:b.y}),'');
-   assert.equal(g.placeError(home.x,home.y),'');assert.ok(g.placeError(b.x,b.y));
+   assert.equal(g.act(0,{op:'sell',id:t.id}),'');
+   assert.equal(g.placeError(home.x,home.y),'');
    const updated=unpackFrame(json(viewFrame(g)),view);
    assert.equal(updated.placeError(home.x,home.y),'');
    assert.deepEqual(available(updated),available(g));

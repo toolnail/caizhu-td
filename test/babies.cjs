@@ -1,4 +1,5 @@
 'use strict';
+const {purchase}=require('./common.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {Battle,HERO,CAST,STEP,TILE,TOWERS,TYPES,newSite,STAGES,EXPRESS,buildWave,isObstacle,viewFrame,unpackFrame,validFrame,Room}=require('./common.cjs');
@@ -22,8 +23,8 @@ test('36 keeper abilities and 36 named enemy moves map to 36 actually spawned ou
  for(const field of ['tag','tip'])unique(babies.map(e=>e[field]),36);
  for(const field of ['skin','pass','desc'])unique(HERO.map(e=>e[field]),36);
  const encountered=new Set();
- for(const m of [...STAGES,...EXPRESS])for(let w=1;w<=m.waves;w++){
-   for(const e of buildWave(m.stage,w,false,true,159+m.stage,!!m.track).events)encountered.add(e.skin);
+ for(const m of [...STAGES,...EXPRESS])for(let w=1;w<=m.waves;w++)for(const offset of [0,114,311,1092]){
+   for(const e of buildWave(m.stage,w,false,true,159+m.stage+offset,!!m.track).events)encountered.add(e.skin);
  }
  for(const b of babies){
    assert.ok(encountered.has(b.type),b.name);
@@ -162,7 +163,7 @@ test('guardian talents reward accurate shots, resource planning, obstacle cleari
 });
 test('two keeper talents work together, activate once per wave and travel with a reconnect',()=>{
  const room=new Room(()=>.368,true);room.enter(0);room.enter(1);
- const g=room.game,first=g.sites[0];
+ const g=room.game,first=purchase(g);
  const choose=(w,k)=>assert.equal(g.act(w,{op:'look',k}),'');
  choose(0,25);choose(1,25);
  almost(first.perk,.12);
@@ -180,7 +181,7 @@ test('two keeper talents work together, activate once per wave and travel with a
 });
 test('the guest sees moon shadow, frost and named moves on real room frames',()=>{
  const room=new Room(()=>.168,true);room.enter(0);room.enter(1);const g=room.game;g.nextWave();
- const t=g.sites[0];
+ const t=purchase(g);
  for(const skin of [49,48]){
    const e=g.spawn(CAST[skin].role,0,0,1,false,1,skin);
    e.x=t.x;e.y=t.y;e.pulse=0;g.enemySkill(e,STEP);

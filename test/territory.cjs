@@ -31,21 +31,25 @@ test('one 50/50 draw per round, no redraw after rejoin, both modes reroll',()=>{
  }
  for(const escort of [false,true])assert.equal(new Battle(0,1,0,()=>{},false,8,escort,{split:true}).zone,null);
 });
-test('every split divides buildable land to within one cell and gives each starter a lane and a clearing',()=>{
+test('every split divides buildable land to within one cell and gives both players an open patch covering a lane and a clearing',()=>{
  const directions=new Set();
  for(const m of [...STAGES,...EXPRESS])for(const seed of [0,1,36,911,1307141,2147483647]){
    const g=sample(true,!!m.track,m.stage,seed),zone=g.zone,grass=plots(g.m);
    const counts=[0,0],starts=g.sites.filter(t=>!t.object);
    directions.add(zone.vertical);
-   assert.equal(starts.length,2);assert.equal(zone.cells.length,COLS*ROWS);
+   assert.equal(starts.length,0);assert.equal(zone.cells.length,COLS*ROWS);
    for(const q of grass)counts[zone.cells[q.index]]++;
    assert.ok(Math.abs(counts[0]-counts[1])<=1,m.name);
    assert.deepEqual(zone,unpackFrame(copy(viewFrame(g))).zone);
-   for(const s of starts){
-     assert.equal(zone.cells[gridKey(s.x,s.y)],s.owner);
-     assert.equal(g.section(s.x,s.y),null);
-     assert.ok(m.paths.some(p=>p.distance2(s.x,s.y)<g.radius(s)**2),m.name);
-     assert.ok(g.sites.some(t=>isObstacle(t)&&g.canReach(s,t)),m.name);
+   for(const owner of [0,1]){
+     const k=g.hands[owner][0];
+     const pad=grass.find(p=>!g.placeError(p.x,p.y,owner)&&m.paths.some(r=>r.distance2(p.x,p.y)<g.rangeAt(k,p)**2)
+       &&g.sites.some(t=>isObstacle(t)&&Math.hypot(p.x-t.x,p.y-t.y)<g.rangeAt(k,p)));
+     assert.ok(pad,m.name+' open purchase '+owner);
+     const s=require('./common.cjs').purchase(g,owner,k,pad);
+     assert.equal(zone.cells[gridKey(s.x,s.y)],owner);
+     assert.ok(g.sites.some(t=>isObstacle(t)&&g.canReach(s,t)));
+     starts.push(s);
    }
    // Ownership covers the entire footprint, even after a shared tree falls.
    for(const s of [...g.sites])if(s.object)g.freeLand(s,0);
@@ -58,7 +62,7 @@ test('every split divides buildable land to within one cell and gives each start
  }
  assert.equal(directions.size,2);
 });
-test('room rejects cross-border planting and transfer even if client forges owner or split flag',()=>{
+test('room rejects cross-border planting even if client forges owner or split flag',()=>{
  for(const escort of [false,true])for(const split of [true,false])for(const owner of [0,1]){
    const r=rollRoom([.85,.85,split?.85:.17],escort),g=r.game;
    const order=cmd=>r.command(owner,{round:1,seq:r.lastCmd[owner]+1,owner:1-owner,split:false,...cmd});
@@ -76,14 +80,6 @@ test('room rejects cross-border planting and transfer even if client forges owne
    const t=g.sites.at(-1);
    assert.equal(t.owner,owner);assert.equal(p.gold,before-price);
    assert.equal(t.x,(split?mine[0]:other).x);
-   if(!escort)continue;
-   const move=q=>order({op:'move',id:t.id,x:q.x,y:q.y});
-   if(split){
-     const state=copy(viewFrame(g));
-     assert.match(move(other),/队友/);assert.deepEqual(copy(viewFrame(g)),state);
-   }
-   assert.equal(move(mine[1]),'');assert.equal(p.moves,0);
-   assert.equal(t.x,mine[1].x);assert.equal(t.y,mine[1].y);assert.equal(p.gold,before-price);
    assert.deepEqual(unpackFrame(copy(r.frame().state)).zone,g.zone);
  }
 });

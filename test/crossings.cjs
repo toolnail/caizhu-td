@@ -9,7 +9,7 @@ function tower(g,pt,owner=0,k=0){
  g.sites.push(t);g.updateAura();return t;
 }
 
-test('both bridge mechanisms stay on an approach road with usable banks and off both cart routes',()=>{
+test('both bridge mechanisms stay on an approach road with usable banks and off the delivery track',()=>{
  const types=new Set();
  for(const m of [...STAGES,...EXPRESS]){
    const bs=crossingPlan(m);
@@ -21,7 +21,7 @@ test('both bridge mechanisms stay on an approach road with usable banks and off 
      assert.ok(near(b,m.paths[b.route].at(b.d),4));
      assert.ok(!plots(m).some(q=>q.index===b.index));
      assert.ok(byBank({m},b).length>=2);
-     if(m.track)for(const w of m.ways)assert.ok(w.track.distance2(b.x,b.y)>=105**2,m.name);
+     if(m.track)assert.ok(m.track.distance2(b.x,b.y)>=105**2,m.name);
    }
  }
  assert.equal(types.size,9);

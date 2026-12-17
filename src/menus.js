@@ -26,7 +26,7 @@ function dialog(id,title,icon,body,cls='',head='',close='back'){
  const v=$('veil');
  if(!modal)lastTrigger=document.activeElement;
  // Solo freezes the scene behind a dialog. Remove transient placement ink first.
- if(game&&(picked>=0||point||aim==='move'||aim==='chooseTower'||bridgePin>=0)){
+ if(game&&(picked>=0||point||bridgePin>=0)){
    clearSelection();refreshHUD(true);drawScene();
  }
  modal=id;v.hidden=false;
@@ -46,7 +46,7 @@ function backDialog(){
    case 'end':return;
    case 'trial':trial=null;guide();return;
    case 'waiting':case 'connecting':leaveRoom();lobby();return;
-   case 'leave':case 'restart':case 'settings':case 'guide':case 'wardrobe':case 'support':
+   case 'leave':case 'restart':case 'settings':case 'guide':case 'wardrobe':case 'support':case 'music':
      if(backTo==='wardrobe'){backTo=wardrobeParent;wardrobe();return}
      if(backTo==='pause'){pauseMenu();return}
      if(backTo==='settings'){settingsMenu();return}
@@ -88,8 +88,8 @@ function lobby(fill='',reason=''){
  <div class="coop-columns">
   <section class="coop-left">
    <div class="lobby-art">${Art.tag('b9')}${Art.tag('egg0')}${Art.tag('e0_1')}</div>
-   <h3>${mobile?'一起守护咸鸭蛋':menuEscort?'双人选路，护送蛋车':'两个人，守住一颗蛋'}</h3>
-   <p>${mobile?'输入房间码加入房主的对局。<br>玩法和地图由房主的手机同步。':menuEscort?'击退抢蛋队，蛋车沿途分段前进。<br>近路省推力，绕路在第 1、3 站拿盾。':'选好塔点加号放下，点障碍集火。<br>和队友相邻放不同塔，攻击 +12%。'}</p>
+   <h3>${mobile?'一起守护咸鸭蛋':menuEscort?'合力护送蛋车回家':'两个人，守住一颗蛋'}</h3>
+   <p>${mobile?'输入房间码加入房主的对局。<br>玩法和地图由房主的手机同步。':menuEscort?'击退抢蛋队，蛋车沿途分段前进。<br>第 1、3 站补盾，沿途照看前后两端。':'选好塔点加号放下，点障碍集火。<br>和队友相邻放不同塔，攻击 +12%。'}</p>
    <small>全图或分区各半 · 每人抽 5 张 · ${PREP} 秒开波</small>
   </section>
   <section class="coop-right">
@@ -205,10 +205,6 @@ function preview(m){
      });
    }
    if(m.track){
-     if(m.ways){
-       c.setLineDash([15,22]);c.strokeStyle='#246e83';c.lineWidth=11;
-       strokeBranch(c,m.ways[1].track,m.track);
-     }
      c.beginPath();for(const p of m.track.pts)c.lineTo(p.x,p.y);
      c.setLineDash([20,28]);c.strokeStyle='#ba4421';c.lineWidth=13;c.stroke();c.setLineDash([]);
      Art.paint(c,'cart2',m.goal.x,m.goal.y-8,173);
@@ -257,11 +253,11 @@ function openGuide(k=picked>=0?picked:game?.duo?game.hands[me][0]:group*6){
  backTo=modal==='pause'?'pause':'';
  const pinned=game?.crossings.find(b=>b.index===bridgePin);
  if(pinned){bookTab=2;bookPage=4;bookItem=pinned.kind}
- else{bookTab=0;bookPage=game?Math.floor(k/6):0;bookItem=game?k:0}
+ else{bookTab=0;bookPage=game?Math.floor(k/6):HOME_GROUP;bookItem=game?k:HOME_GROUP*6}
  guide();
 }
 const BOOK_CATS=[CATEGORIES,['巡游','街坊','摇铃','童话','菜猪','盛装猪'],['敌营','障碍宝箱','林间草木','四季风物','机关桥']];
-const badgeNames=['初苗','成长','满级'];
+const badgeNames=['一级','二级','满级'];
 const CAST_PAGES=[9,27,18,45,0,36];
 function browseEntries(){
  if(bookTab===2)return [FEATURES.slice(6,14),FEATURES.slice(0,6),FEATURES.slice(14,20),FEATURES.slice(20,26),CROSSINGS][bookPage];
@@ -288,17 +284,17 @@ function guideDetail(q){
      <thead><tr><th>阶段</th><th>花费</th><th>攻击</th><th>射程</th><th>间隔</th></tr></thead>
      <tbody>${q.cost.map((cost,l)=>'<tr><td>'+badgeNames[l]+'</td><td>'+cost+'</td><td>'+q.dmg[l]+'</td><td>'+q.range[l]+'</td><td>'+q.rate[l].toFixed(2)+'s</td></tr>').join('')}</tbody></table>
      <div class="growth">${ico('up',19)} ${q.growth}</div>
-     <div class="field-note"><b>${ico('sprout',22)} 种植建议</b><p>${q.tactic}</p></div>`;
+     <div class="field-note"><b>${ico('sprout',22)} 布阵建议</b><p>${q.tactic}</p></div>`;
    detail+='<div class="row test-row">'+btn('trial:'+q.k,ico('play',20)+'技能演示','btn xs '+(game?'green':'primary'))+
        (game&&!game.finished&&(!game.duo||game.hands[me].includes(q.k))?btn('usePlant:'+q.k,ico('sprout',22)+'选用'+q.name,'btn xs primary'):'')+'</div>';
  }else if(bookTab===1){
-   detail=`<p>${q.tip}</p><div class="book-stats"><span>速度<b>${num(q.speed)}</b></span><span>漏过<b>${q.hurt} 心</b></span><span>护甲<b>${num(q.armor*100)}%</b></span></div>
+   detail=`<p>${q.tip}</p><div class="book-stats"><span>速度<b>${num(q.speed)}</b></span><span>漏过<b>${q.hurt} 心</b></span><span>护甲<b>${num(q.armor*100)}%</b></span><span>${game?.duo?'每人得金':'单人得金'}<b>${game?.duo?q.teamGold:q.gold}</b></span></div>
     <div class="field-note"><div class="row"><b>${ico('target',22)} 推荐搭配</b><i class="grow"></i>${btn('visitorTrial:'+q.type,ico('play',20)+'看招式','btn xs green see-move')}</div>
     <div class="counter-pair">${(COSTUME_COUNTER[q.type]||ENEMY_COUNTER[q.role]).map(k=>btn('counter:'+k,Art.tag('p'+k)+TOWERS[k].name,'plain')).join('')}</div></div>`;
  }else{
    const camp=q.id>=CAMP&&q.id<14;
    detail=`<p>${q.tip}</p>
-    <div class="book-stats"><span>基础耐久<b>${q.hp}</b></span><span>单人奖励<b>${q.bounty} 金</b></span>
+    <div class="book-stats"><span>基础耐久<b>${featureHealth(q.id)}</b></span><span>单人奖励<b>${q.bounty} 金</b></span>
     <span>双人各得<b>${Math.ceil(q.bounty*.55)} 金</b></span></div>
     <div class="field-note"><b>${ico('target',22)} 炮塔清障</b><p>轻点${q.name}，射程内的己方炮塔会优先攻击它，再点取消。${camp?'开战前也能集火。打掉后敌人失去这项支援。':'击破后每格能放一座塔。联机时可以分头清理，也可以集火同一处。'}</p></div>`;
  }
@@ -315,18 +311,18 @@ function guide(){
  let body='';
  if(bookTab>=3){
    const help=bookTab===4?[
-    ['flag','把蛋车送回家','沿金色车辙走四段。击退普通来敌加 1 推力，首领加 5，拆敌营加 2。每格推进，攒满冲站。最后一段还要等最后的猪王退场。'],
-    ['target','选一条车道','点右侧选路键或虚线岔路。近路前三段省约 16% 推力。绕路在第 1、3 站各得 1 点盾，最多存 1 点。发车或有人进入车道后锁定。'],
+    ['flag','把蛋车送回家','顶栏的金条是到下一站的推力。击退来敌加 1，首领加 5，拆敌营加 2。攒满就发车，最后一站要先打败猪王。'],
+    ['target','守住车头和车尾','蛋车走金色车道，敌人从彩旗出发。到第 1、3 站自动补充一层护盾，可抵消一次伤害中的 1 点。'],
     ['users','炮塔随车护航','车旁的塔攻速加快。双人各放一座，单人放两种，最多每 10 秒自动震退来敌一次。分区各守一桥，车旁有塔也能触发。'],
     ['bell','别让他们咬到蛋','被围时蛋车刹停。趁红条没走完，点蛋车摇铃弹开追兵，或用霜降争取时间。两人轮流摇铃，各冷却 12 秒。'],
-    ['map','到站换防','开局和中途每站各得 1 次换防。点塔换到路外空格，等级保留。到站刷新两座机关桥，留意新开的侧路。'],
-    ['bolt','掌握时机','冲站时有拦截队空降。两人集火同一来敌，伤害再加 35%。点桥再开图鉴看效果。按 D 选路或换防，V 摇铃。']
+    ['map','沿路布防','开局自选炮塔。守住两边来路，留些金币在下一站布防。到站刷新两座机关桥，留意新开的侧路。'],
+    ['bolt','掌握时机','冲站时有拦截队空降。两人集火同一来敌，伤害再加 35%。点桥再开图鉴看效果。按 V 或点蛋车摇铃。']
    ]:[
-    ['users','双人护蛋','全图共建和分区防守各占一半。分区只在己方半场放塔、换防，清障和射击不受限。每人随机 5 张牌，18 秒后连续出怪。再来一局重抽。'],
+    ['users','双人护蛋','全图共建和分区防守各占一半。分区只在己方半场放塔，清障和射击不受限。每人抽 5 张牌。每局固定 3～4 种宝宝，点「看牌」查看。18 秒后连续出怪。'],
     ['sprout','炮塔清障','路外空格都能放塔。选塔后加号才出现，也可先点空地再选塔。轻点障碍让射程内的炮塔集火，再点取消。击破后得金币，腾出 1 至 4 格。布阵时也能打。'],
     ['flag','共同防守','1P 蓝盆、2P 橙盆，星星表示等级。和队友在 166 步内放不同塔，各加 12% 攻击，同一座塔不叠加。金币各自结算，礼物送 50 金，旗子标记位置。'],
     ['target','守住地道出口','点兔耳洞集火，可看到进出口。趁敌人刨土时冰冻、缠住或击退就能打断。点彩旗看路线，拆掉洞口就能封住近路。'],
-    ['bolt','升级与技能','绿箭头表示可升级。点塔也可切换瞄准顺序或出售。流星雨可直接拖放。队友用霜降冻住来敌，你接流星，每只首次命中多受 50% 伤害。单人可自行连放。'],
+    ['bolt','升级与技能','绿箭头表示可升级。点塔可升级或出售。流星雨可直接拖放。队友用霜降冻住来敌，你接流星，每只首次命中多受 50% 伤害。单人可自行连放。'],
     ['clock','单机与快捷键','单机可暂停、变速，经典守点可挑战无尽。双人 1–5、单人 1–6 选塔，U 升级，Q / E 施法，R 标点，B 图鉴，M 声音，F 倍速，空格暂停。']
    ];
    body='<div class="help-grid">'+help.map(([icon,name,text])=>'<article><h3>'+ico(icon,26)+name+'</h3><p>'+text+'</p></article>').join('')+'</div>';
@@ -334,9 +330,9 @@ function guide(){
    const list=browseEntries();
    if(!list.some(q=>bookNumber(q)===bookItem))bookItem=bookNumber(list[0]);
    const item=list.find(q=>bookNumber(q)===bookItem);
-   const sub=BOOK_CATS[bookTab].map((v,i)=>btn('bookPage:'+i,v,bookPage===i?'on':'')).join('');
+   const sub=(bookTab?BOOK_CATS[bookTab].map((_,i)=>i):SHELVES).map(i=>btn('bookPage:'+i,BOOK_CATS[bookTab][i],bookPage===i?'on':'')).join('');
    body=`<div class="book-layout"><section class="collection">
-     <div class="tabs shelf">${sub}<i class="grow"></i><small>${['48 种','54 款','35 种'][bookTab]}</small></div>
+     <div class="tabs shelf ${bookTab?'':'tower-shelf'}">${sub}${bookTab?'<small>'+(bookTab===1?'54 款':'35 种')+'</small>':''}</div>
      <div class="specimens ${list.length===9?'parade':list.length>6?'compact':''} ${bookTab?'short-labels':''}">${list.map(fieldCard).join('')}</div>
    </section>${guideDetail(item)}</div>`;
  }
@@ -362,6 +358,28 @@ function wardrobe(){
  </aside></div>`,'wardrobe',nav+'<span class="badge">36 套装扮</span>');
  if(keep)$('veil').querySelector('.panel').style.animation='none';
 }
+function musicLink(){return btn('soundtrack',ico('music',26)+'配乐表','plain tune-link')}
+function musicMenu(){
+ const head=Array.from({length:Math.ceil(STAGES.length/8)},(_,page)=>
+   btn('musicPage:'+page,(page*8+1)+'–'+(page*8+8),musicPage===page?'on':'')).join('');
+ const title=game?.duo?'<span class="tag level3">联机进行中</span>':'';
+ const audible=prefs.audio&&prefs.music;
+ function tune(i){
+   const chosen=audible&&previewTune===i;
+   const name=i===HOME_TUNE?'首页':String(i+1).padStart(2,'0')+'　'+EXPRESS[i].name+' / '+STAGES[i].name;
+   return btn('preview:'+i,ico(chosen?'music':'play',31)+'<span>'+name+'<b>'+esc(TRACKS[i].title)+'</b></span>',
+     'tile tune'+(chosen?' active-tune':''),name+' · '+TRACKS[i].title);
+ }
+ let tiles='';
+ for(let i=musicPage*8;i<Math.min(STAGES.length,musicPage*8+8);i++)tiles+=tune(i);
+ const keep=modal==='music';
+ dialog('music','配乐表','music',`<div class="track-list">${tiles}</div>
+   <div class="credits">${tune(HOME_TUNE)}<div>Kevin MacLeod　incompetech.com<br>
+   CC BY 4.0　节选、循环剪辑与音量调整<br>https://creativecommons.org/licenses/by/4.0/</div></div>`,
+   'soundtrack','<div class="tabs">'+head+'</div>'+title+
+   '<span class="note">'+(audible?'点曲名试听':'声音已关闭')+'</span>');
+ if(keep)$('veil').querySelector('.panel').style.animation='none';
+}
 function preferenceRows(){
  const opts=[['audio','游戏声音'],['music','背景音乐'],['reduce','减少动效']];
  return '<div class="row prefs">'+opts.map(([k,name])=>btn('pref:'+k,name+'<strong>'+(prefs[k]?'开':'关')+'</strong>','slip switch'+(prefs[k]?' yes':''))).join('')+'</div>';
@@ -381,7 +399,7 @@ function pauseMenu(){
  <p class="note">${duo?'联机不会暂停。'+(!ROOM_SERVER&&me===0?'房主离开会结束对局。':'离开后同伴仍在防守。'):'自动保存到本波开始前，退出后可继续。'}</p>
  <div class="row menu-foot">${btn(duo?'leave':'home',ico('home',24)+(duo?'离开房间':'保存并返回'),'btn '+(duo?'danger':''))}
  ${!ANDROID?btn('support',ico('heart',21)+'赞赏作者','plain'):''}<i class="grow"></i>${btn('back',ico('play',22)+'返回战场','btn primary')}</div>`,'pause',
- duo?'<span class="tag level3">战斗进行中</span>':'');
+ (duo?'<span class="tag level3">战斗进行中</span>':'')+musicLink());
 }
 function settingsMenu(){
  backTo='';
@@ -389,7 +407,7 @@ function settingsMenu(){
  ${btn('support',ico('heart')+'赞赏作者','btn')}
  ${ANDROID?btn('exitApp',ico('home')+'退出游戏','btn'):btn('full',ico('expand')+(document.fullscreenElement?'退出全屏':'全屏游戏'),'btn')}
  </div>
- <p class="note">单机进度保存在本机。双人对局中请保持网络连接。</p>`,'pause');
+ <p class="note">单机进度保存在本机。双人对局中请保持网络连接。</p>`,'pause',musicLink());
 }
 function supportMenu(){
  const copy=ANDROID?'点图放大并截屏，可用微信「扫一扫」从相册选择。':'保存原图后，可用微信「扫一扫」从相册选择。';
@@ -426,7 +444,7 @@ function endScreen(){
  <div><h3>${game.m.name}　<span>${stars}</span></h3>
  <p class="note">${game.cart?'已到 '+game.cart.stop+' / 4 站　'+(duo?'护车 '+game.cart.sweeps+' 次　':''):''}第 ${game.wave} 波　·　${Math.floor(sec/60)} 分 ${sec%60} 秒</p>
  <div class="row book-stats"><span>击退<b>${game.kills} 只</b></span><span>建塔<b>${game.built} 座</b></span><span>剩余<b>${game.hp} 心</b></span></div></div></div>
- ${duo?'<div class="duo-result">'+game.players.map((p,i)=>'<p><b>'+(i+1)+'P '+(i===me?'· 我':'· 同伴')+'</b>　建塔 '+p.builds+' 座　'+(game.cart?'换防 '+p.transfers+' 次　救援 '+p.saves+' 次　':'')+'伤害 '+num(p.damage)+'</p>').join('')+'</div><p id="voteText" class="note"></p>':
+ ${duo?'<div class="duo-result">'+game.players.map((p,i)=>'<p><b>'+(i+1)+'P '+(i===me?'· 我':'· 同伴')+'</b>　建塔 '+p.builds+' 座　'+(game.cart?'救援 '+p.saves+' 次　':'')+'伤害 '+num(p.damage)+'</p>').join('')+'</div><p id="voteText" class="note"></p>':
    '<p class="note">'+(win?game.cart?'全程护送完成！星星和战绩已保存。':'已保存星星。还可以带上现在的炮塔挑战无尽。':game.m.tip)+'</p>'}
  <div class="row menu-foot">
  ${btn(duo?'leaveNow':'home','回到大厅','btn')}<i class="grow"></i>

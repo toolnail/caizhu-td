@@ -1,71 +1,55 @@
 // Animated tower joints. The marker and the soil stay fixed to the cell.
 // A leaf, arm, lens or thrower brings the actual shot to the release point.
-const GLAZE=[
- ['#135579','#229fc0','#91eee7','#184961'],
- ['#9d4121','#ed7734','#ffd485','#823515']
-];
-// The foot of a planter is enamel, its lip sits in front of the stem.
-// Cache the two halves separately. Changing a level adds hardware, never
-// another square portrait around the plant.
+// One coloured enamel band gives the owner at a glance. A single row
+// of one to three lamps replaces the permanent owner tag on every tile.
 const bases=new Map();
 function pedestal(b,s,view,active,top){
- const art=TECHNIQUE[s.k].grip;
- const shape=s.k>=36?3:art==='sling'||art==='fan'?1:['sun','bud','spark','frost'].includes(art)?2:0;
- const scale=b.c===ctx?Math.max(1.5,Math.round(resolution*2)*.5):2;
- const key=[s.owner,+top,+view.duo,s.l,shape,+handheld,scale].join('/');
- let tile=bases.get(key);
- if(!tile){
-   tile=document.createElement('canvas');tile.width=tile.height=80*scale;
-   const c=tile.getContext('2d');c.lineCap='round';c.lineJoin='round';
-   c.scale(scale,scale);c.translate(40,40);
-   paintBase(new GardenInk(c),s,view,shape,top);bases.set(key,tile);
- }
- if(active&&!top)b.ball(0,14,36,19,'#ffec77b3',2.4,0,'#fffce3');
- b.c.drawImage(tile,-40,-40,80,80);
-}
-function paintBase(b,s,view,shape,top){
- const c=b.c,[dark,blue,rim,edge]=GLAZE[s.owner],l=s.l;
- const gold=l===2?'#ffd454':rim,shade=s.owner?'#bd5129':'#11708f';
- if(!top){
-   shadow(c,0,26,33);
-   b.ball(0,21.5,30,10.5,edge,3.12);
-   b.shape('M-31 13 Q-30 26 -20 27 Q0 34 20 27 Q30 26 31 13Z',blue,2.5);
-   b.ball(0,13,31.7,11.2,gold,2.37);
-   b.ball(0,13,27,8.6,dark,1.95);
-   b.ball(0,14,25,6.8,shape===3?'#8a663e':'#8f5d39',1.5);
-   for(const d of [-1,1])b.part(d*24,13,0,()=>{
-     if(shape===3){
-       b.shape('M-5 2 L-2 -7 L2 -9 L8 -6 L9 2 L3 6Z','#c38842',2.1);
-       b.ball(3,-2,3.7,3.7,'#ffdb78',1.54);
-       b.line([[2,0],[4,-3]],'#8e4a2d',1.4);
-     }else if(shape===1){
-       b.shape('M-4 4 Q-11 -5 -7 -16 Q6 -17 8 -6 L5 3Z',shade,2.28);
-       b.ball(1,-5,5.3,5.3,'#f9bb50',2.3);
-       b.ball(.2,-6.4,2.2,1.4,'#fff4b6');
-     }else if(shape===2)b.bloom(1,-4,.89,l?'#ffe388':'#fff3cf');
-     else b.leaf(-4,2,.42,.82,'#97c33c');
-     if(l){
-        b.shape('M-7 5 Q3 5 8 -8 Q12 -2 7 6 Q3 11 -7 10Z',l===2?'#eaa137':blue,1.95);
-        b.stroke('M1 7 Q5 6 8 0',gold,2);
+ const key=2*s.l+s.owner+(top?6:0);
+ let image=bases.get(key);
+ if(!image){
+   image=modelTile(208,2.6,p=>{
+     const owner=s.owner?'orange':'sea',rim=s.owner?'#a44326':'#21567a';
+     if(!top){
+       p.oval(0,23,32,9,'#46351f3c',0);
+       p.cut('M-30 14 Q-31 31 0 31 Q31 31 30 14Z',owner,13,31,2.45,rim);
+       p.oval(0,14,30,11.5,s.l===2?'gold':'white',2.16,0,rim);
+       p.oval(0,14,26.5,8.5,owner,1.42,0,rim);
+       return;
      }
-     if(l===2)b.star(6,-6,.64,'#ffdd47',.17);
-   },d,1);
-   return;
- }
- b.shape('M-31 11 C-25 21 20 22 31 11 L29 18 C22 28 -24 29 -29 18Z',blue,2.15);
- b.stroke('M-27 15 Q-18 21 0 20 Q17 21 27 15',gold,3.35);
- b.stroke('M-26 15 Q-22 18 -15 18 M9 19 L14 18.3','#fffade',1.12);
- b.shape('M-24 20 Q0 26 24 20 L20 27 Q0 34 -20 27Z',dark,1.7);
- if(view.duo){
-   b.ball(-17.5,23,handheld?14.4:12.9,handheld?11.2:9.8,dark,2.48,0,'#fff4d6');
-   inkText(c,(s.owner+1)+'P',-17.5,23.4,handheld?15:12.6,'#fff9e6');
- }
- for(let j=0;j<3;j++){
-   const dx=j*9.2+(view.duo?.3:-9.2);
-   b.part(dx,24.5-.009*dx*dx,0,()=>{
-     if(j<=l)b.star(0,0,l===2?.70:.63,'#ffdb41',-.03);
-     else b.ball(0,.35,2.55,2.25,edge,1.27,0,shade);
+     p.cut('M-29 15 Q0 29 29 15 L27 22 Q0 38 -27 22Z',owner,15,27,1.95,rim);
+     p.stroke('M-26 18 Q0 30 26 18',s.l===2?'#ffe660':'#fff9e3',2.18);
+     for(let i=0;i<=s.l;i++){
+       const x=(i-s.l*.5)*10;
+       p.stud(x,25-x*x*.008,3.87,s.l===2?'gold':'white');
+     }
    });
+   bases.set(key,image);
+ }
+ if(active&&!top)b.ball(0,14,34,18,'#ffec77b3',2.2,0,'#fffce3');
+ b.c.drawImage(image,-40,-40,80,80);
+}
+function workshopRig(c,s,m){
+ const {u,v,aim,load,recoil,kick,spin}=m,id=TOWERS[s.k].id;
+ const b=new ToyInk(c),axial=AXIAL_TOYS.has(id);
+ const pull=axial?load*1.4+kick*4.6:load*3.2+kick*3.88;
+ const bounce=s.jump>.20?Math.sin(Math.PI*(s.jump-.20)/.18)*4:0;
+ const x=-u*pull,y=-7-v*pull-1.02*cos(spin*3+s.id)-bounce;
+ b.rect(-10,-1,20,20,6,'navy',2.2);
+ b.rect(-15,9,30,10,4,s.owner?'orange':'sea',2.07);
+ if(!axial&&(load||kick)){
+   b.at(0,-7,aim,()=>{
+     const length=TECHNIQUE[s.k].radius;
+     b.rect(0,-4,length,8,4,'gold',1.81);
+     b.ball(length,0,4.03+load*1.86,'cream',1.68);
+   });
+ }
+ const tilt=s.jam?.16:0;
+ b.at(x,y,tilt,()=>{
+   drawToyHead(b,s.k,{aim,load,recoil,spin,l:s.l,id:s.id,shots:s.shots,energy:s.energy,stock:s.stock});
+ },1+s.l*.036);
+ if(load>.4&&!prefs.reduce&&!axial){
+   const r=TECHNIQUE[s.k].radius;
+   gleam(c,u*r,v*r-7,7*load,'#fffcbb',spin);
  }
 }
 function drawSite(c,s,view=game,choice=selected){
@@ -79,7 +63,7 @@ function drawSite(c,s,view=game,choice=selected){
  const recoil=j>0&&j<=.20&&s.shots>0?(u<.55?sin(u*PI/.55):-.29*sin((u-.55)*PI/.45)):0;
  const motion=workPose(s,aim,load,recoil,spin),{u:ux,v:uy,flex}=motion;
  const tilt=Math.atan2(uy,Math.max(.04,Math.abs(ux)))*dir;
- const size=((k<36?62:58)+s.l*(k<36?1.48:1.75))*(handheld&&view===game?1.115:1);
+ const size=(72+s.l*1.8)*(handheld&&view===game?1.034:1);
  let {dx,dy}=motion;
  if(j>.2||!s.shots&&j>0)dy-=5*sin(j*10);
  let lean=tilt*.205+sw*.047-(load*motion.bow+recoil*.128)*dir;
@@ -87,6 +71,9 @@ function drawSite(c,s,view=game,choice=selected){
  if(s.protect>0)ring(c,x,y,43,'#378a67','#a8f8c241',2.1,[6,5]);
  b.part(x,y,0,()=>{
    pedestal(b,s,view,selectedPot,false);
+   c.save();c.translate(0,mountDrop(s));
+   if(k>=INVENTION_START)workshopRig(c,s,motion);
+   else{
    if(k<36){
      const vine=k===1?'#388863':k===31?'#438760':'#62983d';
      b.ribbon(0,16,-dx*.45,8,dx,dy+6,vine,5.9,1.78);
@@ -150,9 +137,13 @@ function drawSite(c,s,view=game,choice=selected){
        if(id==='sun'&&s.timer>6.5)Art.paint(c,'coin',13,-15,15);
      });
    }
+   }
+   c.restore();
    pedestal(b,s,view,selectedPot,true);
+   c.save();c.translate(0,mountDrop(s));
    chargeMark(c,s,ux,uy,load,j>.069&&j<=.20&&s.shots>0?(j-.069)/.131:0);
-   forwardRig(b,s,motion);
+   if(k<INVENTION_START)forwardRig(b,s,motion);
+   c.restore();
    if(s.web>0){
      for(let i=0;i<4;i++)b.line([[26*cos(i*PI/4),26*sin(i*PI/4)],[-26*cos(i*PI/4),-26*sin(i*PI/4)]],'#fffef2',1.75);
      for(let i of [11,21])ring(c,0,0,i,'#fffef2','#fff8e537',1.75,[]);
@@ -170,6 +161,7 @@ function drawSite(c,s,view=game,choice=selected){
    }
    if(s.jam>0)b.star(sin(visual*7)*12,-27,1.04,'#fff756',visual*4);
    if(selectedPot){
+     if(k===TYPES.genie||k===TYPES.forge)meter(c,0,29,42,4,k===TYPES.genie?s.energy/6:s.stock/6,'#ffd363');
      if(k===TYPES.peach)meter(c,0,29,42,4,s.energy/(28-s.l*5),'#ff9e8f');
      if(k===TYPES.potato||k===TYPES.tea)meter(c,0,29,42,4,s.stock/(k===TYPES.tea?3:4),'#f9e171');
    }
@@ -179,6 +171,7 @@ function drawSite(c,s,view=game,choice=selected){
 // Read affordability on the final pass. Gold from a kill or a gift can
 // light up the badge without waiting for the tower panel to refresh.
 const badgeTiles=new Map();
+function upgradeMarker(t){return {x:t.x+27,y:t.y-(t.y===Y0?23:29)}}
 function drawUpgradeHints(c){
  if(game.finished)return;
  const scale=resolution>1.22?2:1.5;
@@ -197,7 +190,7 @@ function drawUpgradeHints(c){
      badgeTiles.set(scale,tile);
    }
    const rise=prefs.reduce?0:Math.pow(Math.max(0,sin(visual*3.4)),3)*2;
-   const radius=handheld?25:22;
-   c.drawImage(tile,site.x+30-radius,site.y-32-radius-rise,radius*2,radius*2);
+   const radius=handheld?24:22,{x,y}=upgradeMarker(site);
+   c.drawImage(tile,x-radius,y-radius-rise,radius*2,radius*2);
  }
 }

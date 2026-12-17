@@ -1,5 +1,5 @@
-// The headcount belongs to the map and escort fuel budget. Staging only changes
-// who enters together, from which gate, and the beats between them.
+// Solo uses the full formations. Co-op draws its pig roles from the same
+// formations, with a separate headcount and one set of visitors per room.
 const SQUADS=[
  [0,0,0,0,1,0,0,0,1,0],
  [0,1,0,1,0,0,2,0,0,1,0,1],
@@ -64,14 +64,75 @@ function paradePlan(m,wave,types,gap,rand,escort){
  }
  return {events,time};
 }
+// Draw once per room. This stream is independent of gate order, hands and
+// wave number, so a rejoining phone can reconstruct the same visitors.
+const VISITOR_POOLS=[
+ [16,18,27,28,30,32,34,45],
+ [10,12,13,15,19,20,23,29,31,33,35,47,48,50],
+ [9,17,21,22,24,25,46,49],
+ [11,14,26,51,52,53]
+];
+function roomVisitors(stage,seed,escort){
+ const rand=rngSeed(seed^Math.imul(stage+1,0x85ebca6b)^(escort?0x46c7ba3d:0x3e82ad91));
+ rand();rand();
+ const list=VISITOR_POOLS.map(pool=>pool[Math.floor(rand()*pool.length)]);
+ if(rand()<.5)list.splice(rand()<.60?3:2,1);
+ return list;
+}
+function teamWave(m,wave,seed,escort,rand){
+ const guests=roomVisitors(m.stage,seed,escort),last=wave===m.waves;
+ const boss=last||wave===Math.floor(m.waves/2);
+ // Count the boss inside the budget. The former pair could call six
+ // reinforcements as soon as both crossed half health.
+ const total=13+Math.floor((wave-1)*1.5);
+ const queue=[0],reserve=guests[0],swift=guests[1];
+ const special=guests[2],guard=guests[3];
+ const isHeavy=k=>VISITOR_POOLS[3].includes(k);
+ const children=[reserve,swift];
+ if(wave>=2)children.push(reserve);
+ if(wave>=3&&!isHeavy(special))children.push(special);
+ if(wave>=4&&!boss)children.push(guard??special);
+ if(wave>=5)children.push(reserve);
+ if(wave>=7&&guests.length===4)children.push(special);
+ if(wave>=9&&CAST[swift].role!==1)children.push(swift);
+ if(wave>=11)children.push(reserve);
+ if(wave>=13&&!isHeavy(special))children.push(special);
+ // Limit splitting enemies independently of how long the map lasts.
+ const pigs=SQUADS[Math.min(wave,12)-1].filter(t=>t<8&&t!==3);
+ if(wave>=3)queue.push(3);
+ if(boss)queue.push(8);
+ let i=0;
+ while(queue.length+children.length<total)queue.push(pigs[i++%pigs.length]);
+ // Schedule the actual combat roles; keep the costume attached when the
+ // entrance arranger interleaves two lanes with similar movement speeds.
+ const costumes=new Map(),types=[];
+ function add(skin){
+   const role=CAST[skin].role;
+   if(!costumes.has(role))costumes.set(role,[]);
+   costumes.get(role).push(skin);types.push(role);
+ }
+ const style=rngSeed(seed^Math.imul(wave,0x9e3779b1)^Math.imul(m.stage+1,0x7f4a7c15));
+ for(const [j,type] of queue.entries()){
+   add(type===8?((m.stage+wave)%2?44:8):!j&&wave===1?0:style()<.48?36+type:type);
+   const from=Math.floor(j*children.length/queue.length),to=Math.floor((j+1)*children.length/queue.length);
+   if(to>from)add(children[from]);
+ }
+ // Stretch the cadence on long approaches so several waves don't stack up
+ // around the same bend. Every room sees the same clock including replays.
+ const travel=escort?1:cap(Math.max(...m.paths.map(p=>p.length))/2200,1,1.14);
+ const gap=(escort?.94:1)*Math.max(escort?.645:.58,.945-.021*(wave-1)-.011*m.grade)*(1+(travel-1)*cap((wave-3)/7,0,1));
+ const {events,time}=paradePlan(m,wave,types,gap,rand,escort);
+ for(const e of events)e.skin=costumes.get(e.type).shift();
+ return {events,boss,types:[...costumes.keys()].sort((a,b)=>b-a),time};
+}
 function buildWave(stage,wave,endless=false,duo=false,seed=0,escort=false){
  const m=routeMap(stage,escort),extra=Math.max(0,wave-m.waves),rand=rngSeed(seed+stage*599+wave*1013);
+ if(duo)return teamWave(m,wave,seed,escort,rand);
  const types=SQUADS[Math.min(wave-1,SQUADS.length-1)].slice();
  if(wave>12)for(let i=0;i<Math.min(16,wave-12);i++)types.push(1+Math.floor(rand()*7));
- if(duo)types.push(...(wave<4?[0,1,0]:[1,2,0,3]));
  // Festival outfits rotate by stage. Keep the opening free of healers.
  if(wave>=2){
-   const n=1+Math.floor((wave+m.grade)/3)+(duo?1:0);
+   const n=1+Math.floor((wave+m.grade)/3);
    for(let i=0;i<n;i++){
      const rare=wave<4?[9,10,13,16][Math.floor(rand()*4)]:9+Math.floor(rand()*9);
      const kind=i%3===0&&wave>=4?m.wild:rare;
@@ -84,7 +145,7 @@ function buildWave(stage,wave,endless=false,duo=false,seed=0,escort=false){
  const dress=[18,19,23,21,20,25,22,24,26];
  const i0=Math.floor(rand()*Math.min(3,wave));
  const indices=types.map((v,i)=>[v,i]).filter(([v,i])=>v<=1&&i>0).map(a=>a[1]);
- const count=Math.min(indices.length,1+Math.floor((wave-1)/4)+(duo?1:0));
+ const count=Math.min(indices.length,1+Math.floor((wave-1)/4));
  for(let i=0;i<count;i++){
    const idx=indices[Math.min(indices.length-1,Math.floor((i+.45)*indices.length/count))];
    types[idx]=dress[i===0?(wave-1)%dress.length:(i0+wave-1+i)%Math.min(wave+1,dress.length)];
@@ -92,32 +153,46 @@ function buildWave(stage,wave,endless=false,duo=false,seed=0,escort=false){
  const boss=wave===m.waves||(!endless&&wave===Math.floor(m.waves/2))||(extra>0&&extra%3===0);
  if(boss){
    types.splice(4,0,8);
-   if(!escort&&wave>=m.waves&&(duo||m.grade===3))types.splice(Math.floor(types.length*.63),0,8);
+   if(!escort&&wave>=m.waves&&m.grade===3)types.splice(Math.floor(types.length*.63),0,8);
    if(extra>6)types.splice(10,0,8);
  }
- // Two fixed-goal lanes share their last stretch. Leave space for the
- // returning skill escorts as armour and reinforcements build up after wave 4.
- const regroup=duo&&!escort?1+.085*cap((wave-4)/6,0,1):1;
- const gap=(escort?.94:1)*Math.max(.465,.985-.027*(wave-1)-.012*m.grade)*(duo?.956:1)*regroup;
+ const gap=(escort?.94:1)*Math.max(.465,.985-.027*(wave-1)-.012*m.grade);
  // Introduce the little rider early. Keep costume selection on its own
  // random stream so that it never moves a spawn to a different route.
  if(wave===1)types[Math.min(4,types.length-1)]=10;
  const skins=rngSeed(seed^Math.imul(wave,0x9e3779b1)^Math.imul(stage+1,0x7f4a7c15));
- let slow=Math.floor(skins()*5),fast=Math.floor(skins()*4),royal=0;
+ let courier=false,slow=Math.floor(skins()*5),fast=Math.floor(skins()*4),royal=0;
  const variant=[0,0,0,0,0,0,0,0,0,0,0,52,48,50,51,47,0,0,45,0,0,46,49,0,0,0,53];
  const style=(type,i)=>{
    if(type===8)return (stage+wave+royal++)%2?44:8;
    if(wave===1&&i===0)return 0;
    if(type===0&&skins()<.64)return [27,28,30,32,34][slow++%5];
-   if(type===1&&skins()<.52)return [29,31,33,35][fast++%4];
+   // One courier slot per wave at most. The other quick slots go to pigs.
+   if(type===1&&!courier&&skins()<.23){courier=true;return [29,31,33,35][fast++%4]}
    if(type<9)return skins()<.47?36+type:type;
    return variant[type]&&skins()<.42?variant[type]:type;
  };
  const {events,time}=paradePlan(m,wave,types,gap,rand,escort);
- for(const [i,event] of events.entries())event.skin=style(event.type,i);
- return {events,boss,types:[...new Set(types)].sort((a,b)=>b-a),time};
+ // A second leaper can join the later waves, but a parade must not
+ // consist entirely of sprinters. Preserve headcount and the fuel budget.
+ let leaps=0;
+ for(const [i,event] of events.entries()){
+   if([10,13,23].includes(event.type)&&++leaps>(wave<6?1:2)){
+     const pool=wave<=3?[9,16,18]:[9,14,15,16,17];
+     event.type=pool[Math.floor(skins()*pool.length)];
+   }
+   event.skin=style(event.type,i);
+ }
+ return {events,boss,types:[...new Set(events.map(a=>a.type))].sort((a,b)=>b-a),time};
 }
 function hpAt(m,w,diff,duo){
  const w0=Math.min(m.waves,Math.max(1,w))-1;
- return (111+15.1*w0+1.16*w0*w0)*m.hp*MODES[diff].health*(duo?1.065+.006*w0:1+.015*w0)*Math.pow(1.117,Math.min(200,Math.max(0,w-m.waves)));
+ // Keep an upgrade meaningful even on long lanes. Ramp gradually, without
+ // a separate final-wave jump or a change to solo or endless scaling.
+ const progress=cap((w0-1)/(m.waves-2),0,1);
+ // The two snow courses have little overlapping fire. The terraced
+ // fields also have an unusually short run from the side entrances.
+ const lanes=m.stage===11?.88:!m.track&&m.stage===13?.94:1;
+ const pressure=duo?lanes*(1.065+.006*w0)*(1+progress*(m.track?.30:.40)):1+.015*w0;
+ return (111+15.1*w0+1.16*w0*w0)*m.hp*MODES[diff].health*pressure*Math.pow(1.117,Math.min(200,Math.max(0,w-m.waves)));
 }

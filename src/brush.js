@@ -8,7 +8,8 @@ const TINTS=[
  '#e9366d','#fffbdd','#6153cc','#ff547b','#f3d522','#b37132',
  '#f89f18','#34d7ab','#6abc39','#7ac64f','#ff8695','#fdd128',
  '#46cada','#ffe18e','#68d5c6','#eca04a','#ffa70f','#fb633c',
- '#43a2da','#e9503a','#35b5d6','#e74447','#8953d4','#e95686'
+ '#43a2da','#e9503a','#35b5d6','#e74447','#8953d4','#e95686',
+ ...INVENTIONS.map(row=>row[7])
 ];
 const hazeTiles=new Map();
 function sheen(c,x,y,size,col,strength=1){
@@ -88,7 +89,7 @@ function chargeMark(c,s,ux,uy,power,flash){
  if(power>.11){
    const r=(1.05-power)*15+5;
    sheen(c,x,y,17+6*power,col,power*.54);
-   for(let i=0;i<2;i++){
+   if(k<INVENTION_START)for(let i=0;i<2;i++){
      const a=angle+PI*(i+.5)+power*1.46;
      flourish(c,k,x+r*cos(a),y+r*sin(a),(4.7+s.l)*sin(power*2.1),a,i);
    }

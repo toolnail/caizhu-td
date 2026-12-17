@@ -5,7 +5,7 @@ let profile=getLocal(REC)||{},records=profile.records||{};
 let prefs=Object.assign({audio:true,music:true,speed:1,reduce:matchMedia('(prefers-reduced-motion:reduce)').matches},profile.prefs,{auto:profile.autoV3??true});
 if(![1,2,3].includes(prefs.speed))prefs.speed=1;
 let game=null,me=0,net=null,modal='',drag=null,mouse={x:-100,y:-100},aim='',routePin=-1,bridgePin=-1;
-let group=0,picked=-1,selected=0,point=null,portrait=false,uiScale=1,outer=0,prevFrame=0,lastRender=0,accumulator=0;
+let group=HOME_GROUP,picked=-1,selected=0,point=null,portrait=false,uiScale=1,outer=0,prevFrame=0,lastRender=0,accumulator=0;
 let autoTimer=0,endTime=0,toastUntil=0,suppress=0,longTimer=0,saveAt=0,receiveAt=0,tweenDuration=100;
 function storePrefs(){
  profile.prefs=prefs;profile.records=records;profile.autoV3=prefs.auto;profile.hero=menuHero;
@@ -33,7 +33,7 @@ function migrateSave(){
   [[260,276],[356,476],[359,277],[545,169],[543,472],[730,287],[740,476],[911,273],[915,466],[1044,278],[1157,475],[1237,260],[550,280],[643,476]]
  ];
  try{
-   const g=new Battle(s.stage,s.mode,s.hero);g.sites=g.sites.filter(t=>t.object);
+   const g=new Battle(s.stage,s.mode,s.hero);
    for(const field of ['hp','wave','endless','kills','built','damage','battleTime'])g[field]=s[field];
    g.players[0].gold=s.gold;g.players[0].cd=s.cd.slice();
    s.board.forEach((a,i)=>{
@@ -52,7 +52,7 @@ function migrateSave(){
      if(block)g.sites.splice(g.sites.indexOf(block),1);
      const t=newSite(++g.serial,loc.x,loc.y,k,0);
      t.total=TOWERS[k].cost.slice(0,a.l+1).reduce((u,v)=>u+v,0);
-     t.l=a.l;t.mode=Number.isInteger(a.m)?a.m%PRIORITY.length:0;t.hits=a.hits||0;g.sites.push(t);
+     t.l=a.l;t.hits=a.hits||0;g.sites.push(t);
    });
    if(s.won)g.play='win';g.updateAura();const snap=g.snapshot();Battle.resume(snap);
    setLocal(SAVE,snap);
@@ -81,7 +81,7 @@ function onEvent(ev){
  else if(!game.duo&&!game.combat&&['gold','build','sell','upgrade','clear'].includes(ev.kind))saveAt=performance.now()+290;
 }
 function clearSelection(){
- picked=-1;selected=0;routePin=-1;bridgePin=-1;orderFrom=0;aim='';point=null;drag=null;
+ picked=-1;selected=0;routePin=-1;bridgePin=-1;aim='';point=null;drag=null;
  if($('foldout'))$('foldout').hidden=true;
  hideTip();hudDirty=true;$('panel').hidden=true;clearTimeout(longTimer);
 }
@@ -112,7 +112,7 @@ function toUI(x,y){
 function adopt(g){
  game=g;game.fx=onEvent;if(!g.duo){me=0;menuHero=g.hero;menuStage=g.stage;menuMode=g.mode;menuEscort=!!g.cart}
  $('home').hidden=true;$('battle').hidden=false;$('msg').hidden=true;
- group=0;autoTimer=0;accumulator=0;endTime=0;saveAt=0;receiveAt=0;effects=[];heroJump=0;
+ group=HOME_GROUP;autoTimer=0;accumulator=0;endTime=0;saveAt=0;receiveAt=0;effects=[];heroJump=0;
  closeModal();clearSelection();panelSignature='';calloutState='';$('callout').hidden=true;
  bakeGround(g.m);renderHUD();drawScene();
  if(!g.duo)saveGame();
@@ -162,7 +162,7 @@ function purchase(k,pt,keep=false){
    if(site)focusFeature(site);else message(err,1.25,true);return;
  }
  if(act({op:'plant',k,x,y})){
-   clearSelection();if(!profile.learned){profile.learned=true;storePrefs()}
+   clearSelection();
    if(keep&&!game.buyError(k,me))picked=k;
  }
 }
@@ -205,7 +205,6 @@ function focusFeature(site){
 function worldPress(pt,shift=false){
  if(!game||game.finished||modal)return;
  if(!$('foldout').hidden){$('foldout').hidden=true;return}
- if(aim==='move'||aim==='chooseTower'){finishOrder(pt);return}
  if(aim){
    const cmd=aim==='cast'?{op:'cast',k:1,...pt}:{op:'ping',...pt};act(cmd);clearSelection();return;
  }
@@ -224,7 +223,7 @@ function worldPress(pt,shift=false){
    sound('select');refreshHUD(true);return;
  }
  // A badge tap opens the matching panel, never spends on first touch.
- const affordable=game.sites.find(t=>game.canUpgrade(t,me)&&Math.hypot(pt.x-t.x-30,pt.y-t.y+33)<(handheld?22:18));
+ const affordable=game.sites.find(t=>game.canUpgrade(t,me)&&near(pt,upgradeMarker(t),handheld?22:18));
  if(affordable){selectSite(affordable);return}
  if(game.cart){
    if(groundError(game.m,pt.x,pt.y)&&Math.hypot(game.goal.x-pt.x,game.goal.y-18-pt.y)<49){
@@ -252,10 +251,6 @@ function worldPress(pt,shift=false){
    const prev=bridgePin;clearSelection();bridgePin=prev===bridge.index?-1:bridge.index;
    sound('select');refreshHUD(true);return;
  }
- if(game.cart&&!game.cart.locked&&game.m.ways){
-   const alt=game.m.ways[1-game.cart.road].track;
-   if(alt.distance2(pt.x,pt.y)<42**2&&game.way.track.distance2(pt.x,pt.y)>47**2){routeAction();return}
- }
  const route=game.m.paths.findIndex(a=>Math.hypot(a.first.x-pt.x,a.first.y-22-pt.y)<39);
  if(route>=0){const prev=routePin;clearSelection();routePin=prev===route?-1:route;return}
  const hadSelection=!!selected||point||routePin>=0||bridgePin>=0;
@@ -270,9 +265,9 @@ function tweenFrames(old,fresh){
    for(const e of fresh[key]){
      const a=prev.get(e.id);
      if(!a||e.object||dist2(a,e)>130**2)continue;
-     // A route change or tunnel is instantaneous, even when the exit is
+     // A tunnel is instantaneous, even when the exit is
      // just across a narrow strip of grass from the entrance.
-     if(key==='foes'&&(a.r!==e.r||old.cart?.road!==fresh.cart?.road||Math.abs(e.d-a.d)>125))continue;
+     if(key==='foes'&&(a.r!==e.r||Math.abs(e.d-a.d)>125))continue;
      const data=[];
      for(const k of key==='foes'?['d','flank','march','hop','pulse','glide','charge','dash','hit','drop','bite']:key==='sites'?['wind','aim','jump']:['x','y','age','angle']){
        let start=a[k],end=e[k];
@@ -324,6 +319,13 @@ async function action(key){
    setGeometry();if(modal==='pause')pauseMenu();else settingsMenu();return;
  case 'exitApp':window.gardenExit();return;
  case 'support':backTo=modal;supportMenu();return;
+ case 'soundtrack':
+   backTo=modal;previewTune=game?.stage??HOME_TUNE;musicPage=Math.floor((game?.stage||0)/8);
+   musicMenu();return;
+ case 'musicPage':musicPage=n;musicMenu();return;
+ case 'preview':
+   if(!prefs.audio||!prefs.music){message('请先开启声音和背景音乐',1.6,true);return}
+   previewTune=n;musicMenu();return;
  case 'zoomSupport':modal='zoomSupport';$('veil').innerHTML=btn('back','<img alt="Ada 的微信赞赏码" src="'+SUPPORT_IMAGE+'">','big-code','点击返回');return;
  case 'scenario':{
    menuEscort=!!n;
@@ -347,7 +349,7 @@ async function action(key){
  case 'endless':if(game.toEndless())adopt(game);return;
  case 'nextStage':menuStage=(game.stage+1)%STAGES.length;newRun();return;
  case 'guide':openGuide();return;
- case 'bookTab':bookTab=n;bookItem=bookPage=0;guide();return;
+ case 'bookTab':bookTab=n;bookPage=n===0?HOME_GROUP:0;bookItem=bookPage*6;guide();return;
  case 'bookItem':if(bookTab===1&&CAST[n].family&&bookItem===n){startVisitorTrial(n);return}if(!bookTab&&bookItem===n){startTrial(n);return}bookItem=n;guide();return;
  case 'trial':startTrial(n);return;
  case 'visitorTrial':startVisitorTrial(n);return;
@@ -388,13 +390,11 @@ async function action(key){
  case 'card':card(n);return;
  case 'skill':doSkill(n);return;
  case 'gift':act({op:'gift'});return;
- case 'road':routeAction();return;
- case 'move':beginMove();return;
  case 'tripHelp':if(game?.cart){backTo='';bookTab=4;guide()}return;
  case 'ping':{const prev=aim;clearSelection();aim=prev==='ping'?'':'ping';return}
  case 'speed':changeSpeed();return;
  case 'clear':clearSelection();return;
- case 'mode':case 'sell':case 'upgrade':
+ case 'sell':case 'upgrade':
    if(selected&&act({op:a,id:selected})&&a==='sell')clearSelection();return;
  }
 }
@@ -438,7 +438,6 @@ function keyPress(e){
  if(k===' '||k==='p'){e.preventDefault();if(!game.duo)pauseMenu();return}
  if(k==='enter'&&!game.duo&&!game.combat&&!e.target.matches('button')){e.preventDefault();go();return}
  if(k>='1'&&k<=(game.duo?'5':'6')&&k.length===1)card(game.duo?game.hands[me][Number(k)-1]:group*6+Number(k)-1);
- if(k==='d'&&game.cart)routeAction();
  if(k==='v'&&game.cart)act({op:'bell'});
  if(k==='q'||k==='e')doSkill(k==='q'?0:1);
  if(k==='r'&&game.duo)action('ping');

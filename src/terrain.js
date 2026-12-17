@@ -8,7 +8,7 @@ function openBeds(view){
 function bakePasture(){
  const m=game.m,focus=game.players.map(p=>p.focusId);
  const clean=s=>s.object&&isObstacle(s)&&s.hp===s.max&&s.id!==selected&&!focus.includes(s.id);
- const key=me+'/'+game.zone?.names[0]+'/'+game.cart?.road+'/'+game.cart?.locked+'/'+m.stage+'/'+game.seed+'/'+(game.cart?game.cart.stop:'classic')+'/'+game.sites.map(s=>s.object?(clean(s)?-s.id:s.id):s.id+'@'+gridKey(s.x,s.y)).join('.');
+ const key=me+'/'+game.zone?.names[0]+'/'+m.stage+'/'+game.seed+'/'+(game.cart?game.cart.stop:'classic')+'/'+game.sites.map(s=>s.object?(clean(s)?-s.id:s.id):s.id+'@'+gridKey(s.x,s.y)).join('.');
  if(pastureKey===key)return;
  pastureKey=key;
  const c=prepCanvas($('soil'),resolution);
@@ -16,7 +16,7 @@ function bakePasture(){
  // canvas until selected or damaged, even across fresh network objects.
  bakedProps=new Set();
  if(game.zone)drawZone(c);
- if(game.cart)waypoints(c,m);
+ if(game.cart)waypoints(c);
  paintWaterPads(c);
  for(const s of game.sites)if(clean(s)){
    bakedProps.add(s.id);drawFeature(c,s);
@@ -47,32 +47,28 @@ function plantingCross(c,x,y){
 }
 function dragGrid(c){
  if(modal||game.finished)return;
- const planting=picked>=0,moving=aim==='move';
- if(!planting&&!moving){
+ if(picked<0){
    if(point&&!game.placeError(point.x,point.y,me))drawPlotSelection(c,point);
    return;
  }
  const left=X0-TILE/2,top=Y0-TILE/2,right=left+COLS*TILE,bottom=top+ROWS*TILE;
  c.save();
  c.beginPath();c.roundRect(left,top,right-left,bottom-top,12);c.clip();
- if(planting){
-   c.fillStyle='#26382840';c.fillRect(left,top,right-left,bottom-top);
-   c.beginPath();
-   for(let col=0;col<=COLS;col++){
-     const x=left+col*TILE;c.moveTo(x,top);c.lineTo(x,bottom);
-   }
-   for(let row=0;row<=ROWS;row++){
-     const y=top+row*TILE;c.moveTo(left,y);c.lineTo(right,y);
-   }
-   c.lineWidth=4;c.strokeStyle='#412d2354';c.stroke();c.lineWidth=2;c.strokeStyle='#ffffe7bc';c.stroke();
+ c.fillStyle='#26382840';c.fillRect(left,top,right-left,bottom-top);
+ c.beginPath();
+ for(let col=0;col<=COLS;col++){
+   const x=left+col*TILE;c.moveTo(x,top);c.lineTo(x,bottom);
  }
- // A move has a light wash only. Plus signs are reserved for planting.
+ for(let row=0;row<=ROWS;row++){
+   const y=top+row*TILE;c.moveTo(left,y);c.lineTo(right,y);
+ }
+ c.lineWidth=4;c.strokeStyle='#412d2354';c.stroke();c.lineWidth=2;c.strokeStyle='#ffffe7bc';c.stroke();
  c.beginPath();
  for(const {x,y} of openCells)c.roundRect(x-38,y-38,76,76,13);
- c.fillStyle=planting?'#18885fdd':'#66d9c887';c.fill();
- c.lineWidth=planting?5.6:3.1;c.strokeStyle=planting?'#275739':'#1c796b';c.stroke();
- c.lineWidth=planting?2.8:1.3;c.strokeStyle=planting?'#fffbce':'#f6fff1c9';c.stroke();
- if(planting)for(const {x,y} of openCells)plantingCross(c,x,y);
+ c.fillStyle='#18885fdd';c.fill();
+ c.lineWidth=5.6;c.strokeStyle='#275739';c.stroke();
+ c.lineWidth=2.8;c.strokeStyle='#fffbce';c.stroke();
+ for(const {x,y} of openCells)plantingCross(c,x,y);
  c.restore();
 }
 function tunnelLine(c,x,y,tx,ty,f=1){
@@ -164,7 +160,7 @@ function featureSize(s){
  const z=game.land.parcels[s.zone],sp=Art.sprites[propKey(s)];
  if(z.drawSize)return z.drawSize;
  const big=z.cols*z.rows>1;
- const border=isObstacle(s)?big?15:11:6;
+ const border=isObstacle(s)?big?20:12:6;
  const w=z.cols*TILE-border,h=z.rows*TILE-border;
  // Wide and tall parcels get grouped props when the prop itself is square.
  return z.drawSize=Math.min(w/sp.w,h/sp.h,big?164:88);
@@ -182,7 +178,9 @@ function drawFeature(c,s){
  if(chosen)oval(c,0,6,width*.49,14,'#fff5bb8f','#614329',2.6);
  if(camp)oval(c,0,26,37,13,active?'#fb846cbf':'#fff3c762',active?'#a4442d':'#815430',2.35);
  if(camp&&!active&&!chosen)c.globalAlpha=.88;
- if(isObstacle(s)&&!chosen)c.globalAlpha=.9;
+ // Keep a solid silhouette over water. Soften the prop's own ink instead
+ // of letting planks and riverbanks show through the drawing.
+ if(isObstacle(s)&&!chosen)c.globalAlpha=.98;
  const prop=(dx,dy,scale,flip)=>{
    shadow(c,dx,dy+sp.h*scale*.412,sp.w*scale*.47);
    Art.paint(c,k,dx,dy,scale,flip,sin(visual*36)*hit*.37);

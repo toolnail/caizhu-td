@@ -4,18 +4,21 @@ function setupBoardLayout(){
  const shell=$('game'),span=W+outer*2;
  handheld=ANDROID||matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<=560;
  const cellsW=COLS*TILE,cellsH=ROWS*TILE;
- BOARD_SCALE=handheld?Math.min(720/cellsH,(span-268)/cellsW):.81;
+ // Reserve one touch column per side, then put every extra pixel back
+ // into the board until both outside rows reach the safe edge.
+ const ceiling=handheld?732:708,room=handheld?246:265;
+ BOARD_SCALE=Math.min(ceiling/cellsH,(span-room)/cellsW);
  BOARD_X=(W-W*BOARD_SCALE)/2;
- BOARD_Y=(handheld?444-cellsH*BOARD_SCALE/2:101)-(Y0-TILE/2)*BOARD_SCALE;
+ BOARD_Y=((handheld?439:450)-cellsH*BOARD_SCALE/2)-(Y0-TILE/2)*BOARD_SCALE;
  const space=(span-cellsW*BOARD_SCALE)/2;
- const rail=handheld?Math.min(283,Math.floor(space-20)):Math.min(244,116+outer);
+ const rail=Math.min(handheld?292:260,Math.floor(space-(handheld?17:21)));
  shell.style.setProperty('--rail',rail+'px');
  shell.style.setProperty('--gutter',Math.floor((space-rail)/2)+'px');
  shell.classList.toggle('handheld',handheld);
- shell.classList.toggle('compact-rail',handheld&&rail<192);
+ shell.classList.toggle('compact-rail',handheld&&rail<188);
  shell.classList.toggle('broad-rail',handheld&&rail>=233);
  shell.classList.toggle('slim',span<1600);
- shell.classList.toggle('wide',handheld?rail>=192:outer>=82);
+ shell.classList.toggle('wide',handheld?rail>=188:rail>=182);
  shell.classList.toggle('roomy',handheld?span>=1680:outer>=128);
 }
 function cameraPixels(){

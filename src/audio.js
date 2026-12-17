@@ -1,4 +1,5 @@
-// Original plucked melody, short synthesized UI and combat sounds. No audio files or downloads.
+// Music plays offline. Only the selected map's loop is decoded.
+// The score stays on a separate bus from synthesized combat and UI sounds.
 let audio=null,master=null,musicBus=null,sfxBus=null,noteT=0,noteI=0,tones={},audioDenied=false;
 function initSound(){
  if(!prefs.audio||audioDenied)return;
@@ -18,7 +19,9 @@ function initSound(){
 function updateAudio(){
  if(!audio)return;
  master.gain.setTargetAtTime(prefs.audio&&!document.hidden?.62:0,audio.currentTime,.02);
- musicBus.gain.setTargetAtTime(prefs.music?(modal?.16:.45):0,audio.currentTime,.05);
+ const soft=modal&&modal!=='music';
+ musicBus.gain.setTargetAtTime(prefs.audio&&prefs.music?(soft?.20:.49):0,audio.currentTime,.075);
+ pumpMusic();
 }
 function note(hz,dur,vol=.1,delay=0,type='sine',to=0,music=false){
  if(!audio||!prefs.audio||document.hidden)return;
@@ -79,6 +82,20 @@ const plantTimbre={
  sun:'bud',potato:'bud',peach:'bud',flytrap:'bite',
  canola:'petal',clover:'petal',osmanthus:'petal',dandelion:'petal',cotton:'petal'
 };
+Object.assign(releaseVoices,{
+ water:[850,320,.103,.063,972,.019],rocket:[214,58,.29,.135,458,.013],
+ bubble:[459,1082,.147,.082,1000,.062],magnet:[215,618,.166,.087,295,.072],
+ prism:[1050,586,.163,.058,1564,.02],coil:[673,105,.124,.071,1348,.029],
+ marble:[1080,552,.105,.066,1440,.035],glove:[190,56,.137,.154,247,.022],
+ dice:[666,396,.076,.06,890,.056],horn:[392,410,.229,.104,587,.045],
+ hoop:[586,439,.123,.066,834,.056],train:[659,648,.18,.076,880,.082],
+ beam:[975,184,.307,.073,524,.11],dish:[740,1510,.214,.067,1470,.06],
+ ufo:[487,884,.208,.063,586,.08],hourglass:[1205,655,.194,.059,945,.135],
+ orbit:[610,900,.23,.065,1220,.093],sonar:[1397,1308,.35,.069,1397,.152],
+ palette:[478,694,.144,.066,732,.036],forge:[206,94,.18,.123,378,.025],
+ genie:[659,830,.15,.071,987,.069],auger:[285,181,.129,.087,475,.039],
+ icebox:[1550,1064,.154,.059,2040,.034],lucky:[1140,1450,.118,.063,1720,.083]
+});
 function soundAttack(k,kind){
  if(!audio||!prefs.audio||document.hidden||!TOWERS[k])return;
  const id=TOWERS[k].id,voice=kind==='time'?'alarm':kind==='bite'?'bite':k>=36?id:plantTimbre[id]||'seed';
@@ -127,7 +144,7 @@ const eventTones={hero:'starlet',tunnel:'select',clear:'get',poof:'pop',upgrade:
 function combatCue(e){
  if(!audio||!prefs.audio||document.hidden)return;
  const {kind,k}=e;
- if(kind==='fire'||kind==='lens'||kind==='gust'||kind==='time'||kind==='spear'||kind==='arc')return soundAttack(k,kind);
+ if(kind==='fire'||kind==='gadget'||kind==='lens'||kind==='gust'||kind==='time'||kind==='spear'||kind==='arc')return soundAttack(k,kind);
  if(kind==='bite')return soundAttack(TYPES.flytrap,kind);
  if(kind==='crossing')return sound(['deploy','starlet','ice','pop','get','deploy','meteor','build','arc'][k]);
  if(kind==='aura'&&e.type===6)return sound('drummer');
@@ -141,6 +158,61 @@ function demoCue(e){
  if(game?.duo&&!game.finished||e.kind==='leak')return;
  combatCue(e);
 }
+// A single in-flight decode is sufficient even during fast previews. Avoid
+// holding all 25 PCM buffers in a mobile WebView. Never drive this from a
+// network snapshot or scaled game time: repeated frames would restart a song.
+const HOME_TUNE=TRACKS.length-1;
+let musicPage=0,previewTune=HOME_TUNE;
+let liveTune=null,decodingTune=null;
+const unsupportedTracks=new Set();
+function preferredTune(){return modal==='music'?previewTune:game?.stage??HOME_TUNE}
+function stopLoop(seconds){
+ const prev=liveTune;if(!prev)return;
+ liveTune=null;
+ const t=audio.currentTime,p=prev.volume.gain;
+ if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(t);
+ else{const current=p.value;p.cancelScheduledValues(t);p.setValueAtTime(current,t)}
+ p.linearRampToValueAtTime(0,t+seconds);
+ prev.node.stop(t+seconds+.02);
+}
+async function decodeTrack(index){
+ const data=AUDIO_BANK[index];
+ let bytes;
+ if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(data);
+ else{
+   const raw=atob(data);bytes=new Uint8Array(raw.length);
+   for(let n=0;n<raw.length;n++)bytes[n]=raw.charCodeAt(n);
+ }
+ return audio.decodeAudioData(bytes.buffer);
+}
+function pumpMusic(){
+ if(!audio||document.hidden)return;
+ if(!prefs.audio||!prefs.music){
+   if(liveTune)stopLoop(.12);
+   return;
+ }
+ if(audio.state!=='running')return;
+ const index=preferredTune();
+ if(liveTune?.index===index||decodingTune!==null)return;
+ if(unsupportedTracks.has(index)){
+   stopLoop(.25);playPlucked();return;
+ }
+ decodingTune=index;
+ decodeTrack(index).then(buffer=>{
+   if(index!==preferredTune()||!prefs.audio||!prefs.music||document.hidden)return;
+   const node=audio.createBufferSource(),volume=audio.createGain(),t=audio.currentTime;
+   node.buffer=buffer;node.loop=true;
+   node.connect(volume);volume.connect(musicBus);
+   node.onended=()=>{volume.disconnect();node.disconnect()};
+   volume.gain.setValueAtTime(0,t);
+   volume.gain.linearRampToValueAtTime(1,t+(liveTune?.48:.20));
+   node.start(t);stopLoop(.40);liveTune={node,volume,index};
+ }).catch(()=>unsupportedTracks.add(index)).finally(()=>{
+   decodingTune=null;
+   if(preferredTune()!==index)pumpMusic();
+ });
+}
+// Fallback for older engines without an Ogg Opus decoder.
 const melody=[
  76,0,79,81,0,79,76,0,74,0,72,0,0,0,67,0,
  69,72,76,0,74,0,72,69,67,0,0,0,0,0,0,0,
@@ -154,7 +226,7 @@ const melody=[
 const chords=[[48,55,64],[45,52,60],[41,48,57],[43,50,59],[41,48,57],[40,47,55],[38,45,53],[43,50,59],
  [48,55,64],[40,47,55],[41,48,57],[43,50,59],[45,52,60],[43,50,59],[41,48,57],[48,55,64]];
 const freq=n=>440*Math.pow(2,(n-69)/12);
-function pumpMusic(){
+function playPlucked(){
  if(!audio||audio.state!=='running'||!prefs.audio||!prefs.music||document.hidden)return;
  let t=audio.currentTime;
  if(noteT<t-.15)noteT=t+.03;

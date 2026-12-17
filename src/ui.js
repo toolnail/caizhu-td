@@ -15,7 +15,7 @@ function renderHUD(){
  <div class="paper wave" id="waveBar" ${game.cart?'data-do="tripHelp" tabindex="0" role="button" aria-label="查看护送玩法"':''}>
    <div class="wave-numbers"><span id="mapName"></span><span id="waveLabel"></span><span class="wave-note" id="waveNote"></span></div>
    <div class="progress"><i id="progress"></i></div>
-   ${game.cart?'<div class="route-info"><b id="stops"></b><span id="tripHint"></span></div>':''}
+   ${game.cart?'<div class="route-info"><span id="tripHint" hidden></span><b id="stops"></b></div>':''}
  </div>
  <div class="row combat-tools">
   ${game.duo?'<span class="badge" id="connStatus"></span>':btn('speed',prefs.speed+'×','circle speed','切换倍速 F')}
@@ -45,7 +45,6 @@ function renderHUD(){
  btn('go','开始战斗','btn primary','开始战斗或选择自动出战')+'<small id="stageTag"></small>';
  $('tray').innerHTML=`<div class="rack">${switcher}<div id="cards"></div></div>
  <div class="controls">
- ${game.cart?'<button type="button" id="routeControl" class="tile route-key" data-do="road"></button>':''}
  <div id="skills">${SKILLS.map((s,i)=>btn('skill:'+i,Art.tag(i?'comet':'ice')+'<span>'+s.name+'</span><b></b><kbd>'+s.key+'</kbd>','tile skill',''+s.name+' '+s.key)).join('')}</div>
  <div class="actions" id="actions">${deck}</div></div>
  <div id="foldout" hidden></div>`;
@@ -58,15 +57,18 @@ function activePartners(){
  const text=live[0]===live[1]?HERO[live[0]].pass+'（同款只生效一次）':live.map(n=>HERO[n].pass).join('  ＋  ');
  return '共享　'+text+(pending?'　·　下波换装':'');
 }
+function visitorLine(){
+ return '<div class="room-visitors">本局宝宝　'+game.visitors.map(i=>CAST[i].name).join(' · ')+'</div>';
+}
 function showRack(ally=false){
  const pane=$('foldout');
  if(!pane.hidden){pane.hidden=true;return}
  const keep=point;
  clearSelection();point=keep;
  const items=ally?game.hands[1-me].map(k=>btn('readPlant:'+k,Art.tag('p'+k,'portrait')+'<span>'+TOWERS[k].name+'</span>'+coin(TOWERS[k].cost[0]),'tile buddy-card')):
- CATEGORIES.map((s,i)=>btn('tab:'+i,Art.tag('p'+(6*i),'portrait')+'<span>'+s+'</span>','tile group-tab'+(i===group?' green':'')));
+ SHELVES.map(i=>btn('tab:'+i,Art.tag('p'+(6*i),'portrait')+'<span>'+CATEGORIES[i]+'</span>','tile group-tab'+(i===group?' green':'')));
  pane.className='paper '+(ally?'buddy-fold':'cat-fold');
- pane.innerHTML='<div class="row"><b class="grow">'+(ally?'队友的五张牌':'选择炮塔分类')+'</b>'+circle('fold','close','收起')+'</div><div class="rack-list">'+items.join('')+'</div>'+(ally?'<div id="teamTraits">'+activePartners()+'</div>':'');
+ pane.innerHTML='<div class="row"><b class="grow">'+(ally?'队友的五张牌':'选择炮塔分类')+'</b>'+circle('fold','close','收起')+'</div><div class="rack-list">'+items.join('')+'</div>'+(ally?'<div id="teamTraits">'+activePartners()+'</div>'+visitorLine():'');
  pane.hidden=false;
 }
 function renderCards(){
@@ -74,7 +76,7 @@ function renderCards(){
  const choices=game.duo?game.hands[me].map(k=>TOWERS[k]):TOWERS.slice(group*6,group*6+6);
  $('cards').innerHTML=choices.map((q,i)=>btn('card:'+q.k,`
  <kbd>${i+1}</kbd>${Art.tag('p'+q.k,'seed')}<span class="card-name">${q.name}</span>${game.duo?'<span class="card-tag">'+q.tag+'</span>':''}${coin(q.cost[0])}`,'tile seed-card',q.name+' · '+q.tag)).join('');
- for(const [i,b] of document.querySelectorAll('.group-tab').entries())b.setAttribute('aria-pressed',i===group);
+ for(const [i,b] of document.querySelectorAll('.group-tab').entries())b.setAttribute('aria-pressed',SHELVES[i]===group);
  hudDirty=true;
 }
 function setText(id,v){const el=$(id);if(el&&el.textContent!==String(v))el.textContent=v}
@@ -92,7 +94,7 @@ function refreshHUD(force=false){
  portrait($('hud').querySelector('.avatar'),p.look,'更换装扮');
  setText('hp',game.hp);setText('gold',p.gold);
  $('hp').parentNode.classList.toggle('low',game.hp<=4);
- const label=game.shownWave+(game.endless?' 波':' / '+m.waves+' 波');
+ const label=game.shownWave+(game.endless?' 波':'/'+m.waves+' 波');
  if(label!==lastWaveLabel){setText('waveLabel',label);lastWaveLabel=label}
  const remain=Math.max(0,Math.ceil(game.plan.time-game.time));
  let noteText='';
@@ -108,14 +110,14 @@ function refreshHUD(force=false){
    if(!$('foldout').hidden&&$('teamTraits'))setText('teamTraits',activePartners());
    $('actions').querySelector('[data-do="gift"]').disabled=p.gold<50||p.gift>0;
    $('actions').querySelector('[data-do="ping"]').classList.toggle('active',aim==='ping');
-   noteText=game.play==='ready'?'布阵 '+Math.ceil(game.prep)+' 秒':game.wave<m.waves?'下波 '+remain+' 秒':'最后一波';
+   noteText=game.play==='ready'?Math.ceil(game.prep)+' 秒开战':game.wave<m.waves?'下波 '+remain+' 秒':'最后一波';
  }else{
    const go=$('actions').querySelector('button');
    const title=game.combat?(prefs.auto?'自动开':'自动关'):autoTimer>0?Math.ceil(autoTimer)+' 秒':'出战';
    if(go.dataset.label!==title){go.innerHTML=ico(game.combat?'refresh':'play',34)+title;go.dataset.label=title}
    go.classList.toggle('green',game.combat&&prefs.auto);
    setText('stageTag',game.endless?'无尽':MODES[game.mode].name);
-   if(!game.combat)noteText=game.plan.boss?'首领来袭':'准备布阵';
+   if(!game.combat)noteText=game.plan.boss?'首领来袭':'布阵中';
    else noteText=(game.plan.boss?'首领 · ':'')+Math.max(0,game.foes.length+game.plan.events.length-game.pointer)+' 只';
  }
  setText('waveNote',noteText);
@@ -141,7 +143,7 @@ function refreshHUD(force=false){
      if(span.textContent!==text)span.textContent=text;
    }
  }
- if(game.cart)journeyHUD(p);
+ if(game.cart)journeyHUD();
  if(point&&game.placeError(point.x,point.y,me))point=null;
  $('tray').classList.toggle('choosing',!!point);
  const focus=game.focusFor(me),site=game.getSite(selected);
@@ -153,31 +155,19 @@ function refreshHUD(force=false){
    const reward=game.duo?'各 +'+Math.ceil(bonus*.55):'+'+bonus;
    const note=isCamp(target)?q.tag+' · ':'';
    info=(focus===target?count+' 座集火 ':'')+q.name+'　'+note+Math.ceil(target.hp)+' / '+target.max+
-       '　'+reward+' 金　'+(focus===target?'再点取消':'靠近后点它集火');
- }else if(target)info='集火 · '+CAST[target.skin].name+'　'+CAST[target.skin].tag+'　·　再点取消';
- const text=aim==='cast'?(combo?'流星瞄准冰冻目标　·　首次命中多 50% 伤害':'点战场选择流星落点'):bridgeText()||tripPrompt(site)||fieldPrompt()|| (aim==='ping'?'点战场提醒同伴':picked>=0?TOWERS[picked].name+' · '+TOWERS[picked].brief+'　点绿色加号放塔':point?'从左侧选一座炮塔　·　再点一次取消':routePin>=0?'正在查看 '+(routePin+1)+' 号路线':site&&!site.object?'':info||
-   (!profile.learned&&!game.built&&game.play==='ready'?'选塔看可用空格　·　点障碍让炮塔集火':''));
- layoutHint(text,!!target);refreshPanel();
+       '　'+reward+' 金';
+ }else if(target)info='集火 · '+CAST[target.skin].name+'　'+CAST[target.skin].tag;
+ const text=aim==='cast'?(combo?'瞄准冰冻目标，伤害 +50%':'选择落点'):
+   aim==='ping'?'标记位置':picked>=0?TOWERS[picked].name+'　'+TOWERS[picked].brief:
+   point?'选择炮塔':routePin>=0?(routePin+1)+' 号路线':site&&!site.object?'':bridgeText()||tripPrompt(site)||info;
+ layoutHint(text);refreshPanel();
 }
-// On a phone a compact second line leaves the outside planting rows clear.
-// Keep core wave and delivery numbers visible even while selecting a card.
-function layoutHint(text,focus){
- if(handheld){
-   const trip=game.cart,underAttack=trip&&(trip.halt||game.foes.some(e=>e.bite>0));
-   if(picked>=0&&!aim)text=TOWERS[picked].name+' · '+TOWERS[picked].brief+'　点加号放塔';
-   else if(!aim&&bridgePin<0&&routePin<0&&!focus&&!point&&!selected&&!underAttack){
-     if(game.play==='ready'&&!game.wave){
-       text=trip?(trip.road?'绕路可拿盾':'近路省推力')+'　·　点右侧切换路线　·　点桥看机关'
-                :'选塔查看空位　·　点障碍清地　·　点桥看机关';
-     }else if(!trip||!text.startsWith('点右侧'))text='';
-   }
-   if(text&&game.duo)text=text.replace(/分区防守 · 你守[^　]+　·　|全图共建　·　/,'');
-   if(text&&text.length>27)text=text.replace(/　/g,' ').replace('靠近后点它集火','点它集火');
- }
- const bar=$('waveBar');
+// Keep the opening quiet. Only a direct selection or an urgent warning needs a hint.
+function layoutHint(text){
+ const bar=$('waveBar'),callout=$('callout');
  bar.classList.toggle('with-hint',handheld&&!!text);
- if(text!==calloutState||$('callout').hidden!==!text){
-   $('callout').textContent=text;$('callout').hidden=!text;calloutState=text;
+ if(text!==calloutState||callout.hidden!==!text){
+   callout.textContent=text;callout.hidden=!text;calloutState=text;
  }
 }
 function positionPane(worldSite,pane){
@@ -194,21 +184,31 @@ function positionPane(worldSite,pane){
  }
  pane.style.top=y+'px';pane.style.bottom='auto';
 }
+function towerStats(s,mine){
+ const q=TOWERS[s.k],l=s.l;
+ const stat=(label,read)=>{
+   const next=mine&&l<2?'<i> → '+read(l+1)+'</i>':'';
+   return '<span>'+label+'<strong>'+read(l)+next+'</strong></span>';
+ };
+ return stat('攻击',n=>num(game.attackPower(s,n)))+
+   stat('间隔（秒）',n=>(q.rate[n]/game.fireSpeed(s,n)).toFixed(2))+
+   stat('射程',n=>game.radius(s,n));
+}
 function refreshPanel(){
  const s=game.getSite(selected),pane=$('panel');
  if(!s){
    pane.hidden=true;panelSignature='';selected=0;return;
  }
  if(s.object){pane.hidden=true;panelSignature="";return}
- const q=TOWERS[s.k],l=s.l,mine=s.owner===me,p=game.players[me];
- const signature=[s.id,l,s.mode,mine,num(s.hits),game.canUpgrade(s,me),s.web>0,s.jam>0,s.earned,s.energy,s.neighbors,s.stock,p.moves,s.paired,s.perk,game.radius(s),game.refund(s),game.attackPower(s)].join('/');
+ const q=TOWERS[s.k],l=s.l,mine=s.owner===me;
+ const signature=[s.id,l,mine,num(s.hits),game.canUpgrade(s,me),s.web>0,s.jam>0,s.earned,s.energy,s.neighbors,s.stock,s.paired,game.fireSpeed(s),game.radius(s),game.refund(s),game.attackPower(s)].join('/');
  if(signature===panelSignature&&!pane.hidden)return;
  const prev=panelSignature;panelSignature=signature;
  const detail=(s.moon>0?'月蚀 · 射程 -24%':s.rime>0?'霜羽 · 攻速降低':s.web>0?'毛线缠绕':s.jam>0?'震晕中':s.k===TYPES.sun?'已产 '+s.earned+' 金':s.k===TYPES.peach?'养分 '+s.energy+'/'+(28-5*l):
  s.k===TYPES.canola?'邻种 '+s.neighbors+'/6':s.k===TYPES.potato||s.k===TYPES.tea?'储备 '+s.stock:'伤害 '+num(s.hits));
  // Keep the buttons stable under the pointer as damage changes.
- if(prev.split('/').slice(0,4).join('/')===signature.split('/').slice(0,4).join('/')&&
-    prev.split('/').slice(-6).join('/')===signature.split('/').slice(-6).join('/')&&!pane.hidden){
+ if(prev.split('/').slice(0,3).join('/')===signature.split('/').slice(0,3).join('/')&&
+    prev.split('/').slice(-5).join('/')===signature.split('/').slice(-5).join('/')&&!pane.hidden){
    setText('towerDetail',detail);
    pane.querySelector('[data-do=upgrade]')?.classList.toggle('short',!game.canUpgrade(s,me));return;
  }
@@ -216,12 +216,10 @@ function refreshPanel(){
  pane.innerHTML=`<div class="paper plant-panel"><div class="row">${Art.tag('p'+s.k,'portrait')}
  <div class="grow"><b>${q.name}　<em>${['一级','二级','满级'][l]}</em></b><small id="towerDetail">${detail}</small></div>
  ${circle('readPlant:'+s.k,'book','炮塔卡片',21)}${circle('clear','close','关闭',21)}</div>
- <p>${q.tip}</p><div class="statline">攻击 ${num(game.attackPower(s))}　间隔 ${(q.rate[l]/(1+s.perk)).toFixed(2)} 秒　射程 ${game.radius(s)}</div>
+ <p>${q.tip}</p><div class="statline tower-stats">${towerStats(s,mine)}</div>
  ${game.duo?'<div class="paired-note '+(s.paired?'paired':'')+'">'+ico('users',17)+(s.paired?'相邻异种 · 已获 12% 攻击加成':'与队友在 166 步内放不同塔，攻击 +12%')+'</div>':''}
- ${mine&&game.cart?'<div class="row station-tools">'+btn('move',ico('shuffle',27)+'换防 ×'+p.moves,'btn blue')+'</div>':''}
  ${mine?`<div class="row tools">
- ${l<2?btn('upgrade',ico('up',18)+coin(q.cost[l+1]),'btn xs primary'+(!game.canUpgrade(s,me)?' short':''),'升级 U'):'<span class="tag">已满级</span>'}
- ${btn('mode',ico('target',18)+PRIORITY[s.mode],'btn xs green','切换目标优先级')}
+ ${l<2?btn('upgrade',ico('up',18)+'升级 '+coin(q.cost[l+1]),'btn xs primary'+(!game.canUpgrade(s,me)?' short':''),'升级 U'):'<span class="tag">已满级</span>'}
  ${btn('sell',ico('shovel',20)+'+'+game.refund(s),'btn xs danger','出售此塔')}</div>`:'<div class="owner-note">同伴的炮塔 · 由对方管理</div>'}
  </div>`;
  positionPane(s,pane);

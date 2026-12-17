@@ -48,6 +48,7 @@ function fieldUnder(c,a){
 }
 // These two have returned to the air above the feet.
 function fieldOver(c,a){
+ if(GEAR_FIELDS.includes(a.kind)){gadgetField(c,a,true);return}
  if(a.kind==='meteor'){fallingStar(c,a);return}
  if(a.kind!=='plane'&&a.kind!=='top')return;
  const {x,y,age,life,angle=0}=a,b=new GardenInk(c),v=age/life;
@@ -79,7 +80,7 @@ function fieldOver(c,a){
 // Most impacts live for less than a third of a second. The footprint of a
 // timed skill, e.g. sticky honey, remains visible after the impact has faded.
 const PAINT_TIMES={
- hitfx:.225,lens:.31,gust:.42,time:.61,drops:.35,relay:.28,echo:.49,stars:.37,post:.55,
+ gadget:.29,hitfx:.225,lens:.31,gust:.42,time:.61,drops:.35,relay:.28,echo:.49,stars:.37,post:.55,
  return:.46,lightning:.34,petals:.64,arc:.39,spear:.33,needles:.25,skid:.35,yarn:.39,
  popcap:.34,snack:.41,frost:.43,rind:.46,vine:.46,root:.27,bite:.29,lucky:.58,thread:.49,
  dry:.34,haze:.45,seeds:.44,acid:.39,berry:.37,splash:.32,mine:.4,stomp:.41

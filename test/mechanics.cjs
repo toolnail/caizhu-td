@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),{test}=require('node:test');
 const {
- Battle,gridCenter,gridAt,gridKey,COLS,ROWS,TILE,onVerge,CAST,newSite,deckFor,FEATURES,CAMP,isCamp,isObstacle,TOWERS,TYPES,PIGS,STAGES,MODES,HERO,STEP,PREP,MAXHP,TEAM_BOOST,
+ purchase,Battle,gridCenter,gridAt,gridKey,COLS,ROWS,TILE,onVerge,CAST,newSite,deckFor,FEATURES,CAMP,isCamp,isObstacle,TOWERS,TYPES,PIGS,STAGES,MODES,HERO,STEP,PREP,MAXHP,TEAM_BOOST,
  buildWave,near,dist2,rngSeed,plots,groundError,pickMap,DUO_MAPS,Room,viewFrame,unpackFrame
 }=require('./common.cjs');
 const ticks=(g,n)=>{while(n-->0&&!g.finished)g.step()};
@@ -57,14 +57,18 @@ test('clear verges, consistent openings, land clearance and valid tunnel geometr
    for(const v of verge)assert.equal(g.placeError(v.x,v.y),'');
    assert.ok(g.land.parcels.length>=17,g.m.name+' needs more obstacles');
    assert.ok(g.land.parcels.flatMap(z=>z.cells).length/(plots(m).length-verge.length)>=.75,g.m.name+' must start compact');
-   assert.ok(ordinary(g).some(s=>g.shooters(0,s).length),'start with a reachable object');
+   assert.ok(g.land.pads.every(p=>!g.placeError(p.x,p.y)));
+   for(const owner of g.players.keys()){
+     const k=g.duo?g.hands[owner][0]:TYPES.pea;
+     assert.ok(g.land.pads.some(p=>ordinary(g).some(s=>near(s,p,g.rangeAt(k,p)))),'can open with a reachable object');
+   }
    const reachable=g.land.pads.slice(),left=g.land.parcels.slice();
    while(left.length){
      const index=left.findIndex(p=>reachable.some(q=>near(q,p,g.baseRange(TYPES.tea))));
      assert.notEqual(index,-1,g.m.name+' isolated '+left.length+' seed beds');
      reachable.push(...left.splice(index,1));
    }
-   const start=g.sites.filter(s=>!s.object);assert.equal(start.length,2);
+   const start=g.sites.filter(s=>!s.object);assert.equal(start.length,0);
    for(const s of g.sites){assert.equal(groundError(m,s.x,s.y),'');assert.ok(g.placeError(s.x,s.y))}
    for(const p of pads)assert.equal(g.placeError(p.x,p.y),'');
    for(const s of g.sites)if(s.object){
@@ -89,21 +93,20 @@ test('clear verges, consistent openings, land clearance and valid tunnel geometr
  assert.equal(seen.size,FEATURES.length);
 });
 
-test('48 towers, cost, cap, upgrades, refunds, ownership and duplicate placement',()=>{
- assert.equal(TOWERS.length,48);assert.equal(new Set(TOWERS.map(t=>t.id)).size,48);
- assert.equal(new Set(TOWERS.map(t=>t.tag)).size,48);
+test('72 towers, cost, cap, upgrades, refunds, ownership and duplicate placement',()=>{
+ assert.equal(TOWERS.length,72);assert.equal(new Set(TOWERS.map(t=>t.id)).size,72);
+ assert.equal(new Set(TOWERS.map(t=>t.tag)).size,72);
  for(const t of TOWERS){
    let seed=0;while(!deckFor(4,seed,0).includes(t.k)){seed++;assert.ok(seed<5000)}
    const g=duel(4,seed);const p=g.players[0];p.gold=4096;
    const price=t.cost.reduce((a,b)=>a+b,0);assert.equal(place(g,t.k),'');
    const s=g.sites.at(-1),id=s.id;assert.equal(s.k,t.k);
    assert.ok(place(g,g.hands[1][0],1));assert.equal(g.built,1);
-   for(const op of ['sell','upgrade','mode'])assert.ok(g.act(1,{op,id}));
+   for(const op of ['sell','upgrade'])assert.ok(g.act(1,{op,id}));
    if(t.limit===1)assert.ok(place(g,t.k,0,g.land.pads[3]));
    for(let l=1;l<=2;l++){assert.equal(g.act(0,{op:'upgrade',id}),'');assert.equal(s.l,l)}
    assert.ok(g.act(0,{op:'upgrade',id}));assert.equal(p.gold,4096-price);
-   for(let j=0;j<4;j++)assert.equal(g.act(0,{op:'mode',id}),'');
-   assert.equal(s.mode,0);
+   assert.ok(!('mode' in s));
    assert.equal(g.act(0,{op:'sell',id}),'');assert.ok(g.act(0,{op:'sell',id}));
    assert.equal(p.gold,4096-price+Math.floor(price*.75));assert.equal(place(g,t.k),'');
  }
@@ -116,14 +119,15 @@ test('48 towers, cost, cap, upgrades, refunds, ownership and duplicate placement
 
 test('only towers can break objects, distinct targets per seat, no currency shortcuts',()=>{
  const g=duel(1);
+ const source=purchase(g),partner=purchase(g,1);
  const [a,b]=[0,1].map(i=>ordinary(g).filter(s=>g.shooters(i,s).length).sort((x,y)=>x.hp-y.hp)[0]);
  assert.notEqual(a.id,b.id);
- const gold=g.players[0].gold;
+ const gold=g.players.map(p=>p.gold);
  assert.ok(g.act(0,{op:'work',id:a.id}));
  assert.ok(g.act(0,{op:'reclaim',id:a.id}));
  g.hit(a,99999,null);assert.equal(a.hp,a.max);
  for(let i=0;i<700;i++)g.tickLand(STEP);
- assert.equal(g.players[0].gold,gold);assert.equal(a.hp,a.max);
+ assert.deepEqual(g.players.map(p=>p.gold),gold);assert.equal(a.hp,a.max);
  const far=ordinary(g).find(s=>!g.shooters(0,s).length);
  assert.ok(g.act(0,{op:'focus',id:far.id}));
  assert.equal(g.act(0,{op:'focus',id:a.id}),'');
@@ -140,28 +144,28 @@ test('only towers can break objects, distinct targets per seat, no currency shor
    assert.ok(g.act(0,{op:'focus',id:s.id}));
  }
  const reward=[a,b].reduce((n,s)=>n+Math.ceil(FEATURES[s.feature].bounty*.55),0);
- assert.deepEqual(g.players.map(p=>p.gold),[gold+reward,gold+reward]);
+ assert.deepEqual(g.players.map(p=>p.gold),gold.map(n=>n+reward));
  assert.ok(!g.focusFor(0)&&!g.focusFor(1));
  assert.equal(place(g,g.hands[0][0],0,a),'');
  const chest=find(g,0),before=g.players.map(p=>p.gold);
- g.hit(chest,20000,g.sites[0]);g.hit(chest,20000,g.sites[1]);
+ g.hit(chest,20000,source);g.hit(chest,20000,partner);
  assert.deepEqual(g.players.map(p=>p.gold),before.map(v=>v+47));
- const solo=new Battle(),s=ordinary(solo).find(s=>solo.shooters(0,s).length);
+ const solo=new Battle();purchase(solo);const s=ordinary(solo).find(s=>solo.shooters(0,s).length);
  assert.equal(solo.act(0,{op:'focus',id:s.id}),'');
  const old=s.hp;ticks(solo,17);assert.ok(s.hp<old);
  const state=solo.snapshot(),copy=Battle.resume(state);
  assert.equal(copy.focusFor(0).hp,s.hp);assert.ok(copy.start());assert.equal(copy.focusFor(0).id,s.id);
 });
-test('all 48 towers can open a patch, camps fall only to plant damage and shared focus pays once',()=>{
+test('all 72 towers can open a patch, camps fall only to plant damage and shared focus pays once',()=>{
  for(const q of TOWERS){
-   const g=new Battle(),s=ordinary(g)[0],t=g.sites[0];
+   const g=new Battle(),s=ordinary(g)[0],t=purchase(g);
    Object.assign(t,{x:s.x+80,y:s.y,k:q.k,stock:2});
    g.sites=[t,s];g.updateAura();assert.equal(g.act(0,{op:'focus',id:s.id}),'');
    ticks(g,1500);assert.ok(!g.getSite(s.id),q.name);assert.ok(t.shots);
  }
  const g=duel(),camp=g.sites.find(isCamp);
  for(const [i,p] of g.players.entries()){
-   Object.assign(g.sites[i],{x:camp.x+(i?90:-90),y:camp.y,k:TYPES.tea,l:2});
+   const t=newSite(++g.serial,camp.x+(i?90:-90),camp.y,TYPES.tea,i);t.l=2;g.sites.push(t);
    assert.equal(g.act(i,{op:'focus',id:camp.id}),'');
  }
  const money=g.players[0].gold;
@@ -171,7 +175,7 @@ test('all 48 towers can open a patch, camps fall only to plant damage and shared
 test('36 outfits, wave-start checkpoints, loss retry, victory, endless and cooldowns',()=>{
  assert.equal(HERO.length,36);
  for(let i=0;i<HERO.length;i++){
-   const g=new Battle(0,1,i);const s=ordinary(g).find(s=>g.shooters(0,s).length);
+   const g=new Battle(0,1,i);purchase(g);const s=ordinary(g).find(s=>g.shooters(0,s).length);
    assert.equal(g.act(0,{op:'focus',id:s.id}),'');
    const ready=g.snapshot(),h=Battle.resume(clone(ready));assert.deepEqual(h.snapshot(),ready);
    assert.ok(h.start());assert.ok(!h.start());assert.deepEqual(h.startSnap,ready);
@@ -191,7 +195,7 @@ test('36 outfits, wave-start checkpoints, loss retry, victory, endless and coold
 });
 
 test('two independent wallets, gifting, cooperation and recorded cosmetic choices',()=>{
- const g=duel();const [a,b]=g.sites,p=g.players;const sum=p[0].gold+p[1].gold;
+ const g=duel();const a=purchase(g),b=purchase(g,1,g.hands[1].find(k=>k!==a.k)),p=g.players;const sum=p[0].gold+p[1].gold;
  assert.equal(g.act(0,{op:'gift'}),'');assert.ok(g.act(0,{op:'gift'}));assert.equal(p[0].gold+p[1].gold,sum);
  assert.equal(g.act(1,{op:'look',k:12}),'');assert.equal(g.hero,0);assert.equal(p[1].look,12);
  assert.equal(p[0].gold+p[1].gold,sum);assert.ok(g.act(0,{op:'look',k:40}));
@@ -240,10 +244,10 @@ test('seeded independent hands, off-hand rejection, snap and reconnect',()=>{
    const hand=deckFor(m.stage,seed,seat);
    assert.equal(hand.length,5);assert.equal(new Set(hand).size,5);
    assert.deepEqual(hand,deckFor(m.stage,seed,seat));
-   assert.ok(hand.some(k=>k>=36));assert.ok(hand.some(k=>k<36));
+   assert.ok(hand.filter(k=>k>=36).length>=3);assert.ok(hand.filter(k=>k>=48).length>=2);assert.ok(hand.some(k=>k<36));
    for(const k of hand)all.add(k);
  }
- assert.equal(all.size,48);
+ assert.equal(all.size,72);
  const g=duel(7,57);assert.notDeepEqual(g.hands[0],g.hands[1]);
  const bad=TOWERS.find(t=>!g.hands[0].includes(t.k)),before=g.players[0].gold;
  assert.ok(place(g,bad.k));assert.equal(g.players[0].gold,before);
@@ -260,7 +264,7 @@ test('four cells unlocked together, adjacent placements never overlap',()=>{
  const g=new Battle(10),z=g.land.parcels.find(z=>z.cells.length===4);
  const block=g.section(z.x,z.y);
  g.players[0].gold=3000;
- g.hit(block,10000,g.sites[0]);
+ g.hit(block,10000,purchase(g));purchase(g);
  for(const n of z.cells){
    const pt=gridCenter(n%COLS,Math.floor(n/COLS));
    assert.equal(g.placeError(pt.x,pt.y),'');assert.equal(place(g,TYPES.pea,0,pt),'');
@@ -313,7 +317,7 @@ test('phone layout and 54 costumes survive selection, continuous waves and frame
        assert.ok(skin.family===1||event.type<9);
        seen.add(skin.type);
      }
-     if(wave===1)assert.ok(plan.events.some(t=>t.skin===10));
+     if(wave===1)assert.ok(plan.events.some(t=>CAST[t.skin].family));
    }
  }
  assert.equal(seen.size,CAST.length);

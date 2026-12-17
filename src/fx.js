@@ -24,7 +24,8 @@ function drawFx(c,items=effects,labels=null){
    let {kind,x,y,k,r=33,age,duration}=e;
    const f=age/duration,b=(1-f)**.6;
    c.save();c.globalAlpha=cap(b*1.42,0,1);
-   if(kind==='crossing'||kind==='prime'||kind==='fork')crossingFx(c,e,f);
+   if(kind==='gadget'||kind==='hitfx'&&k>=INVENTION_START)gadgetStroke(c,e,f);
+   else if(kind==='crossing'||kind==='prime'||kind==='fork')crossingFx(c,e,f);
    else if(kind==='talent')drawTalent(c,e,f,call===e?labels:null);
    else if(kind==='meteor')starBurst(c,e,f);
    else if(kind==='aura'||kind==='rally')pigSignal(c,e,f);
