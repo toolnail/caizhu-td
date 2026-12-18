@@ -159,7 +159,7 @@ function costumeParts(k){
  if(puppetParts[k])return puppetParts[k];
  const sprite=Art.sprites['ink'+k],img=sprite.source;
  const [x,y,right,floor]=sprite.box,[px,hem,neck,ex,ey,eye]=SEAMS[k];
- const pig=!CAST[k].family,sc=88/(hem-y),factor=.66;
+ const pig=true,sc=88/(hem-y),factor=.66;
  const cut=(x0,y0,x1,y1,draw)=>{
    const w=x1-x0,h=y1-y0,can=document.createElement('canvas');
    can.width=Math.ceil(w*factor);can.height=Math.ceil(h*factor);
@@ -168,7 +168,7 @@ function costumeParts(k){
    a.imageSmoothingQuality='high';draw(a);
    return (c,u=0,v=0)=>c.drawImage(can,x0-u,y0-v,w,h);
  };
- const paint=a=>a.drawImage(img,x,y,right-x,floor-y,x,y,right-x,floor-y);
+ const paint=a=>{a.drawImage(img,x,y,right-x,floor-y,x,y,right-x,floor-y);liftForeleg(a,k)};
  const cloth=(FREE_CLOTH[k]||[]).map(([ax,ay,d,f])=>{
    const shape=new Path2D(d);
    const tile=cut(x,y,right,k===8?floor:hem,a=>{a.clip(shape);paint(a)});
@@ -266,6 +266,7 @@ Object.assign(GardenInk.prototype,{
          });
        }
      });
+     paintedHands(c,q,px,ey);
      if(bell){
        const a=.18*wind+cast*.54-.19*prep-.025;
        this.part(bell.ax,bell.ay,a,()=>bell.tile(c,bell.ax,bell.ay));

@@ -44,7 +44,7 @@ function validFrame(frame){
      if(e.r!=null&&(!frameValue(e.r)||e.r<0||e.r>1900))return false;
      if((e.kind==='prime'||e.kind==='crossing')&&(!Number.isInteger(e.k)||!CROSSINGS[e.k]))return false;
      if(e.kind==='gadget'&&(!Number.isInteger(e.k)||e.k<INVENTION_START||!TOWERS[e.k]||![0,1,2].includes(e.l)||!frameValue(e.tx)||!frameValue(e.ty)||!frameValue(e.r)))return false;
-     if(e.kind==='talent'&&(!countValue(e.id)||!Number.isInteger(e.skin)||!CAST[e.skin]?.family||!frameValue(e.tx)||!frameValue(e.ty)))return false;
+     if(e.kind==='talent'&&(!countValue(e.id)||!Number.isInteger(e.skin)||!CAST[e.skin]?.special||!frameValue(e.tx)||!frameValue(e.ty)))return false;
      if((e.kind==='arc'||e.kind==='fork')&&!rowsOK(e.points,8,2))return false;
      if(e.kind==='tunnel'&&(!frameValue(e.tx)||!frameValue(e.ty)))return false;
      if(e.kind==='crossing'&&(![120,154].includes(e.r)||typeof e.strong!=='boolean'))return false;

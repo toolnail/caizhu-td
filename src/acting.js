@@ -76,7 +76,7 @@ function exitAct(c,e,t){
  for(let j=0;j<3;j++){
    const a=j*TAU/3-.36;
    const x=radius*cos(a),y=radius*.46*sin(a)-30*sin(PI*f);
-   if(look?.family)b.star(x,y,.46+.38*fade,j===1?'#ffd568':'#fff0b2',spin+a);
+   if(look?.special)b.star(x,y,.46+.38*fade,j===1?'#ffd568':'#fff0b2',spin+a);
    else b.leaf(x,y,spin+a,.39+.14*fade,j===1?'#b7d953':'#8ac554');
  }
  c.restore();

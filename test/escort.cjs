@@ -202,7 +202,7 @@ test('network frame has cart, driver stats, one track and active terrain, reject
  const harmful=clone(packet);harmful.events.push({kind:'deploy',k:90,x:100,y:20});assert.equal(validFrame(harmful),false);
 });
 test('the visitor class is stronger than a pig in the same light role. Solo and duo can both finish by normal commands',()=>{
- for(const q of CAST)if(q.family){
+ for(const q of CAST)if(q.special){
    const base=PIGS[q.role];assert.ok(q.hp>base.hp);assert.ok(q.speed<=115);
  }
  for(const duo of [true,false]){

@@ -109,7 +109,7 @@ test('focus order, structure attack rewards, shielded chest and manual clearing'
  const h=new Battle();const chest=h.sites.find(c=>c.feature===0);
  h.sites=[chest];const pea=add(h,'pea',chest,115);const m=h.players[0].gold;
  assert.equal(h.act(0,{op:'focus',id:chest.id}),'');for(let i=0;i<495;i++)h.step();
- assert.ok(!h.getSite(chest.id));assert.ok(pea.shots>0);assert.equal(h.players[0].gold-m,85);
+ assert.ok(!h.getSite(chest.id));assert.ok(pea.shots>0);assert.equal(h.players[0].gold-m,110);
  const test=game(),small=test.spawn(0,0,115),nurse=test.spawn(4,0,116),end=test.spawn(0,0,250),fast=test.spawn(1,0,198);
  const caster=add(test,'tea',small,28);assert.equal(test.targets(caster)[0],end);
  assert.equal(test.act(0,{op:'focus',id:nurse.id}),'');assert.equal(test.targets(caster)[0],nurse);

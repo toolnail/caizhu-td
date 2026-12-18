@@ -71,7 +71,7 @@ test('front and flank follow the same deterministic score in every room and lane
      const args=[m.stage,w,false,true,seed,trip],a=buildWave(...args),b=buildWave(...args);
      assert.deepEqual(a,b);
      assert.equal(a.events[0].time,0);
-     if(w===1){assert.equal(a.events[0].skin,0);assert.ok(a.events.some(e=>CAST[e.skin].family))}
+     if(w===1){assert.equal(a.events[0].skin,0);assert.ok(a.events.some(e=>CAST[e.skin].special))}
      if(m.paths.length>1){
        const [first,next]=a.events;
        assert.ok(next.time>=.2&&next.time<.68);

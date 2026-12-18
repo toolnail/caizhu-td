@@ -199,7 +199,7 @@ const ACTOR_BOUNDS=[
  [101,84,93,6],[100,89,96,6],[101,93,102,6],[104,93,103,6],[110,108,119,6],[106,101,110,6],[102,91,100,6],[109,90,100,6],[106,103,113,6]
 ];
 const [ENEMY_SCALE,ACTOR_HEIGHT,CROWN,TOE]=[0,1,2,3].map(i=>ACTOR_BOUNDS.map((a,k)=>i?k===10?a[i]:[0,100,111,7][i]:num(a[0]*(a[0]>125?1.065:1.115))));
-function actorWidth(skin){return skin===10?164:costumeWidth(skin)}
+function actorWidth(skin){return skin===10?164:CAST[skin].special?122:costumeWidth(skin)}
 function figureScale(e,view){
  if(!handheld||view!==game||e.showcase)return 1;
  return e.boss||e.skin===10?1.035:1.095;
@@ -342,7 +342,7 @@ function foeLabel(c,{e,x,head,cy,h,small,picked,status,width,hidden}){
    if(e.shield>0)meter(c,x,head-7,width??h*.61,4,e.shield/e.max*5,'#daaff6');
  }
  if(!e.showcase&&status==='✉')brushMail(c,x+h*.36,cy-h*.35);
- else if(!e.showcase&&status==='▣')Art.paint(c,'p37',x+h*.36,cy-h*.35,22);
+ else if(!e.showcase&&status==='▣')Art.paint(c,'gear37',x+h*.36,cy-h*.35,22);
  else if(status&&!e.showcase)inkText(c,status,x+h*.36,cy-h*.35,22,e.mark>0?'#c8bcff':'#ffdd51',INK,3.6);
  c.restore();
 }

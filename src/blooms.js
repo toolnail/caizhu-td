@@ -139,7 +139,7 @@ function inkImpact(c,e,f){
    c.save();c.setLineDash([4,6]);z.curve(0,0,a*.5,d*.5-2*h,a,d,'#754126',3.6);
    z.curve(0,0,a*.5,d*.5-2*h,a,d,'#ffcf66',1.98);c.restore();
    z.part(a*u,d*u-4*h*u*(1-u),-.24+.48*sin(f*PI),()=>{
-     if(kind==='snack')Art.paint(c,'p7',0,0,24);
+     if(kind==='snack')Art.paint(c,'gear7',0,0,24);
      else if(kind==='return')envelope(z);
      else z.star(0,0,1.08,'#ffa937',age*4);
    },1.1);

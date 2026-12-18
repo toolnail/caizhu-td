@@ -92,10 +92,10 @@ function startTrial(k,level=0){
  const tiers=badgeNames.map((s,i)=>btn('trialLevel:'+i,s,i===level?'on':'')).join('');
  const use=game&&!game.finished&&(!game.duo||game.hands[me].includes(k))?btn('usePlant:'+k,ico('sprout',24)+'选用'+q.name,'btn primary'):'';
  const pos='<span class="badge">'+(k+1)+' / '+TOWERS.length+'</span>';
- dialog('trial','技能演示','sprout',`<div class="trial-body">
+ dialog('trial','宝宝技能演示','sprout',`<div class="trial-body">
  <aside class="trial-card">
    <div class="flower-print" style="--tint:${q.color}">${Art.tag('p'+k,'',q.name)}</div>
-   <h3>${q.name}　<span class="tag">${q.tag}</span></h3>
+   <h3>${q.title}　<span class="tag">${q.tag}</span></h3>
    <p>${q.tip}</p>
    <div class="growth">${ico('up',22)} ${q.growth}</div>
  </aside>
@@ -246,10 +246,9 @@ function startVisitorTrial(k){
  const q=CAST[k],keep=modal==='trial',index=PARADE_ORDER.indexOf(k);
  if(index<0)return;
  bookTab=1;bookItem=k;bookPage=CAST_PAGES.findIndex(s=>k>=s&&k<s+9);
- const keeper=HERO.find(h=>h.skin===k);
  const counters=(COSTUME_COUNTER[k]||ENEMY_COUNTER[q.role]).map(i=>TOWERS[i].name);
  const pos='<span class="badge">'+(index+1)+' / '+PARADE_ORDER.length+'</span>';
- dialog('trial',q.family?'宝宝招式':'菜猪招式','bell',`<div class="trial-body visitor-demo">
+ dialog('trial','菜猪招式','bell',`<div class="trial-body visitor-demo">
  <aside class="trial-card">
    <canvas data-cast="${k}" class="live-art" width="420" height="374" aria-label="${q.name}"></canvas>
    <h3>${q.name} <span class="tag">${q.tag}</span></h3><p>${q.tip}</p>
@@ -259,7 +258,7 @@ function startVisitorTrial(k){
    ${btn('visitorTrial:'+k,ico('refresh',22)+'重播','btn xs')}</div>
    <canvas id="trialBoard" width="1488" height="554" aria-label="${q.name}招式演示"></canvas>
    <div class="row watch-line"><b id="moveStatus">即将出招</b><i class="grow"></i>推荐搭配　${counters.join('、')}</div>
-   <div class="keeper-note"><strong>${keeper?'守蛋时 · '+keeper.pass:'防守建议 · '+counters[0]}</strong><p>${keeper?keeper.desc:TOWERS[(COSTUME_COUNTER[k]||ENEMY_COUNTER[q.role])[0]].tactic}</p></div>
+   <div class="keeper-note"><strong>${'防守建议 · '+counters[0]}</strong><p>${TOWERS[(COSTUME_COUNTER[k]||ENEMY_COUNTER[q.role])[0]].tactic}</p></div>
  </div></div>
  <div class="row menu-foot">${circle('trialNext:-1','prev','上一个角色',23)}<b>切换角色</b>${circle('trialNext:1','next','下一个角色',23)}
  <i class="grow"></i><span class="note">${game?.duo?'联机战斗仍在继续':'演示使用预设场景，不消耗金币'}</span>

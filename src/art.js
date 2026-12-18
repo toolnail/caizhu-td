@@ -6,15 +6,8 @@ const Art=(()=>{
  const glyphs=['heart','coin','ice','comet','bell','book','gift','flag','sprout'];
  function labels(name,n){
    if(name==='tokens')return [glyphs[n]];
-   const group=['sprig','fest','bell','river','gentry','mascot'].indexOf(name);
-   if(group>=0){
-     const i=group*9+n;
-     const list=['ink'+i];
-     if(i!==10){
-       list.push('e'+i+'_0','e'+i+'_1');
-       for(const [id,h] of HERO.entries())if(h.skin===i)list.push('b'+id);
-     }
-     return list;
+   if(name==='sprig'||name==='gentry'){
+     const i=(name==='sprig'?0:36)+n;return ['ink'+i];
    }
    if(name==='confetti'||name==='spell')return ['fleck'+(n+(name==='spell'?9:0))];
    if(name==='propsA')return ['f'+[0,1,2,3,4,5,14,15,16][n]];
@@ -54,18 +47,20 @@ const Art=(()=>{
  }
  async function load(){
    await Promise.all(Object.entries(GARDEN_ART).map(([name,data])=>loadSheet(name,data)));
-   for(let k=0;k<TOWERS.length;k++)sprites['p'+k]=toyIcon(k);
+   for(let k=0;k<TOWERS.length;k++)sprites['gear'+k]=toyIcon(k);
+   for(let k=0;k<TOWERS.length;k++)sprites['p'+k]=defenderIcon(k);
+   for(let k=0;k<HERO.length;k++)sprites['b'+k]=defenderIcon(k,true);
    for(const key of glyphs)if(!sprites[key])throw Error('Missing illustration '+key);
    // The knitting workshop has exactly the same layered sign on the card and field.
    const yarn=document.createElement('canvas');yarn.width=yarn.height=256;
    const c=yarn.getContext('2d');c.imageSmoothingQuality='high';
-   c.drawImage(sprites.f8.canvas,0,0,256,256);c.drawImage(sprites.p47.canvas,102,72,140,140);
+   c.drawImage(sprites.f8.canvas,0,0,256,256);c.drawImage(sprites.gear47.canvas,102,72,140,140);
    sprites.f10={w:sprites.f8.w,h:sprites.f8.h,canvas:yarn,url:yarn.toDataURL('image/webp',.97)};
  }
  function tag(key,cls='',text='',size=0){
    let q=sprites[key];
-   if(!q&&/^(e\d+_[01]|b\d+)$/.test(key)){
-     const skin=key[0]==='e'?parseInt(key.slice(1),10):HERO[+key.slice(1)]?.skin;
+   if(!q&&/^(e\d+_[01])$/.test(key)){
+     const skin=parseInt(key.slice(1),10);
      if(CAST[skin])q=sprites[key]=makePortrait(skin);
    }
    if(!q)throw Error('Missing art '+key);
@@ -83,6 +78,7 @@ const Art=(()=>{
    return '<img draggable="false" class="'+cls+'" src="'+q.url+'" style="'+(q.style||'')+'" alt="'+text+'">';
  }
  function paint(c,key,x,y,size,dir=1,tilt=0){
+   if(!sprites[key]&&/^e\d+_[01]$/.test(key))tag(key);
    const record=sprites[key];if(!record)return;
    let sprite=record.canvas;
    // Preserve the ink contour at small sizes without resampling the full

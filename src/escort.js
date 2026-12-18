@@ -60,7 +60,7 @@ Object.assign(Battle.prototype,{
    const set=[[0,28,1],[2,18,10,36],[13,6,20,38,22],[11,26,2,23,40]][i];
    for(let j=0;j<count;j++){
      const pick=set[j%set.length];
-     const skin=this.duo&&CAST[pick].family?this.visitors[(j+i)%2]:pick;
+     const skin=this.duo&&CAST[pick].special?this.visitors[(j+i)%2]:pick;
      const type=CAST[skin].role,side=(j+1)%2;
      const index=availableRoad(this.m,(j>=2&&this.way.paths.length>side+2?2:0)+side,i);
      const path=this.way.paths[index],stop=path.stopAt(this.cart.d);

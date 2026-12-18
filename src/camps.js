@@ -16,11 +16,14 @@ Object.assign(Battle.prototype,{
      if(!(zone>=0))return null;
      return this.sites.find(s=>s.object&&s.zone===zone)||null;
    },
+   clearReward(s){
+     return FEATURES[s.feature].bounty+(this.hasKeeper(10)&&isObstacle(s)?12:0);
+   },
    freeLand(s,owner){
      if(!this.sites.includes(s))return;
      this.clearFocus(s);if(s.runner)stopDig(this,s);
      this.sites=this.sites.filter(a=>a!==s);s.hp=0;this.harvestHeart(s);
-     const reward=FEATURES[s.feature].bounty+(this.hasKeeper(10)&&isObstacle(s)?12:0);
+     const reward=this.clearReward(s);
      if(this.cart&&isCamp(s))this.collectCharge(2);
      this.gain(reward,s,-1,true);
      for(const t of this.sites)if(t.k===TYPES.forge&&near(t,s,222+t.l*30))t.stock=Math.min(6,t.stock+2);

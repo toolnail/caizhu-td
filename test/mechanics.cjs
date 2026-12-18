@@ -149,7 +149,7 @@ test('only towers can break objects, distinct targets per seat, no currency shor
  assert.equal(place(g,g.hands[0][0],0,a),'');
  const chest=find(g,0),before=g.players.map(p=>p.gold);
  g.hit(chest,20000,source);g.hit(chest,20000,partner);
- assert.deepEqual(g.players.map(p=>p.gold),before.map(v=>v+47));
+ assert.deepEqual(g.players.map(p=>p.gold),before.map(v=>v+61));
  const solo=new Battle();purchase(solo);const s=ordinary(solo).find(s=>solo.shooters(0,s).length);
  assert.equal(solo.act(0,{op:'focus',id:s.id}),'');
  const old=s.hp;ticks(solo,17);assert.ok(s.hp<old);
@@ -304,8 +304,9 @@ test('every garden uses right-angle roads, distinct entries and one reachable eg
 test('phone layout and 54 costumes survive selection, continuous waves and frame decoding',()=>{
  assert.deepEqual([COLS,ROWS,TILE],[15,9,90]);
  assert.equal(CAST.length,54);
- assert.equal(CAST.filter(s=>s.family===1).length,36);
- assert.equal(CAST.filter(s=>s.family===0).length,18);
+ assert.ok(CAST.every(s=>s.species==='pig'&&s.family===0&&s.name.includes('猪')));
+ assert.equal(CAST.filter(s=>s.special===1).length,36);
+ assert.equal(CAST.filter(s=>s.special===0).length,18);
  assert.equal(new Set(CAST.map(s=>s.name)).size,54);
  const seen=new Set();
  for(const m of DUO_MAPS)for(const seed of [1,23,172,49531]){
@@ -314,10 +315,10 @@ test('phone layout and 54 costumes survive selection, continuous waves and frame
      for(const event of plan.events){
        const skin=CAST[event.skin];
        assert.equal(skin.role,event.type);
-       assert.ok(skin.family===1||event.type<9);
+       assert.ok(skin.special===1||event.type<9);
        seen.add(skin.type);
      }
-     if(wave===1)assert.ok(plan.events.some(t=>CAST[t.skin].family));
+     if(wave===1)assert.ok(plan.events.some(t=>CAST[t.skin].special));
    }
  }
  assert.equal(seen.size,CAST.length);

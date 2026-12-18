@@ -21,7 +21,7 @@ test('a co-op match keeps three or four visitors, with a gradual ramp and one fi
      }
      previous=n;
      for(const e of plan.events){
-       if(CAST[e.skin].family){guests.add(e.skin);seen.add(e.skin)}
+       if(CAST[e.skin].special){guests.add(e.skin);seen.add(e.skin)}
        else pigs.add(e.skin);
      }
    }
@@ -45,7 +45,7 @@ test('boss escorts, camps and parachutes respect the room lineup',()=>{
    assert.ok(queen.summon);
    for(const e of g.foes){
      assert.equal(e.type,CAST[e.skin].role);
-     if(CAST[e.skin].family)assert.ok(g.visitors.includes(e.skin),CAST[e.skin].name);
+     if(CAST[e.skin].special)assert.ok(g.visitors.includes(e.skin),CAST[e.skin].name);
    }
  }
  assert.ok(hatches>0);
@@ -161,12 +161,12 @@ test('quick children stay a minority, with a pace ceiling even after stacking mo
  for(const m of maps)for(const duo of [false,true])for(let w=1;w<=m.waves;w++){
    for(const seed of [9,472,1087]){
      const {events}=buildWave(m.stage,w,false,duo,seed,!!m.track);
-     assert.ok(events.filter(e=>CAST[e.skin].family&&e.type===1).length<=1);
+     assert.ok(events.filter(e=>CAST[e.skin].special&&e.type===1).length<=1);
      assert.ok(events.filter(e=>[10,13,23].includes(e.type)).length<=(w<6?1:2));
    }
  }
  const g=new Battle(0,2,0);g.start();
- for(const a of CAST.filter(a=>a.family)){
+ for(const a of CAST.filter(a=>a.special)){
    const e=g.spawn(a.role,0,10,1,true,400,a.type);
    e.boost=4;assert.ok(g.walkingPace(e)<=136);
    e.dash=e.hop=e.glide=5;assert.ok(g.walkingPace(e)<=154);

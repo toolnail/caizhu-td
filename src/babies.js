@@ -1,6 +1,5 @@
-// Baby outfits have two independent jobs. As a keeper a costume grants
-// a team talent. As a visitor the very same costume has a counterable move.
-// The room host alone applies either effect. Never infer a move from its art.
+// Keeper talents belong to the defending team. Specialist pigs own the
+// hostile moves below. Both sets of effects run on the host.
 Object.assign(Battle.prototype,{
  hasKeeper(id){
    return this.duo?this.players?.some(p=>(p.keeper??p.look)===id):this.hero===id;

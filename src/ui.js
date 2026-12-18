@@ -36,8 +36,8 @@ function renderHUD(){
    if(typeof ResizeObserver==='function'){barObserver=new ResizeObserver(measure);barObserver.observe(bar)}
  }
  $('tray').classList.toggle('duo',game.duo);
- const switcher=game.duo?'':btn('groups','<span id="groupLabel"></span>'+ico('next',28),'btn green group-select','切换炮塔分类');
- const deck=game.duo?`<button class="paper friend" type="button" data-do="buddy" aria-label="查看队友的五座炮塔">
+ const switcher=game.duo?'':btn('groups','<span id="groupLabel"></span>'+ico('next',28),'btn green group-select','切换宝宝分类');
+ const deck=game.duo?`<button class="paper friend" type="button" data-do="buddy" aria-label="查看队友的五位宝宝">
  <span class="friend-cap"><span id="allyLook"></span><span>队友</span></span><span class="coins">${Art.tag('coin')}<b id="ally"></b></span>
  <span class="their-cards">${game.hands[1-me].map(k=>Art.tag('p'+k,'tiny')).join('')}</span>
  <span class="buddy-link">看牌 ${ico('next',20)}</span></button>
@@ -58,7 +58,7 @@ function activePartners(){
  return '共享　'+text+(pending?'　·　下波换装':'');
 }
 function visitorLine(){
- return '<div class="room-visitors">本局宝宝　'+game.visitors.map(i=>CAST[i].name).join(' · ')+'</div>';
+ return '<div class="room-visitors">特勤菜猪　'+game.visitors.map(i=>CAST[i].name).join(' · ')+'</div>';
 }
 function showRack(ally=false){
  const pane=$('foldout');
@@ -68,14 +68,14 @@ function showRack(ally=false){
  const items=ally?game.hands[1-me].map(k=>btn('readPlant:'+k,Art.tag('p'+k,'portrait')+'<span>'+TOWERS[k].name+'</span>'+coin(TOWERS[k].cost[0]),'tile buddy-card')):
  SHELVES.map(i=>btn('tab:'+i,Art.tag('p'+(6*i),'portrait')+'<span>'+CATEGORIES[i]+'</span>','tile group-tab'+(i===group?' green':'')));
  pane.className='paper '+(ally?'buddy-fold':'cat-fold');
- pane.innerHTML='<div class="row"><b class="grow">'+(ally?'队友的五张牌':'选择炮塔分类')+'</b>'+circle('fold','close','收起')+'</div><div class="rack-list">'+items.join('')+'</div>'+(ally?'<div id="teamTraits">'+activePartners()+'</div>'+visitorLine():'');
+ pane.innerHTML='<div class="row"><b class="grow">'+(ally?'队友的五张牌':'选择宝宝分类')+'</b>'+circle('fold','close','收起')+'</div><div class="rack-list">'+items.join('')+'</div>'+(ally?'<div id="teamTraits">'+activePartners()+'</div>'+visitorLine():'');
  pane.hidden=false;
 }
 function renderCards(){
  setText('groupLabel',CATEGORIES[group]);
  const choices=game.duo?game.hands[me].map(k=>TOWERS[k]):TOWERS.slice(group*6,group*6+6);
  $('cards').innerHTML=choices.map((q,i)=>btn('card:'+q.k,`
- <kbd>${i+1}</kbd>${Art.tag('p'+q.k,'seed')}<span class="card-name">${q.name}</span>${game.duo?'<span class="card-tag">'+q.tag+'</span>':''}${coin(q.cost[0])}`,'tile seed-card',q.name+' · '+q.tag)).join('');
+ <kbd>${i+1}</kbd>${Art.tag('p'+q.k,'seed')}<span class="card-name">${q.name}</span>${game.duo?'<span class="card-tag">'+q.tag+'</span>':''}${coin(q.cost[0])}`,'tile seed-card',q.title+' · '+q.tag)).join('');
  for(const [i,b] of document.querySelectorAll('.group-tab').entries())b.setAttribute('aria-pressed',SHELVES[i]===group);
  hudDirty=true;
 }
@@ -151,7 +151,7 @@ function refreshHUD(force=false){
  let info='';
  if(target?.object){
    const q=FEATURES[target.feature],count=game.shooters(me,target).length;
-   const bonus=q.bounty+(game.hasKeeper(10)&&isObstacle(target)?12:0);
+   const bonus=game.clearReward(target);
    const reward=game.duo?'各 +'+Math.ceil(bonus*.55):'+'+bonus;
    const note=isCamp(target)?q.tag+' · ':'';
    info=(focus===target?count+' 座集火 ':'')+q.name+'　'+note+Math.ceil(target.hp)+' / '+target.max+
@@ -159,7 +159,7 @@ function refreshHUD(force=false){
  }else if(target)info='集火 · '+CAST[target.skin].name+'　'+CAST[target.skin].tag;
  const text=aim==='cast'?(combo?'瞄准冰冻目标，伤害 +50%':'选择落点'):
    aim==='ping'?'标记位置':picked>=0?TOWERS[picked].name+'　'+TOWERS[picked].brief:
-   point?'选择炮塔':routePin>=0?(routePin+1)+' 号路线':site&&!site.object?'':bridgeText()||tripPrompt(site)||info;
+   point?'选择宝宝':routePin>=0?(routePin+1)+' 号路线':site&&!site.object?'':bridgeText()||tripPrompt(site)||info;
  layoutHint(text);refreshPanel();
 }
 // Keep the opening quiet. Only a direct selection or an urgent warning needs a hint.
@@ -205,7 +205,7 @@ function refreshPanel(){
  if(signature===panelSignature&&!pane.hidden)return;
  const prev=panelSignature;panelSignature=signature;
  const detail=(s.moon>0?'月蚀 · 射程 -24%':s.rime>0?'霜羽 · 攻速降低':s.web>0?'毛线缠绕':s.jam>0?'震晕中':s.k===TYPES.sun?'已产 '+s.earned+' 金':s.k===TYPES.peach?'养分 '+s.energy+'/'+(28-5*l):
- s.k===TYPES.canola?'邻种 '+s.neighbors+'/6':s.k===TYPES.potato||s.k===TYPES.tea?'储备 '+s.stock:'伤害 '+num(s.hits));
+ s.k===TYPES.canola?'搭档 '+s.neighbors+'/6':s.k===TYPES.potato||s.k===TYPES.tea?'储备 '+s.stock:'伤害 '+num(s.hits));
  // Keep the buttons stable under the pointer as damage changes.
  if(prev.split('/').slice(0,3).join('/')===signature.split('/').slice(0,3).join('/')&&
     prev.split('/').slice(-5).join('/')===signature.split('/').slice(-5).join('/')&&!pane.hidden){
@@ -214,13 +214,13 @@ function refreshPanel(){
  }
  pane.hidden=false;
  pane.innerHTML=`<div class="paper plant-panel"><div class="row">${Art.tag('p'+s.k,'portrait')}
- <div class="grow"><b>${q.name}　<em>${['一级','二级','满级'][l]}</em></b><small id="towerDetail">${detail}</small></div>
- ${circle('readPlant:'+s.k,'book','炮塔卡片',21)}${circle('clear','close','关闭',21)}</div>
+ <div class="grow"><b>${q.title}　<em>${['一级','二级','满级'][l]}</em></b><small id="towerDetail">${detail}</small></div>
+ ${circle('readPlant:'+s.k,'book','宝宝卡片',21)}${circle('clear','close','关闭',21)}</div>
  <p>${q.tip}</p><div class="statline tower-stats">${towerStats(s,mine)}</div>
- ${game.duo?'<div class="paired-note '+(s.paired?'paired':'')+'">'+ico('users',17)+(s.paired?'相邻异种 · 已获 12% 攻击加成':'与队友在 166 步内放不同塔，攻击 +12%')+'</div>':''}
+ ${game.duo?'<div class="paired-note '+(s.paired?'paired':'')+'">'+ico('users',17)+(s.paired?'不同搭档 · 已获 12% 攻击加成':'与队友在 166 步内放不同宝宝，攻击 +12%')+'</div>':''}
  ${mine?`<div class="row tools">
  ${l<2?btn('upgrade',ico('up',18)+'升级 '+coin(q.cost[l+1]),'btn xs primary'+(!game.canUpgrade(s,me)?' short':''),'升级 U'):'<span class="tag">已满级</span>'}
- ${btn('sell',ico('shovel',20)+'+'+game.refund(s),'btn xs danger','出售此塔')}</div>`:'<div class="owner-note">同伴的炮塔 · 由对方管理</div>'}
+ ${btn('sell',ico('shovel',20)+'+'+game.refund(s),'btn xs danger','撤回宝宝')}</div>`:'<div class="owner-note">同伴的宝宝 · 由对方管理</div>'}
  </div>`;
  positionPane(s,pane);
 }
@@ -230,7 +230,7 @@ function showTip(action,el){
  let html='';
  if(a==='card'){
    const t=TOWERS[k];
-   html=`<div class="row">${Art.tag('p'+k,'thumb')}<b>${t.name}</b><span class="tag">${t.tag}</span><i class="grow"></i>${coin(t.cost[0])}</div><p>${t.tip}</p>
+   html=`<div class="row">${Art.tag('p'+k,'thumb')}<b>${t.title}</b><span class="tag">${t.tag}</span><i class="grow"></i>${coin(t.cost[0])}</div><p>${t.tip}</p>
    <small>攻击 ${t.dmg[0]}　间隔 ${t.rate[0]} 秒　射程 ${game.baseRange(k)}</small>`;
  }else if(a==='skill'){
    const s=SKILLS[k];html=`<b>${s.name}</b>　${s.key}<p>${s.desc}</p><small>冷却 ${Math.ceil(game.skillCooldown(k))} 秒</small>`;

@@ -16,19 +16,19 @@ function scene(hero=0){
  const cast=e=>{e.pulse=0;g.enemySkill(e,STEP)};
  return {g,visitor,tower,cast,events};
 }
-test('36 keeper abilities and 36 named enemy moves map to 36 actually spawned outfits',()=>{
- const babies=CAST.filter(v=>v.family);
+test('36 keeper abilities are independent of 36 specials in the pig roster',()=>{
+ const specials=CAST.filter(v=>v.special);
  const unique=(a,n)=>assert.equal(new Set(a).size,n);
- assert.equal(babies.length,36);
- for(const field of ['tag','tip'])unique(babies.map(e=>e[field]),36);
+ assert.equal(specials.length,36);
+ for(const field of ['tag','tip'])unique(specials.map(e=>e[field]),36);
  for(const field of ['skin','pass','desc'])unique(HERO.map(e=>e[field]),36);
  const encountered=new Set();
  for(const m of [...STAGES,...EXPRESS])for(let w=1;w<=m.waves;w++)for(const offset of [0,114,311,1092]){
    for(const e of buildWave(m.stage,w,false,true,159+m.stage+offset,!!m.track).events)encountered.add(e.skin);
  }
- for(const b of babies){
+ for(const b of specials){
    assert.ok(encountered.has(b.type),b.name);
-   assert.ok(HERO.some(h=>h.skin===b.type),b.name);
+   assert.ok(HERO.every(h=>h.skin!==b.type && h.name!==b.name),b.name);
  }
 });
 test('nine river visitors call a friend, bounce, deliver a parcel, cleanse, score, drink, run, feed and sweep',()=>{

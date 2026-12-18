@@ -350,7 +350,7 @@ async function action(key){
  case 'nextStage':menuStage=(game.stage+1)%STAGES.length;newRun();return;
  case 'guide':openGuide();return;
  case 'bookTab':bookTab=n;bookPage=n===0?HOME_GROUP:0;bookItem=bookPage*6;guide();return;
- case 'bookItem':if(bookTab===1&&CAST[n].family&&bookItem===n){startVisitorTrial(n);return}if(!bookTab&&bookItem===n){startTrial(n);return}bookItem=n;guide();return;
+ case 'bookItem':if(bookTab===1&&bookItem===n){startVisitorTrial(n);return}if(!bookTab&&bookItem===n){startTrial(n);return}bookItem=n;guide();return;
  case 'trial':startTrial(n);return;
  case 'visitorTrial':startVisitorTrial(n);return;
  case 'trialLevel':startTrial(bookItem,n);return;
@@ -361,10 +361,6 @@ async function action(key){
  case 'bookPage':bookPage=n;bookItem=bookNumber(browseEntries()[0]);guide();return;
  case 'counter':case 'readPlant':if(a==='readPlant'){backTo='';$('foldout').hidden=true;}bookTab=0;bookItem=n;bookPage=Math.floor(n/6);guide();return;
  case 'usePlant':if(pointError(n))return;closeModal();clearSelection();group=Math.floor(n/6);renderCards();card(n);return;
- case 'invader':
-   wardrobeParent=backTo;backTo='wardrobe';bookTab=1;bookItem=n;
-   bookPage=CAST_PAGES.findIndex(start=>n>=start&&n<start+9);
-   guide();return;
  case 'wardrobe':backTo=modal;outfitPage=Math.floor(menuHero/9);wardrobe();return;
  case 'outfitPage':outfitPage=n;wardrobe();return;
  case 'outfit':

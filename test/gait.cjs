@@ -14,7 +14,7 @@ const close=(a,b,tol=1e-7)=>assert.ok(Math.abs(a-b)<tol,`${a} ≠ ${b}`);
 function poseAt(k,t,angle=0,status={}){
  const e=Object.assign(modelRunner(k),{angle,id:0,pulse:1.2,land:1},status);
  const size=ENEMY_SCALE[k]/ACTOR_HEIGHT[k]*(e.mini?.68:1);
- e.march=t*strideLength(e.type,!!CAST[k].family)*size;
+ e.march=t*strideLength(e.type,!!CAST[k].special)*size;
  return motionState(e,{galleryTime:.5});
 }
 test('only repeated straight runs share poses, never the wings, turns or isolated walkers',()=>{

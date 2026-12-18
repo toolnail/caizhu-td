@@ -112,6 +112,8 @@ function modelTile(size,scale,draw){
 }
 function toyIcon(k){
  const canvas=modelTile(240,3.26,b=>{
+   // The baby supplies the face. Keep miniature food and gadgets plain.
+   b.eyes=()=>{};
    if(k>=INVENTION_START)drawToyHead(b,k,{aim:-.39,load:.15,recoil:0,spin:.32,l:1,shots:0,id:4,preview:true});
    else if(k<36)drawGardenHead(b,k);
    else drawCounterHead(b,k);

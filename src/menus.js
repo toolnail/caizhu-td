@@ -1,5 +1,5 @@
 let menuStage=0,menuMode=1,menuHero=0,menuPage=0,outfitPage=0,bookPage=0,bookTab=0,bookItem=0;
-let menuEscort=true,wardrobeParent='';
+let menuEscort=true;
 function routeTabs(){
  return '<div class="tabs route-tabs">'+btn('scenario:1',ico('flag',25)+'护送蛋车',menuEscort?'on':'')+btn('scenario:0','经典守点',!menuEscort?'on':'')+'</div>';
 }
@@ -11,7 +11,7 @@ function showHome(){
  game=null;me=0;modal='';backTo='';hideTip();
  $('battle').hidden=true;$('veil').hidden=true;$('msg').hidden=true;toastUntil=0;
  const home=$('home');home.hidden=false;home.style.backgroundImage='url("'+COVER+'")';
- home.innerHTML=`<h1 class="home-sub">一起护送咸鸭蛋回家</h1>
+ home.innerHTML=`<h1 class="home-sub">和乖巧宝宝一起守住咸鸭蛋</h1>
  <div class="row home-corner">${circle('sound',prefs.audio?'sound':'mute','声音开关')}${circle('settings','settings','游戏设置')}</div>
  <nav class="home-nav">
  ${btn('lobby',ico('users',43)+'双人联机'+ico('arrow',35),'btn primary')}
@@ -47,7 +47,6 @@ function backDialog(){
    case 'trial':trial=null;guide();return;
    case 'waiting':case 'connecting':leaveRoom();lobby();return;
    case 'leave':case 'restart':case 'settings':case 'guide':case 'wardrobe':case 'support':case 'music':
-     if(backTo==='wardrobe'){backTo=wardrobeParent;wardrobe();return}
      if(backTo==='pause'){pauseMenu();return}
      if(backTo==='settings'){settingsMenu();return}
      if(backTo==='stages'){stageMenu();return}
@@ -256,7 +255,7 @@ function openGuide(k=picked>=0?picked:game?.duo?game.hands[me][0]:group*6){
  else{bookTab=0;bookPage=game?Math.floor(k/6):HOME_GROUP;bookItem=game?k:HOME_GROUP*6}
  guide();
 }
-const BOOK_CATS=[CATEGORIES,['巡游','街坊','摇铃','童话','菜猪','盛装猪'],['敌营','障碍宝箱','林间草木','四季风物','机关桥']];
+const BOOK_CATS=[CATEGORIES,['巡游猪','街坊猪','花园猪','童话猪','菜猪','盛装猪'],['敌营','障碍宝箱','林间草木','四季风物','机关桥']];
 const badgeNames=['一级','二级','满级'];
 const CAST_PAGES=[9,27,18,45,0,36];
 function browseEntries(){
@@ -274,7 +273,7 @@ function fieldCard(q){
    <span class="paint-swatch" style="--tint:${q.color||'#c57435'}"></span>
    ${Art.tag(bookKey(q),'specimen-pic',q.name)}
    <span class="label-set"><b>${q.name}</b><em>${q.tag}</em></span>
-   ${plant?'<small>'+q.brief+'</small>':''}`,'tile specimen'+(bookItem===k?' chosen':''),q.name+' · '+q.tag);
+   ${plant?'<small>'+q.brief+'</small>':''}`,'tile specimen'+(bookItem===k?' chosen':''),(q.title||q.name)+' · '+q.tag);
 }
 function guideDetail(q){
  if(bookTab===2&&q.kind!=null)return crossingDetail(q);
@@ -296,16 +295,16 @@ function guideDetail(q){
    detail=`<p>${q.tip}</p>
     <div class="book-stats"><span>基础耐久<b>${featureHealth(q.id)}</b></span><span>单人奖励<b>${q.bounty} 金</b></span>
     <span>双人各得<b>${Math.ceil(q.bounty*.55)} 金</b></span></div>
-    <div class="field-note"><b>${ico('target',22)} 炮塔清障</b><p>轻点${q.name}，射程内的己方炮塔会优先攻击它，再点取消。${camp?'开战前也能集火。打掉后敌人失去这项支援。':'击破后每格能放一座塔。联机时可以分头清理，也可以集火同一处。'}</p></div>`;
+    <div class="field-note"><b>${ico('target',22)} 宝宝清障</b><p>轻点${q.name}，射程内的己方炮塔会优先攻击它，再点取消。${camp?'开战前也能集火。打掉后敌人失去这项支援。':'击破后每格能放一座塔。联机时可以分头清理，也可以集火同一处。'}</p></div>`;
  }
  const role=!bookTab?(GROUND_ONLY.has(q.id)?'只打地面':'地面与空中'):q.tag;
  return `<aside class="detail ${bookTab?'extended':''}">
-   <div class="detail-title">${bookTab===1?'<canvas data-cast="'+q.type+'" class="book-art live-art" width="320" height="320" aria-label="'+q.name+'动作"></canvas>':Art.tag(bookKey(q),'book-art')}<div><h3>${q.name}</h3>
+   <div class="detail-title">${bookTab===1?'<canvas data-cast="'+q.type+'" class="book-art live-art" width="320" height="320" aria-label="'+q.name+'动作"></canvas>':bookTab===0?'<canvas data-defender="'+q.k+'" class="book-art live-art" width="288" height="288" aria-label="'+q.title+'动作"></canvas>':Art.tag(bookKey(q),'book-art')}<div><h3>${q.title||q.name}</h3>
     <small>${bookTab?'':q.tag+'　·　'}${role}</small></div></div>${detail}
  </aside>`;
 }
 function guide(){
- const tabs=['炮塔','来敌','地形','玩法','护送'];
+ const tabs=['宝宝塔','菜猪','地形','玩法','护送'];
  const tabbar='<div class="tabs book-tabs">'+tabs.map((s,i)=>btn('bookTab:'+i,s,bookTab===i?'on':'')).join('')+'</div>'+
  (game?.duo?'<span class="tag level3">联机战斗仍在继续</span>':'');
  let body='';
@@ -313,14 +312,14 @@ function guide(){
    const help=bookTab===4?[
     ['flag','把蛋车送回家','顶栏的金条是到下一站的推力。击退来敌加 1，首领加 5，拆敌营加 2。攒满就发车，最后一站要先打败猪王。'],
     ['target','守住车头和车尾','蛋车走金色车道，敌人从彩旗出发。到第 1、3 站自动补充一层护盾，可抵消一次伤害中的 1 点。'],
-    ['users','炮塔随车护航','车旁的塔攻速加快。双人各放一座，单人放两种，最多每 10 秒自动震退来敌一次。分区各守一桥，车旁有塔也能触发。'],
+    ['users','宝宝随车护航','车旁的塔攻速加快。双人各放一座，单人放两种，最多每 10 秒自动震退来敌一次。分区各守一桥，车旁有塔也能触发。'],
     ['bell','别让他们咬到蛋','被围时蛋车刹停。趁红条没走完，点蛋车摇铃弹开追兵，或用霜降争取时间。两人轮流摇铃，各冷却 12 秒。'],
-    ['map','沿路布防','开局自选炮塔。守住两边来路，留些金币在下一站布防。到站刷新两座机关桥，留意新开的侧路。'],
+    ['map','沿路布防','开局派宝宝守路。守住两边来路，留些金币在下一站布防。到站刷新两座机关桥，留意新开的侧路。'],
     ['bolt','掌握时机','冲站时有拦截队空降。两人集火同一来敌，伤害再加 35%。点桥再开图鉴看效果。按 V 或点蛋车摇铃。']
    ]:[
-    ['users','双人护蛋','全图共建和分区防守各占一半。分区只在己方半场放塔，清障和射击不受限。每人抽 5 张牌。每局固定 3～4 种宝宝，点「看牌」查看。18 秒后连续出怪。'],
-    ['sprout','炮塔清障','路外空格都能放塔。选塔后加号才出现，也可先点空地再选塔。轻点障碍让射程内的炮塔集火，再点取消。击破后得金币，腾出 1 至 4 格。布阵时也能打。'],
-    ['flag','共同防守','1P 蓝盆、2P 橙盆，星星表示等级。和队友在 166 步内放不同塔，各加 12% 攻击，同一座塔不叠加。金币各自结算，礼物送 50 金，旗子标记位置。'],
+    ['users','双人护蛋','全图共建和分区防守各占一半。分区只在己方半场放塔，清障和射击不受限。每人抽 5 张牌。每局有 3～4 种特勤猪和普通菜猪，点「看牌」查看。18 秒后连续出怪。'],
+    ['sprout','炮塔清障','路外空格都能派宝宝。选塔后加号才出现，也可先点空地再选塔。轻点障碍让射程内的炮塔集火，再点取消。击破后得金币，腾出 1 至 4 格。布阵时也能打。'],
+    ['flag','共同防守','1P 蓝台、2P 橙台，灯数表示等级。和队友在 166 步内放不同宝宝，各加 12% 攻击，同一座塔不叠加。金币各自结算，礼物送 50 金，旗子标记位置。'],
     ['target','守住地道出口','点兔耳洞集火，可看到进出口。趁敌人刨土时冰冻、缠住或击退就能打断。点彩旗看路线，拆掉洞口就能封住近路。'],
     ['bolt','升级与技能','绿箭头表示可升级。点塔可升级或出售。流星雨可直接拖放。队友用霜降冻住来敌，你接流星，每只首次命中多受 50% 伤害。单人可自行连放。'],
     ['clock','单机与快捷键','单机可暂停、变速，经典守点可挑战无尽。双人 1–5、单人 1–6 选塔，U 升级，Q / E 施法，R 标点，B 图鉴，M 声音，F 倍速，空格暂停。']
@@ -344,7 +343,7 @@ function clearedMaps(){return STAGES.filter(m=>MODES.some((_,d)=>[false,true].so
 function unlocked(i){return i<3||i>5||clearedMaps()>=i-2}
 function wardrobe(){
  const current=menuHero;
- const intro=game?.duo?'两人能力共享，同款不叠加。开战后换装，下一波生效。':game?.combat?'战斗中可查看装扮，下一波准备时可以更换。':'选择搭档守护咸鸭蛋。双人共享不同能力，同款不叠加。';
+ const intro=game?.duo?'两人能力共享，同款不叠加。开战后换装，下一波生效。':game?.combat?'战斗中可查看装扮，下一波准备时可以更换。':'选择领队，给守方宝宝加成。双人共享不同能力，同款不叠加。';
  const list=HERO.map((q,i)=>Math.floor(i/9)!==outfitPage?'':btn('outfit:'+i,Art.tag('b'+i)+'<b>'+q.name+'</b><small>'+(unlocked(i)?q.pass:'通关 '+(i-2)+' 张地图')+'</small>',
    'tile outfit'+(i===current?' chosen':'')+(!unlocked(i)?' locked':''))).join('');
  const keep=modal==='wardrobe';
@@ -354,7 +353,7 @@ function wardrobe(){
  <aside class="outfit-desc">
  <canvas data-keeper="${current}" class="live-keeper" width="384" height="324" aria-label="宝宝动作"></canvas>
  <h3>${HERO[current].name}</h3><strong>${HERO[current].pass}${game?.duo?'（共享）':''}</strong>
- <p class="note">${HERO[current].desc}</p><button class="invader-link" data-do="invader:${HERO[current].skin}">抢蛋招式 · ${CAST[HERO[current].skin].tag}　›</button><p class="closet-help note">${intro}</p>
+ <p class="note">${HERO[current].desc}</p><p class="closet-help note">${intro}</p>
  </aside></div>`,'wardrobe',nav+'<span class="badge">36 套装扮</span>');
  if(keep)$('veil').querySelector('.panel').style.animation='none';
 }

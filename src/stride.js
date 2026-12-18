@@ -29,7 +29,9 @@ function planStrides(foes){
 }
 function paintRunner(c,q){
  const b=new GardenInk(c);
- if(q.skin===10)b.pony(q);else b.costumed(q);
+ if(q.skin===10)b.pony(q);
+ else if(CAST[q.skin].special)paintFestivalPig(c,q);
+ else b.costumed(q);
 }
 function steadyRun(q){
  const {kind:i,e,side,depth}=q;

@@ -332,7 +332,7 @@ class Battle{
    e.frostMask=0;
    if(type>=18)e.pulse=[0,.6,1.5,1.9,2.5,1.4,.3,1.6,.2][type-18];
    if(skin===37)e.pulse=0;
-   if(look.family&&skin>=27)e.pulse=({27:.84,30:.48,46:.55,48:1.36,49:1.65,50:.9,53:1.02})[skin]||0;
+   if(look.special&&skin>=27)e.pulse=({27:.84,30:.48,46:.55,48:1.36,49:1.65,50:.9,53:1.02})[skin]||0;
    this.foes.push(e);if(boss)this.emit('boss',e.x,e.y);return e;
  }
  flying(e){return e.drop>0||([12,19].includes(e.type)&&e.land<=0)||e.hop>0||e.glide>0}
@@ -419,7 +419,7 @@ class Battle{
  }
  enemySkill(e,dt){
    if(e.mute>0||e.daze>0||e.sleep>0)return;
-   if(e.skin>=27&&CAST[e.skin].family){this.outfitMove(e,dt);return}
+   if(e.skin>=27&&CAST[e.skin].special){this.outfitMove(e,dt);return}
    if(e.boss&&!e.summon&&e.hp<e.max*.5){
      e.summon=true;
      const party=this.duo?(e.skin===44?[this.visitors[0],38]:[1,2]):e.skin===44?[29,38,13]:[1,2,1];
@@ -489,7 +489,7 @@ class Battle{
    if(e.type===25){e.pulse=3.14;e.parasol=1.88;this.babyCue(e)}
    if(e.type===26){
      e.pulse=.76;let n=0;
-     for(const buddy of this.foes)if(buddy!==e&&CAST[buddy.skin].family===1&&buddy.hp>0&&near(e,buddy,156)){
+     for(const buddy of this.foes)if(buddy!==e&&CAST[buddy.skin].special===1&&buddy.hp>0&&near(e,buddy,156)){
        n++;if(buddy.mute<=0)buddy.boost=1.16;
      }
      if(n&&e.armor===.08)this.babyCue(e);
@@ -519,14 +519,14 @@ class Battle{
  walkingPace(e){
    if(e.bind||e.bubble||e.freeze||e.sleep||e.digging||e.charge||e.bite)return 0;
    let v=e.pace*(1-Math.max(e.slow,e.syrup)*(e.boss||e.type===5?.5:1))*(e.boost>0?1.28:1)*(e.shell>0?.31:1);
-   const baby=CAST[e.skin].family;
-   if(e.dash>0)v*=baby?(e.skin===10?1.36:1.25):2.28;
-   if(e.hop>0)v*=baby?1.22:1.94;
+   const special=CAST[e.skin].special;
+   if(e.dash>0)v*=special?(e.skin===10?1.36:1.25):2.28;
+   if(e.hop>0)v*=special?1.22:1.94;
    if(e.glide>0)v*=1.18;
    // Apply one limit after all boosts. A leap and a drum aura cannot
    // multiply into a four-cell sprint, even on the last endless wave.
-   if(baby)v=Math.min(v,e.dash||e.hop||e.glide?154:136);
-   return e.daze>0?-(baby?Math.min(136,e.pace*.85):e.pace*.85):v;
+   if(special)v=Math.min(v,e.dash||e.hop||e.glide?154:136);
+   return e.daze>0?-(special?Math.min(136,e.pace*.85):e.pace*.85):v;
  }
  steer(e,dt,speed){
    if(e.boss||speed<0||this.flying(e)){e.flank*=Math.exp(-9*dt);return 1}

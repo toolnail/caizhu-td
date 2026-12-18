@@ -17,14 +17,14 @@ const BOOT_RED=13,BOOT_RAIN=18,BOOT_PETAL=50;
 function shoeFor(k){return k===BOOT_RAIN||k===BOOT_RED||k===BOOT_PETAL}
 function openHip(q){return q.kid?BARE_HEMS.has(q.skin):![4,6,8,40,42,44].includes(q.skin)}
 function drawShortLeg(c,q,f){
- const {kid,dir,skin}=q,{x,sole,pitch,rootX,front,breadth}=f;
- const rootY=f.rootY-(front&&openHip(q)?0:kid?4.25:2.63);
- const shoe=kid&&shoeFor(skin);
+ const {dir,skin}=q,{x,sole,pitch,rootX,front,breadth}=f;
+ const shoe=shoeFor(skin);
+ const rootY=f.rootY-(front&&openHip(q)?0:shoe?4.25:2.63);
  const shadow=!front&&breadth>.22;
- const main=kid?(shadow?'#f4e7df':skin<=26?'#fffefd':'#fefcf9'):'#ec968c';
- const pen=kid?'#39241b':'#2d1a13';
- const lineWidth=kid?1.83:2.43;
- const rx=kid?(shoe?5.86:5.52):2.81,ry=kid?(shoe?4.6:4.48):2.38;
+ const main=shoe?(shadow?'#ef9390':'#ffbab6'):'#ec968c';
+ const pen=shoe?'#39241b':'#2d1a13';
+ const lineWidth=shoe?1.83:2.43;
+ const rx=shoe?5.86:2.81,ry=shoe?4.6:2.38;
  const dx=(x-rootX)*dir,dist=Math.max(1,sole-ry-lineWidth*.5-rootY);
  const sweep=Math.atan2(-dx,dist);
  const roll=(.48*sweep+.52*pitch)*(.88+.12*breadth);
@@ -35,12 +35,12 @@ function drawShortLeg(c,q,f){
  const vx=(rootX-x)*dir,vy=rootY-y;
  const X=vx*co+vy*si,Y=vy*co-vx*si;
  const d=Math.max(1,Math.hypot(X,Y)),nx=-Y/d,ny=X/d;
- const w=kid?4.34:2.41,lx=X-w*nx,ly=Y-w*ny,hx=X+w*nx,hy=Y+w*ny;
- const tuck=kid?.48+.54*f.fold:.43+1.4*f.fold;
+ const w=shoe?4.34:2.41,lx=X-w*nx,ly=Y-w*ny,hx=X+w*nx,hy=Y+w*ny;
+ const tuck=shoe?.48+.54*f.fold:.43+1.4*f.fold;
  c.save();c.translate(x,y);c.scale(dir,1);c.rotate(roll);c.lineCap=c.lineJoin='round';
  const leg=new Path2D();leg.moveTo(lx,ly);
  leg.bezierCurveTo(lx-X*.36+tuck,ly-Y*.35,-rx-.19,-d*.33,-rx,.12);
- if(kid){
+ if(shoe){
    leg.bezierCurveTo(-rx-.03,ry*.67,-rx*.62,ry,0,ry);
    leg.bezierCurveTo(rx*.62,ry,rx+.2,ry*.62,rx,-.48);
    leg.bezierCurveTo(rx-.25,-d*.34,hx-X*.39+tuck,hy-Y*.42,hx,hy);
@@ -51,12 +51,9 @@ function drawShortLeg(c,q,f){
    leg.quadraticCurveTo(4.4,-3.11,2.46,-1.59);
    leg.bezierCurveTo(2.12,-d*.39,hx-X*.4+tuck,hy-Y*.49,hx,hy);
  }
- c.fillStyle=kid||shadow?pigment(c,main):bellyPink(c);c.fill(leg);
+ c.fillStyle=shoe||shadow?pigment(c,main):bellyPink(c);c.fill(leg);
  c.save();c.clip(leg);
- if(kid&&!shoe){
-   c.beginPath();c.moveTo(-6,-1.76);c.bezierCurveTo(-4.16,2.55,-1.44,3.04,5,1.1);
-   c.lineTo(6,6);c.lineTo(-6,6);c.closePath();c.fillStyle=shadow?'#d6bbb1':'#f3ded3';c.fill();
- }else if(shoe){
+ if(shoe){
    const boot=skin===BOOT_RAIN,red=skin===BOOT_RED;
    const color=boot?(shadow?'#e49a24':'#ffcb37'):red?'#e55342':'#fca6aa';
    c.fillStyle=pigment(c,color);

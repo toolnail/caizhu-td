@@ -15,7 +15,7 @@ function moveAct(e,skin,locked,quiet){
  return {prep,cast:k>=1?0:sin(PI*Math.sqrt(k))};
 }
 function motionState(e,view){
- const kind=e.type,skin=e.skin??kind,kid=CAST[skin].family===1,quiet=prefs.reduce,asleep=e.sleep>0,still=asleep||e.freeze>0,locked=still||e.bind>0||e.bite>0||e.drop>0;
+ const kind=e.type,skin=e.skin??kind,kid=CAST[skin].special===1,quiet=prefs.reduce,asleep=e.sleep>0,still=asleep||e.freeze>0,locked=still||e.bind>0||e.bite>0||e.drop>0;
  const time=quiet||still?0:(view.galleryTime??visual);
  const sped=!!e.dash||kind===1,slow=kind===8||kind===11||kind===14;
  const span=strideLength(kind,kid);
@@ -120,11 +120,10 @@ class GardenInk{
 let bookPreview=null;
 function advancePortrait(dt){
  if(modal!=='guide'&&modal!=='wardrobe'&&!(modal==='trial'&&trial?.star)){bookPreview=null;return}
- const node=document.querySelector('#veil canvas[data-cast],#veil canvas[data-keeper]');
+ const node=document.querySelector('#veil canvas[data-cast],#veil canvas[data-keeper],#veil canvas[data-defender]');
  if(!node){bookPreview=null;return}
  if(bookPreview?.node!==node){
-   const skin=+(node.dataset.cast??HERO[+node.dataset.keeper]?.skin??0);
-   const creature=modelRunner(skin);
+   const creature=node.hasAttribute('data-cast')?modelRunner(+node.dataset.cast):null;
    bookPreview={node,creature,dt:0,view:{galleryTime:0,hp:MAXHP,lifeHit:0,m:STAGES[0],foes:[]}};
  }
  const state=bookPreview,view=state.view,e=state.creature;
@@ -134,6 +133,10 @@ function advancePortrait(dt){
  const delta=Math.min(.1,state.dt);state.dt=0;
  view.galleryTime+=delta;
  const now=prefs.reduce?0:view.galleryTime,t=now%4.7;
+ if(!e){
+   const lead=node.hasAttribute('data-keeper');
+   drawCaptain(node,lead?+node.dataset.keeper:+node.dataset.defender,now,lead);return;
+ }
  const c=node.getContext('2d');c.clearRect(0,0,node.width,node.height);c.save();
  c.imageSmoothingQuality='medium';c.lineJoin='round';c.lineCap='round';const brush=new GardenInk(c);
  {

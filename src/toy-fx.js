@@ -44,7 +44,7 @@ function gadgetShot(c,a){
          b.oval(-i*6,0,12+i,8+i,'#0000',1.44,t*15,'#fff6b0');
        }
        break;
-     case 'train':stream(tone,'#d5ffef');b.at(0,0,-a.angle,()=>Art.paint(c,'p'+a.k,0,0,30));break;
+     case 'train':stream(tone,'#d5ffef');b.at(0,0,-a.angle,()=>Art.paint(c,'gear'+a.k,0,0,30));break;
      case 'hourglass':
        stream('#b47ae3','#ffde8a');
        b.at(0,0,t*9,()=>{b.cut('M-7 -10 H7 L-4 10 H5 L-7 -10Z','gold',-8,7,1.8);

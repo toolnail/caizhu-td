@@ -1,5 +1,5 @@
 // Solo uses the full formations. Co-op draws its pig roles from the same
-// formations, with a separate headcount and one set of visitors per room.
+// formations, with a separate headcount and one set of specialist pigs per room.
 const SQUADS=[
  [0,0,0,0,1,0,0,0,1,0],
  [0,1,0,1,0,0,2,0,0,1,0,1],
@@ -39,7 +39,7 @@ function paradePlan(m,wave,types,gap,rand,escort){
      wave===1&&!bar?take(t=>t===10,swift):take(wing?swift:heavy,t=>!support(t)&&t!==8);
    const q=[front];
    for(let i=1;i<k;i++){
-     // Keep classmates close enough to run together. A drummer, doctor or
+     // Keep companions close enough to run together. A drummer, doctor or
      // warden follows the armour. Swift visitors get a clear overtaking lane.
      const nearPace=t=>t!==8&&Math.abs(PIGS[t].speed-PIGS[front].speed)<22;
      const want=front===16?t=>t===16:swift(front)?swift:
@@ -88,21 +88,21 @@ function teamWave(m,wave,seed,escort,rand){
  const queue=[0],reserve=guests[0],swift=guests[1];
  const special=guests[2],guard=guests[3];
  const isHeavy=k=>VISITOR_POOLS[3].includes(k);
- const children=[reserve,swift];
- if(wave>=2)children.push(reserve);
- if(wave>=3&&!isHeavy(special))children.push(special);
- if(wave>=4&&!boss)children.push(guard??special);
- if(wave>=5)children.push(reserve);
- if(wave>=7&&guests.length===4)children.push(special);
- if(wave>=9&&CAST[swift].role!==1)children.push(swift);
- if(wave>=11)children.push(reserve);
- if(wave>=13&&!isHeavy(special))children.push(special);
+ const specials=[reserve,swift];
+ if(wave>=2)specials.push(reserve);
+ if(wave>=3&&!isHeavy(special))specials.push(special);
+ if(wave>=4&&!boss)specials.push(guard??special);
+ if(wave>=5)specials.push(reserve);
+ if(wave>=7&&guests.length===4)specials.push(special);
+ if(wave>=9&&CAST[swift].role!==1)specials.push(swift);
+ if(wave>=11)specials.push(reserve);
+ if(wave>=13&&!isHeavy(special))specials.push(special);
  // Limit splitting enemies independently of how long the map lasts.
  const pigs=SQUADS[Math.min(wave,12)-1].filter(t=>t<8&&t!==3);
  if(wave>=3)queue.push(3);
  if(boss)queue.push(8);
  let i=0;
- while(queue.length+children.length<total)queue.push(pigs[i++%pigs.length]);
+ while(queue.length+specials.length<total)queue.push(pigs[i++%pigs.length]);
  // Schedule the actual combat roles; keep the costume attached when the
  // entrance arranger interleaves two lanes with similar movement speeds.
  const costumes=new Map(),types=[];
@@ -114,8 +114,8 @@ function teamWave(m,wave,seed,escort,rand){
  const style=rngSeed(seed^Math.imul(wave,0x9e3779b1)^Math.imul(m.stage+1,0x7f4a7c15));
  for(const [j,type] of queue.entries()){
    add(type===8?((m.stage+wave)%2?44:8):!j&&wave===1?0:style()<.48?36+type:type);
-   const from=Math.floor(j*children.length/queue.length),to=Math.floor((j+1)*children.length/queue.length);
-   if(to>from)add(children[from]);
+   const from=Math.floor(j*specials.length/queue.length),to=Math.floor((j+1)*specials.length/queue.length);
+   if(to>from)add(specials[from]);
  }
  // Stretch the cadence on long approaches so several waves don't stack up
  // around the same bend. Every room sees the same clock including replays.
@@ -157,7 +157,7 @@ function buildWave(stage,wave,endless=false,duo=false,seed=0,escort=false){
    if(extra>6)types.splice(10,0,8);
  }
  const gap=(escort?.94:1)*Math.max(.465,.985-.027*(wave-1)-.012*m.grade);
- // Introduce the little rider early. Keep costume selection on its own
+ // Introduce the mounted pig early. Keep costume selection on its own
  // random stream so that it never moves a spawn to a different route.
  if(wave===1)types[Math.min(4,types.length-1)]=10;
  const skins=rngSeed(seed^Math.imul(wave,0x9e3779b1)^Math.imul(stage+1,0x7f4a7c15));
