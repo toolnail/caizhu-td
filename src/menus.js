@@ -1,5 +1,9 @@
 let menuStage=0,menuMode=1,menuHero=0,menuPage=0,outfitPage=0,bookPage=0,bookTab=0,bookItem=0;
-let menuEscort=true;
+let menuEscort=true,menuFord=true;
+function coopTabs(){
+ return '<div class="tabs route-tabs coop-tabs">'+['双桥合战','护送蛋车','经典守点'].map((label,i)=>
+   btn('scenario:'+(2-i),label,(menuFord?0:menuEscort?1:2)===i?'on':'')).join('')+'</div>';
+}
 function routeTabs(){
  return '<div class="tabs route-tabs">'+btn('scenario:1',ico('flag',25)+'护送蛋车',menuEscort?'on':'')+btn('scenario:0','经典守点',!menuEscort?'on':'')+'</div>';
 }
@@ -7,11 +11,12 @@ function clearedKey(st,d,escort){return (escort?'road-':'')+st+'-'+d}
 let linkIndex=0,backTo='',returnPage='',lastTrigger=null;
 const chooseText=['入门','进阶','困难','险境'];
 function showHome(){
+ fordClose();
  if(game&&!game.duo)saveGame();
  game=null;me=0;modal='';backTo='';hideTip();
  $('battle').hidden=true;$('veil').hidden=true;$('msg').hidden=true;toastUntil=0;
  const home=$('home');home.hidden=false;home.style.backgroundImage='url("'+COVER+'")';
- home.innerHTML=`<h1 class="home-sub">和乖巧宝宝一起守住咸鸭蛋</h1>
+ home.innerHTML=`<h1 class="home-sub">双桥合战 · 一起守住咸鸭蛋</h1>
  <div class="row home-corner">${circle('sound',prefs.audio?'sound':'mute','声音开关')}${circle('settings','settings','游戏设置')}</div>
  <nav class="home-nav">
  ${btn('lobby',ico('users',43)+'双人联机'+ico('arrow',35),'btn primary')}
@@ -42,6 +47,7 @@ function closeModal(){
 }
 function backDialog(){
  if(modal==='lobby'&&$('roomPad')&&!$('roomPad').hidden){roomDial(false);return}
+ if(modal==='fordRules'&&backTo==='fordPause'){fordPause();return}
  switch(modal){
    case 'end':return;
    case 'trial':trial=null;guide();return;
@@ -82,14 +88,15 @@ function lobby(fill='',reason=''){
  const local=!!ROOM_SERVER,mobile=ROOM_SERVER?.nearby,seat=storedSeat();
  const same=seat&&(local?seat.token:seat.guest)&&validCode(seat.code||'');
  if(!validCode(fill))fill='';
+ const ford=menuFord&&!mobile;
  const description=mobile?'你正通过房主的手机加入游戏。请保持在同一个 Wi-Fi 或热点下。':local?'两台设备打开同一台服务器的地址，扫码或输入房间码加入。':'房主创建房间，同伴输入 6 位数字加入。';
  dialog('lobby','双人联机','users',`
  <div class="coop-columns">
   <section class="coop-left">
-   <div class="lobby-art">${Art.tag('b9')}${Art.tag('egg0')}${Art.tag('e0_1')}</div>
-   <h3>${mobile?'一起守护咸鸭蛋':menuEscort?'合力护送蛋车回家':'两个人，守住一颗蛋'}</h3>
-   <p>${mobile?'输入房间码加入房主的对局。<br>玩法和地图由房主的手机同步。':menuEscort?'击退抢蛋队，蛋车沿途分段前进。<br>第 1、3 站补盾，沿途照看前后两端。':'选好塔点加号放下，点障碍集火。<br>和队友相邻放不同塔，攻击 +12%。'}</p>
-   <small>全图或分区各半 · 每人抽 5 张 · ${PREP} 秒开波</small>
+   <div class="lobby-art">${Art.tag(ford?'p55':'b9')}${Art.tag('egg0')}${Art.tag('e0_1')}</div>
+   <h3>${ford?'两人出牌，合守双桥':mobile?'一起守护咸鸭蛋':menuEscort?'合力护送蛋车回家':'两个人，守住一颗蛋'}</h3>
+   <p>${ford?'宝宝从左岸出发，菜猪从右岸来袭。<br>守住蛋堡，合力击退南瓜猪王！':mobile?'输入房间码加入房主的对局。<br>玩法和地图由房主的手机同步。':menuEscort?'击退抢蛋队，蛋车沿途分段前进。<br>第 1、3 站补盾，沿途照看前后两端。':'选好塔点加号放下，点障碍集火。<br>和队友相邻放不同塔，攻击 +12%。'}</p>
+    ${ford?btn('fordPractice',ico('play',26)+'先和电脑练一局','btn blue fc-practice'):mobile?'':'<small>全图或分区各半 · 每人抽 5 张 · '+PREP+' 秒开波</small>'}
   </section>
   <section class="coop-right">
    <p class="note">${description}</p>
@@ -104,7 +111,7 @@ function lobby(fill='',reason=''){
   <div id="roomPad" hidden aria-label="房间码数字键盘">${['1','2','3','4','5','6','7','8','9','reset','0','erase'].map(k=>btn('digit:'+k,k==='reset'?'清空':k==='erase'?'退格':k,'tile digit'+(k.length>1?' edit-key':''))).join('')}</div>
  </div>
  <div class="net-note">${ico('link',23)}<span>${ANDROID?'房间码直连使用 PeerJS 配对。同网建房时，朋友连相同 Wi-Fi 或热点后扫码加入。':local?'房间由当前服务器运行，不依赖外部配对服务。':'房间码直连使用 PeerJS 配对。游戏中请保持房主页面在前台。'}</span></div>`,'lobby',
- mobile?'<span class="badge">同网扫码</span>':routeTabs());
+ mobile?'<span class="badge">同网扫码</span>':coopTabs());
  const input=$('roomCode');
  if(ANDROID||matchMedia('(pointer:coarse)').matches){
    input.inputMode='none';
@@ -124,7 +131,7 @@ function connectRoom(mode){
  }
  const text=mode==='nearby'?'正在打开同网房间…':mode==='create'?'正在搭建小屋…':'正在寻找同伴…';
  dialog('connecting','双人联机','users',`<div class="center-box">${Art.tag('b0','big-baby')}<h3>${text}</h3><p class="note">${mode==='nearby'?'正在准备二维码':ROOM_SERVER?'正在连接房间服务器':'正在通过 PeerJS 配对'}</p>${btn('back','取消','btn')}</div>`,'waiting-small');
- net=new Coop(menuEscort);linkIndex=0;net.open(mode,code);
+ net=new Coop(!menuFord&&menuEscort,menuFord);linkIndex=0;net.open(mode,code);
 }
 function waitingRoom(){
  const url=inviteURL(net.code,linkIndex),nearby=net.localLinks,links=nearby||ROOM_SERVER?.links;
@@ -139,11 +146,11 @@ function waitingRoom(){
  <small>${nearby?'让同伴用浏览器扫码':'把房间码告诉同伴'}</small>
  <div class="room-key" id="roomKey">${net.code}</div>
  <div class="row">${btn('copyCode',ico('copy',24)+'复制房间码','btn primary')+ (url?btn('copyLink',ico('link',23)+'复制邀请链接','btn'):'')}</div>
- <p class="note">两人到齐就会抽地图并自动倒数。<br>${nearby?'仅在可信的 Wi-Fi 或热点下使用。<br>请保持此页面打开，离开会关闭房间。':ROOM_SERVER?'请保持房间服务器运行。':'请保持此页面打开，避免房主掉线。'}</p></div>
+ <p class="note">${net.ford?'两人到齐后选择卡组，准备好再出发。':'两人到齐就会抽地图并自动倒数。'}<br>${nearby?'仅在可信的 Wi-Fi 或热点下使用。<br>请保持此页面打开，离开会关闭房间。':ROOM_SERVER?'请保持房间服务器运行。':'请保持此页面打开，避免房主掉线。'}</p></div>
  <div class="wait-right">${qr||Art.tag('e0_1','wait-pig')}<p>${nearby?'同一 Wi-Fi 或手机热点':qr?'同伴也可以扫码加入':'同伴打开同版游戏<br>选「双人联机」输入房间码'}</p></div>
  </div>
  ${links?.length?'<div class="lan-row"><span>局域网地址　'+esc(url.split('#')[0])+'</span>'+(links.length>1?btn('nextIP','切换网卡','btn xs'):'')+'</div>':''}
- <div class="net-note">${ico('shuffle',25)} ${net.escort?'护送蛋车':'经典守点'}　·　随机 ${DUO_MAPS.length} 张地图　·　困难地图优先　·　仅限两人</div>`,'waiting');
+ <div class="net-note">${ico('shuffle',25)}  ${net.ford?'双桥合战　·　两人同队　·　合力击退 6 波菜猪':(net.escort?'护送蛋车':'经典守点')+'　·　随机 '+DUO_MAPS.length+' 张地图　·　困难地图优先　·　仅限两人'}</div>`,'waiting');
 }
 function leaveRoom(){
  if(net)net.close();net=null;game=null;me=0;showHome();
@@ -384,6 +391,7 @@ function preferenceRows(){
  return '<div class="row prefs">'+opts.map(([k,name])=>btn('pref:'+k,name+'<strong>'+(prefs[k]?'开':'关')+'</strong>','slip switch'+(prefs[k]?' yes':''))).join('')+'</div>';
 }
 function pauseMenu(){
+ if(game?.ford){fordPause();return}
  if(!game||game.finished)return;
  backTo='';clearSelection();
  const duo=game.duo;

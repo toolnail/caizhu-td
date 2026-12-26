@@ -25,7 +25,8 @@ function cacheSeat(data){
 }
 function storedSeat(){try{return JSON.parse(sessionStorage.getItem('Caizhu.room'))}catch{return null}}
 class Coop{
- constructor(escort=true){
+ constructor(escort=true,ford=false){
+   this.ford=ford;
    this.escort=escort;
    this.code='';this.p=0;this.secret='';this.room=null;this.round=0;this.seq=0;this.lastFrame=0;
    this.online=[false,false];this.votes=[false,false];this.closed=false;this.guestKey='';this.guestLeft=0;this.codeRetries=0;
@@ -45,7 +46,7 @@ class Coop{
        if(!this.localLinks.length)throw Error('未找到局域网，请连上 Wi-Fi 或开启手机热点');
        this.host();
      }else if(ROOM_SERVER){
-       const info=mode==='resume'?storedSeat():await this.post(mode,{code,escort:this.escort});
+       const info=mode==='resume'?storedSeat():await this.post(mode,{code,escort:this.escort,ford:this.ford});
        if(this.closed){if(info?.token)this.post('leave',info).catch(()=>{});return}
        if(!info?.token||!validCode(info.code))throw Error('没有可恢复的房间');
        this.secret=info.token;this.code=info.code;this.p=info.p;
@@ -79,7 +80,7 @@ class Coop{
    if(!res.ok)throw Error(reply.error||'连接失败');return reply;
  }
  host(){
-   this.room=new Room(()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,this.escort);
+   this.room=new Room(()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,this.escort,this.ford);
    this.room.enter(0);this.lastTick=performance.now();this.lastSent=0;
    this.push();this.clock=setInterval(()=>this.pump(),1000/30);
  }
@@ -179,7 +180,10 @@ class Coop{
  }
  advance(){
    const now=performance.now();
-   this.room.advance(Math.max(0,now-this.lastTick)/1000);this.lastTick=now;
+   const dt=Math.max(0,now-this.lastTick)/1000;
+   // A phone may suspend WebView completely in the background. Do not
+   // replay minutes of unattended raids when the host returns.
+   this.room.advance(this.ford?Math.min(.5,dt):dt);this.lastTick=now;
  }
  pump(){
    if(this.closed||!this.room)return;
@@ -209,6 +213,11 @@ class Coop{
    this.seq=Math.max(this.seq,frame.ack[this.p]||0);
    if(!frame.state){if(first)waitingRoom();return}
    const fresh=unpackFrame(frame.state,changed?null:game);
+   if(fresh.ford){
+     this.ford=true;
+     takeFord(this,fresh,frame,changed,was);
+     return;
+   }
    if(changed||!game?.duo){
      me=this.p;adopt(fresh);
      if(fresh.players[me].look!==menuHero)this.later(()=>{if(!game?.finished)this.send({op:'look',k:menuHero})},35);
@@ -253,7 +262,7 @@ class Coop{
  close(release=true){
    if(this.closed)return;
    this.closed=true;clearInterval(this.clock);for(const id of this.timers)clearTimeout(id);
-   if(release)cacheSeat(null);
+   if(release&&!this.practice)cacheSeat(null);
    if(this.localLinks)window.NearbyGarden.stop();
    if(this.stream){
      this.stream.close();

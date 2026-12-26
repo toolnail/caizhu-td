@@ -87,7 +87,7 @@ function defenderTool(b,q,k,lead,action,angle){
 }
 // The animated accessory only occupies the lower third of the face. Aim by
 // shifting the grip and dipping the head. A high lob never hides the eyes.
-function dressedBaby(c,k,{lead=false,clock=0,phase=0,load=0,kick=0,bounce=0,level=0,aim=0,still=false,jam=false,small=false,pose=null}={}){
+function dressedBaby(c,k,{lead=false,clock=0,phase=0,load=0,kick=0,bounce=0,level=0,aim=0,still=false,jam=false,small=false,pose=null,stride=null}={}){
  const b=new Sticker(c),q=lead?LEADERS[k]:BABY_KIT[k],a=pose||q.pose;
  const motion=babyBeats(q,clock,phase,still);
  const upwards=cap(aim,-1,1),cut=WARDROBE.get(q.id);
@@ -95,6 +95,12 @@ function dressedBaby(c,k,{lead=false,clock=0,phase=0,load=0,kick=0,bounce=0,leve
  const blink=!still&&frac(clock/(2.7+.07*(k%6))+phase*.34)>.959;
  Object.assign(motion,{pose:a,k,lead,load,kick,bounce,level,upwards,pushed,clock,still,jam});
  Object.assign(motion,babyStance(b,q,motion));
+ if(stride!==null&&!motion.fly){
+   // Stepping is measured in board distance. Let the original face,
+   // headdress and hand rig keep their own blink and attack clocks.
+   motion.stride=stride;motion.sit=false;motion.lift=false;motion.run=true;
+   motion.seat=0;motion.rise+=2.6*Math.abs(sin(stride));motion.lean-=.05;
+ }
  const {rise,hx,hy,lean,breeze,fly}=motion;
  const prev=c.tinyHat;c.tinyHat=small;
  b.local(0,-rise,0,()=>{

@@ -1,0 +1,335 @@
+// Authoritative cooperative battle. Both seats are allies on the west bank.
+// Mobile figures belong to a lane. Projectile and spell circles can cross it.
+const FORD_FX={drop:0,shot:1,hit:2,snow:3,fire:4,heal:5,shield:6,bond:7,flag:8,break:9,down:10,arc:11,alarm:12,crown:13,boom:14};
+function fordPlayer(i){
+ return {look:i,deck:FORD_DECKS[i].cards.slice(),ready:false,nectar:7,played:0,damage:0,healed:0,links:0,ping:0,lock:0};
+}
+function fordTower(k,x,y,max){
+ return {id:k+1,x,y,k,lane:(k-1)%2,hp:max,max,cd:0,hit:0,owner:k<3?-1:2,tower:true};
+}
+function fordZones(g,k,lane){
+ const card=FORD_CARDS[k],y=lane?FORD.divider:97,h=lane?620-y:FORD.divider-y;
+ if(card.spell)return [[30,y,1380,h]];
+ const zones=[[154,y,FORD.edge-154,h]];
+ if(!g.towers[3+lane].hp){
+   zones.push([824,y,FORD.far-824,h]);
+   if(!card.post)zones.push([FORD.edge,FORD.lanes[lane]-49,824-FORD.edge,98]);
+ }
+ return zones;
+}
+function fordEnvelope(g,k,pt){
+ const lane=fordLane(pt.y);
+ const ok=Number.isFinite(pt.x)&&Number.isFinite(pt.y)&&fordZones(g,k,lane)
+   .some(([x,y,w,h])=>pt.x>=x&&pt.x<=x+w&&pt.y>=y&&pt.y<=y+h);
+ return {lane,ok};
+}
+class FordBattle{
+ constructor(seed,theme=0,fx=()=>{}){
+   this.ford=true;this.duo=true;this.seed=seed;this.theme=theme;this.fx=fx;
+   this.players=[fordPlayer(0),fordPlayer(1)];this.time=0;this.wave=0;
+   this.play='pick';this.prep=FORD.ready;this.kills=0;this.serial=5;this.units=[];
+   this.towers=[fordTower(0,105,382,FORD.egg)];
+   for(let i=0;i<4;i++)this.towers.push(fordTower(i+1,i<2?308:1194,FORD.lanes[i%2],i<2?FORD.post:FORD.camp));
+   this.bonds=[0,1].map(()=>({owner:-1,left:0,rally:0}));
+   this.schedule=fordWaves(seed);this.queue=this.schedule.waves.flatMap(w=>w.rows);this.pointer=0;
+   this.boss=0;this.anger=0;this.elapsed=0;
+ }
+ get stage(){return FORD.themes[this.theme][1]}
+ get name(){return FORD.themes[this.theme][0]}
+ get finished(){return this.play==='win'||this.play==='loss'}
+ get combat(){return this.play==='wave'}
+ get rapid(){return this.time>=FORD.rapid}
+ get hp(){return this.towers[0].hp}
+ get chief(){return this.units.find(u=>u.id===this.boss)}
+ get finalLane(){return this.schedule.waves[FORD.waves-1].lane}
+ get left(){return Math.max(0,this.wave*FORD.interval-this.time)}
+ show(k,o,extra={}){this.fx({kind:'ford',k,x:o.x,y:o.y,...extra})}
+ act(who,c){
+   const p=this.players[who];
+   if(!p||this.finished)return '本局已结束';
+   if(c.op==='look'){
+     if(!Number.isInteger(c.k)||!HERO[c.k])return '装扮不可用';
+     p.look=c.k;return '';
+   }
+   if(c.op==='ready'){
+     if(this.play!=='pick')return '已进入战场';
+     if(c.undo){p.ready=false;return ''}
+     if(!validFordDeck(c.cards))return '带上 8 张不同的牌，至少 4 张行军牌';
+     p.deck=c.cards.slice();p.ready=true;
+     if(this.players.every(a=>a.ready))this.play='ready';
+     return '';
+   }
+   if(this.play==='pick')return '先选好卡组再准备';
+   if(c.op==='ping'){
+     if(![0,1].includes(c.lane))return '请选择上桥或下桥';
+     if(p.ping>0)return '稍等一下再呼叫';
+     p.ping=2.5;this.show(FORD_FX.flag,{x:721,y:FORD.lanes[c.lane]},{owner:who,lane:c.lane});return '';
+   }
+   if(c.op!=='deploy')return '请从手牌中选择';
+   const slot=c.slot,k=c.k,card=FORD_CARDS[k];
+   if(!Number.isInteger(slot)||slot<0||slot>=4||p.deck[slot]!==k||!card)return '这张牌已经轮换';
+   if(p.lock>0)return '稍等一下再出牌';
+   if(p.nectar+1e-6<card.cost)return '甘露不足';
+   if(!Number.isFinite(c.x)||!Number.isFinite(c.y))return '请选择战场内的位置';
+   const x=num(c.x),y=num(c.y);
+   const {lane,ok}=fordEnvelope(this,k,{x,y});
+   if(!ok)return card.spell?'请把法术放在战场内':'沿亮起的草地出兵，拆掉猪哨塔就能过河';
+   if(card.spell){
+     const allies=card.spell==='tea',range=card.range;
+     const targets=[...this.units,...this.towers].filter(t=>t.hp>0&&(t.owner!==2)===allies&&near(t,{x,y},range+this.radius(t))&&
+       (allies?t.hp<t.max:card.spell!=='ice'||!t.tower));
+     if(!targets.length)return allies?'圈内没有受伤的宝宝或堡垒':'对准菜猪再施放';
+     this.show(allies?FORD_FX.heal:card.spell==='ice'?FORD_FX.snow:FORD_FX.fire,{x,y},{owner:who,r:range});
+     for(const t of targets){
+       if(allies)this.mend(t,t.tower?75:card.power,who);
+       else{
+         if(card.spell==='ice')t.ice=Math.max(t.ice,t.king?.82:3.2);
+         this.hurt(t,card.power*(t.tower?.5:1),who,true);
+       }
+     }
+   }else{
+     const count=card.count||1;
+     if(this.units.filter(u=>u.owner===who&&u.hp>0).length+count>18)return '场上宝宝已满';
+     if(card.post&&this.towers.concat(this.units).some(t=>t.hp>0&&(t.tower||t.post)&&near(t,{x,y},67)))return '和其他建筑留一点距离';
+     this.show(FORD_FX.drop,{x,y},{owner:who,kid:k});
+     for(let i=0;i<count;i++){
+       const offset=(i-(count-1)/2)*43,dy=cap(y+offset,FORD.lanes[lane]-108,FORD.lanes[lane]+106);
+       const a=this.actor(k,who,lane,x-(i%2)*29,dy,card);
+       if(card.shield){
+         for(const u of this.units)if(u.owner!==2&&u.hp>0&&near(u,a,150))u.shield=Math.max(u.shield,card.shield);
+         this.show(FORD_FX.shield,a,{r:150});
+       }
+     }
+   }
+   const b=this.bonds[lane];
+   if(b.left>0&&b.owner===1-who){
+     b.owner=-1;b.left=0;b.rally=4.5;
+     for(const s of this.players)s.links++;
+     this.show(FORD_FX.bond,{x:715,y:FORD.lanes[lane]},{lane});
+   }else if(b.rally<=0){b.owner=who;b.left=FORD.link}
+   p.nectar=Math.max(0,p.nectar-card.cost);p.played++;p.lock=.27;
+   p.deck=fordQueue(p.deck,slot);
+   this.clean();return '';
+ }
+ actor(k,owner,lane,x,y,stats,track=null){
+   const pig=owner===2,id=++this.serial;
+   const max=num(stats.hp*(pig&&k!==8?1.10+.078*(this.wave-1):1));
+   const post=!!stats.post;
+   const u={id,k,owner,lane,x,y,max,hp:max,cd:0,hit:0,age:0,march:0,wind:0,ice:0,slow:0,shield:0,boost:0,
+     dir:pig?-1:1,track:track??cap(num((y-FORD.lanes[lane])/39),-1,1),
+     post,king:pig&&k===8,shots:0,turn:0,ability:1.3,walk:0};
+   this.units.push(u);return u;
+ }
+ spawn(skin,lane,track,x=1380,small=false){
+   const spec=FORD_PIGS[skin],y=FORD.lanes[lane]+(track-1)*38;
+   const a=this.actor(skin,2,lane,x,y,spec,track-1);
+   if(small){a.hp=a.max=42;a.mini=true}
+   if(a.king){this.boss=a.id;this.show(FORD_FX.crown,a,{lane})}
+   return a;
+ }
+ mend(t,power,who){
+   const heal=Math.max(0,Math.min(t.max-t.hp,num(power)));
+   if(t.hp<=0||!heal)return;
+   t.hp+=heal;if(who===0||who===1)this.players[who].healed+=heal;
+   this.show(FORD_FX.heal,t,{r:30});
+ }
+ hurt(t,amount,who,ignore=false){
+   if(t.hp<=0||(who===2)===(t.owner===2))return;
+   let n=Math.max(1,num(amount));
+   if(t.shield>0){
+     const blocked=Math.min(t.shield,n);
+     t.shield-=blocked;n-=blocked;
+   }
+   if(!ignore&&!t.tower&&t.owner===2&&FORD_PIGS[t.k].trait==='armor')n=num(n*.64);
+   if(t.owner!==2&&!t.tower&&this.bonds[t.lane].rally>0)n=num(n*.8);
+   n=Math.min(t.hp,n);t.hp-=n;t.hit=.17;
+   if(who===0||who===1)this.players[who].damage+=n;
+   if(!t.hp){
+     if(t.owner===2&&!t.tower)this.kills++;
+     if(t.tower&&t.owner===2)for(const p of this.players)p.nectar=Math.min(10,p.nectar+2);
+     this.show(t.tower?FORD_FX.break:FORD_FX.down,t,{owner:t.owner,lane:t.lane});
+   }
+ }
+ clean(){
+   let win=false,dead=false;
+   for(const u of this.units)if(u.hp<=0){
+     dead=true;if(u.king)win=true;
+     if(u.owner===2&&u.k===3&&this.units.length<100){
+       for(const d of [-1,1])this.spawn(0,u.lane,1+d,cap(u.x+d*18,128,1372),true);
+     }
+   }
+   if(dead)this.units=this.units.filter(u=>u.hp>0);
+   if(!this.hp||win)this.play=this.hp?'win':'loss';
+ }
+ radius(a){return a.tower?37:a.king?30:a.post?21:a.mini?12:15}
+ fire(a,t,k=0){
+   this.show(k===1?FORD_FX.arc:FORD_FX.shot,a,{tx:t.x,ty:t.y,owner:a.owner,kid:a.tower?-1:a.k,style:k});
+ }
+ // Damage is resolved at release. Combat cues only paint the short flight.
+ hitUnit(a,t,stats){
+   const pig=a.owner===2,skill=stats.trait,owner=a.owner;
+   let dmg=stats.power;
+   if(pig)dmg*=a.mini?.48:1+.055*(this.wave-1);
+   if(a.king&&this.anger)dmg*=1.4;
+   if(t.tower&&stats.siege)dmg*=stats.siege;
+   if(stats.punch&&a.shots%3===0){
+     dmg*=2;if(!t.tower&&!t.king)t.x=Math.min(1388,t.x+42);
+   }
+   if((skill==='charge'||skill==='dash')&&a.shots===1)dmg*=1.65;
+   if((stats.slow||skill==='snare')&&!t.tower)t.slow=t.king?.52:1.46;
+   if(stats.range>100||stats.arc)this.fire(a,t,stats.arc?1:0);
+   else this.show(FORD_FX.hit,t,{owner});
+   const splash=stats.splash||(a.king?92:skill==='stomp'?80:0);
+   if(splash){
+     this.show(FORD_FX.boom,t,{r:splash,owner});
+     for(const z of this.units)if(z!==t&&(z.owner===2)!==pig&&z.hp>0&&near(t,z,splash))this.hurt(z,dmg*.74,owner);
+   }
+   if(stats.arc){
+     let z=t;
+     const others=this.units.filter(v=>v.owner===2&&v.hp>0&&v!==t);
+     for(let i=0;i<2;i++){
+       others.sort((u,v)=>dist2(z,u)-dist2(z,v));
+       const next=others.shift();if(!next||!near(z,next,121))break;
+       this.fire(z,next,1);this.hurt(next,dmg*.74,owner,true);z=next;
+     }
+   }
+   this.hurt(t,dmg,owner,!!stats.pierce);
+ }
+ attackTower(a){
+   if(!a.hp)return;
+   a.hit=Math.max(0,a.hit-STEP);a.cd=Math.max(0,a.cd-STEP);
+   if(a.cd)return;
+   const pig=a.owner===2;
+   let t,best=(a.k===0?233:pig?247:228)**2;
+   for(const u of this.units){
+     if(u.hp<=0||pig===(u.owner===2)||a.k>0&&u.lane!==a.lane)continue;
+     const d=dist2(u,a);if(d<=best){best=d;t=u}
+   }
+   if(!t)return;
+   a.cd=pig?.75:.95;this.fire(a,t);this.hurt(t,pig?76:a.k===0?34:25,a.owner);
+ }
+ pigSkill(u,skill){
+   if(u.ability>0||!['medic','shield','drum','king'].includes(skill))return;
+   const mates=this.units.filter(t=>t.hp>0&&t.owner===2&&t.lane===u.lane&&near(u,t,170));
+   if(skill==='king'){
+     if(u.hp<=u.max*.5&&!this.anger){
+       this.anger=1;
+       this.show(FORD_FX.alarm,u,{lane:u.lane});
+       for(let j=0;j<2;j++)this.spawn(j?4:2,u.lane,2*j,Math.min(1380,u.x+69));
+     }
+     return;
+   }
+   u.ability=skill==='drum'?5.6:4;
+   for(const a of mates){
+     if(skill==='medic')this.mend(a,39,2);
+     if(skill==='shield')a.shield=Math.max(a.shield,38);
+     if(skill==='drum')a.boost=2.7;
+   }
+   if(skill!=='medic')this.show(FORD_FX.shield,u,{r:135,owner:2});
+ }
+ tickUnit(u){
+   if(u.hp<=0||!this.hp)return;
+   u.age+=STEP;const pig=u.owner===2,stats=pig?FORD_PIGS[u.k]:FORD_CARDS[u.k];
+   const lane=u.lane,line=FORD.lanes[lane],dir=pig?-1:1;
+   u.walk=0;
+   for(const key of ['hit','wind','ice','slow','boost','ability'])u[key]=Math.max(0,u[key]-STEP);
+   if(u.ice>0||u.age<.29)return;
+   if(u.post&&u.age>=(stats.id==='forge'?28:24)){u.hp=0;this.show(FORD_FX.down,u);return}
+   if(pig)this.pigSkill(u,stats.trait);
+   const pace=(u.slow>0?.57:1)*(u.boost>0?1.26:!pig&&this.bonds[lane].rally>0?1.35:1);
+   u.cd=Math.max(0,u.cd-STEP*pace);
+   // A broken camp opens the east bank. The home egg is the last line of defence.
+   const fort=pig?(this.towers[lane+1].hp?this.towers[lane+1]:this.towers[0]):this.towers[lane+3];
+   let target=fort.hp>0?fort:null,score=target?Math.hypot(u.x-fort.x,u.y-fort.y)-34:Infinity,patient=null;
+   for(const v of this.units){
+     if(v.hp<=0||v.lane!==lane||v===u)continue;
+     const d2=dist2(v,u);
+     if(pig===(v.owner===2)){
+       if(stats.heal&&d2<stats.range**2&&v.hp<v.max&&(!patient||v.hp/v.max<patient.hp/patient.max))patient=v;
+       continue;
+     }
+     const d=Math.sqrt(d2)-this.radius(v);
+     if(d<score&&((v.x-u.x)*dir>=-87||d<stats.range)){score=d;target=v}
+   }
+   if(patient&&!u.cd){
+     u.wind=.38;u.dir=patient.x<u.x?-1:1;u.cd=stats.delay;this.mend(patient,stats.heal,u.owner);this.fire(u,patient,2);
+     return;
+   }
+   if(!pig&&!fort.hp&&u.x>1200&&target&&target.x>1250&&stats.range>110){target=null;score=Infinity}
+   if(target&&score<=stats.range){
+     u.dir=target.x<u.x?-1:1;
+     if(!u.cd){
+       u.shots++;u.wind=.36;u.cd=stats.delay;
+       this.hitUnit(u,target,stats);
+     }
+     return;
+   }
+   if(u.post)return;
+   // Approach the bridge in three offset files. Once a guard falls its lane
+   // turns toward the central egg instead of crossing the opposite stream.
+   const close=target&&score<Math.max(stats.range+82,147);
+   const turn=pig&&fort.k===0&&u.x<310;
+   // A successful sortie returns home through the pig gate. The relieved
+   // garrison recovers a little health. No permanent spawn camping.
+   if(!pig&&!fort.hp&&u.x>=1305){
+     u.hp=0;this.show(FORD_FX.shield,u,{r:40,owner:u.owner});
+     const home=this.towers[lane+1];
+     this.mend(home.hp?home:this.towers[0],25,u.owner);return;
+   }
+   let tx=close||turn?target.x:pig?65:1350;
+   let ty=close||turn?target.y:line+u.track*(Math.abs(u.x-720)<151?33:45);
+   if(!target&&u.x>=tx-3)return;
+   const distance=Math.hypot(tx-u.x,ty-u.y);
+   if(distance<.5)return;
+   let step=Math.min(distance,stats.speed*pace*STEP);
+   if(u.king&&u.age>32)step*=1.6;
+   const dx=(tx-u.x)*step/distance,dy=(ty-u.y)*step/distance;
+   u.x+=dx;u.y+=dy;u.walk=1;u.march+=step;
+   if(Math.abs(dx)>.02)u.dir=Math.sign(dx);
+   if(Math.abs(u.x-720)<100)u.y=cap(u.y,line-48,line+48);
+ }
+ separate(){
+   const list=this.units;
+   for(let i=0;i<list.length;i++){
+     const a=list[i];if(a.hp<=0)continue;
+     for(let j=i+1;j<list.length;j++){
+       const b=list[j];if(a.lane!==b.lane||b.hp<=0||a.post&&b.post)continue;
+       const dx=a.x-b.x;if(Math.abs(dx)>84)continue;
+       const dy=a.y-b.y,d=Math.hypot(dx,dy);
+       const allies=(a.owner===2)===(b.owner===2);
+       const space=a.king||b.king?78:a.mini||b.mini?41:allies?66:59;
+       if(d>=space)continue;
+       const t=(space-d)*.173,nx=d?dx/d:1,ny=d?dy/d:0;
+       if(!a.post){a.x+=nx*t;a.y+=ny*t}
+       if(!b.post){b.x-=nx*t;b.y-=ny*t}
+     }
+     const y=FORD.lanes[a.lane],radius=Math.abs(a.x-720)<101?49:109;
+     a.x=cap(a.x,55,1385);
+     a.y=a.owner===2&&a.x<310?cap(a.y,140,609):cap(a.y,y-radius,y+radius);
+   }
+ }
+ step(){
+   if(this.finished||this.play==='pick')return;
+   for(const p of this.players){
+     p.ping=Math.max(0,p.ping-STEP);p.lock=Math.max(0,p.lock-STEP);
+     p.nectar=Math.min(10,p.nectar+STEP*(this.rapid?2:1)/FORD.regen);
+   }
+   for(const b of this.bonds){
+     b.left=Math.max(0,b.left-STEP);b.rally=Math.max(0,b.rally-STEP);
+     if(!b.left)b.owner=-1;
+   }
+   if(this.prep>0){
+     this.prep=Math.max(0,this.prep-STEP);if(this.prep>0)return;
+     this.play='wave';
+   }
+   this.elapsed++;this.time=this.elapsed*STEP;
+   this.wave=Math.min(FORD.waves,1+Math.floor(this.time/FORD.interval));
+   while(this.pointer<this.queue.length&&this.queue[this.pointer].time<=this.time){
+     const q=this.queue[this.pointer++];this.spawn(q.skin,q.lane,q.track);
+   }
+   for(const t of this.towers)this.attackTower(t);
+   const active=this.units.length;
+   for(let i=0;i<active;i++)this.tickUnit(this.units[i]);
+   this.clean();this.separate();
+ }
+}

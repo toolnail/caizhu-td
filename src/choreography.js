@@ -34,7 +34,9 @@ function babyStance(b,q,m){
 }
 function babyBody(b,q,m){
  const {sit,curled,lift,run,beat,kick,wave,nod}=m;
- if(sit){
+ if(m.stride!=null){
+   b.path('M-12 18Q-18 27 -15 38Q-11 46 0 44Q13 45 15 38Q18 28 12 18',MILK,2.02);
+ }else if(sit){
    if(curled){
      b.local(12,10,.28,()=>{
        b.path('M-17 -26 Q13 -30 30 -14 Q39 -13 34 0 Q39 13 34 27 Q36 34 24 31 L-8 24Z','#a9c8fc',1.7);
@@ -58,7 +60,14 @@ function babyBody(b,q,m){
 }
 function littleFeet(b,q,m){
  const {sit,curled,lift,run,beat,kick,load,wave,nod}=m;
- if(sit){
+ if(m.stride!=null){
+   for(const d of [-1,1]){
+     const s=d*sin(m.stride),lift=Math.max(0,d*cos(m.stride));
+     b.local(d*7+6*s,40-3.8*lift,-.42*s,()=>{
+       b.path('M-5 -1L-6 3Q-12 5 -8 9Q-2 11 3 8Q6 5 5 -1',MILK,1.86);
+     });
+   }
+ }else if(sit){
    // Two short legs crossing in front of the robe, with one kicking heel.
    b.local(-2,43,-.11+.08*wave,()=>b.path('M-1 -2 Q-7 0 -12 -2 Q-21 -4 -19 1 Q-20 4 -14 5 Q-5 6 3 3',MILK,1.86));
    b.local(4,43,-.06+.15*nod-.19*kick,()=>b.path('M-1 -3 Q-10 0 -10 4 Q-11 10 -5 7 Q0 2 5 3',MILK,1.86));

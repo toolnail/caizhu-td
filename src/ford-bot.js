@@ -1,0 +1,72 @@
+// Practice partner. It sees the same resources and obeys the same hand,
+// placement and cost checks as a person, including the shared bridge calls.
+class FordPartner{
+ constructor(seat=1){this.seat=seat;this.call=-1;this.until=0;this.wait=0}
+ signal(lane,g){this.call=lane;this.until=g.time+5}
+ decide(g){
+   const who=this.seat,p=g.players[who];
+   if(g.finished||g.play==='pick'||p.lock>0||p.nectar<2)return null;
+   const allies=g.units.filter(u=>u.owner!==2),pigs=g.units.filter(u=>u.owner===2);
+   const pressure=[0,1].map(l=>{
+     const ward=g.towers[l+1],camp=g.towers[l+3],b=g.bonds[l];
+     let danger=(l===who?28:0)+(!ward.hp?78:0)+(camp.hp?30:0);
+     if(this.call===l&&this.until>g.time)danger+=365;
+     if(b.left>0&&b.owner!==who)danger+=115;
+     for(const u of pigs)if(u.lane===l)danger+=(1.5-u.x/1350)*u.hp+u.king*800;
+     for(const u of allies)if(u.lane===l)danger-=u.hp*.63+(!u.post?45:3);
+     return danger;
+   });
+   const lane=+(pressure[1]>pressure[0]);
+   const threat=pigs.filter(t=>t.lane===lane).sort((a,b)=>a.x-b.x);
+   const friends=allies.filter(u=>u.lane===lane);
+   const front=friends.some(u=>!u.post&&u.hp>=160&&u.x>325);
+   const right=g.towers[3+lane].hp?FORD.edge:FORD.far;
+   const y=FORD.lanes[lane],x=threat[0]?.x??1410;
+   if(p.nectar<4&&!threat.some(u=>u.x<620)&&!g.bonds[lane].left&&g.prep<1)return null;
+   let best=0,order=null;
+   for(let slot=0;slot<4;slot++){
+     const k=p.deck[slot],card=FORD_CARDS[k];
+     if(card.cost>p.nectar+.000001)continue;
+     let score=34,cx=cap(x-150,204,right-16),cy=y+(slot%3-1)*36;
+     if(card.spell){
+       const targets=card.spell==='tea'?[...friends,g.towers[lane+1],g.towers[0]].filter(t=>t.hp>0&&t.hp<t.max):threat;
+       let effect=0;
+       for(const t of targets){
+         let value=0;
+         for(const v of targets)if(near(t,v,card.range+11)){
+           if(card.spell==='tea')value+=Math.min(v.max-v.hp,v.tower?75:card.power);
+           else if(card.spell==='ice')value+=v.ice?0:v.king?100:76;
+           else value+=Math.min(v.hp,card.power);
+         }
+         if(value>effect){effect=value;cx=num(t.x);cy=num(t.y)}
+       }
+       score=effect/3-28;
+       if(card.spell==='ice'&&!friends.length&&x>480)score=0;
+       if(score<18)continue;
+     }else if(card.post){
+       if(friends.some(t=>t.post)||x>900)continue;
+       cx=445;cy=y;score=41;
+     }else if(card.heal){
+       if(!friends.length)continue;
+       score=front&&!friends.some(u=>u.k===k)?64:26;cx-=70;
+     }else if(card.range<=90){
+       score=front?34:card.hp>=300?70:40;
+       cx=cap(x-56,190,right-12);
+     }else{
+       score=front?58:39;
+       if(card.splash&&threat.length>=3)score+=24;
+       if(card.pierce&&threat.some(v=>[2,8,11,14].includes(v.k)))score+=16;
+     }
+     if(!card.spell&&cx>FORD.edge&&cx<824)cx=cx<720?FORD.edge:824;
+     if(score>best){best=score;order={op:'deploy',slot,k,x:cap(cx,166,1395),y:cap(cy,139,613)}}
+   }
+   return order;
+ }
+ step(g){
+   if(this.wait>0){this.wait-=STEP;return}
+   const cmd=this.decide(g);
+   if(!cmd){this.wait=.38;return}
+   const err=g.act(this.seat,cmd);
+   this.wait=err?.5:1.6;
+ }
+}

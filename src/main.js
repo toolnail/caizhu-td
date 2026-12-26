@@ -102,6 +102,7 @@ function setGeometry(){
  const want=cameraPixels();
  if(changed||Math.abs(want-resolution)>.02){
    resolution=want;
+   if(game?.ford){fordGround(game);fordDraw();return}
    if(game){bakeGround(game.m);if(changed){panelSignature=lastWaveLabel='';renderHUD()}drawScene()}
  }
 }
@@ -294,6 +295,7 @@ function interpolate(now){
 }
 async function action(key){
  const [a,value]=key.split(':'),n=Number(value);
+ if(a.startsWith('ford')){fordAction(a,n);return}
  switch(a){
  case 'sound':toggleSound();return;
  case 'lobby':lobby();return;
@@ -328,7 +330,8 @@ async function action(key){
    previewTune=n;musicMenu();return;
  case 'zoomSupport':modal='zoomSupport';$('veil').innerHTML=btn('back','<img alt="Ada 的微信赞赏码" src="'+SUPPORT_IMAGE+'">','big-code','点击返回');return;
  case 'scenario':{
-   menuEscort=!!n;
+   if(modal==='lobby')menuFord=n===2;
+   if(n!==2)menuEscort=!!n;
    if(modal==='lobby')lobby($('roomCode')?.value||'');else stageMenu();return;
  }
  case 'solo':{
@@ -398,6 +401,16 @@ function keyPress(e){
  if(e.repeat||e.altKey||e.metaKey||e.ctrlKey)return;
  const k=e.key.toLowerCase();
  if((k==='enter'||k===' ')&&e.target.dataset?.do==='tripHelp'&&!modal){e.preventDefault();action('tripHelp');return}
+ if(game?.ford&&!modal){
+   if(k==='escape'){e.preventDefault();fordBack()}
+   else if(/^[1-4]$/.test(k))fordChoose(Number(k)-1);
+   else if(k==='m')toggleSound();
+   else if(k==='p'||k===' '){e.preventDefault();fordPause()}
+   else if(k==='b')fordAction('fordRules');
+   else if(k==='enter'&&game.play==='pick'&&!e.target.matches('button')&&fordEdit<0)fordAction('fordReady');
+   else if((k==='arrowup'||k==='arrowdown')&&game.play!=='pick'){e.preventDefault();fordAction('fordPing',+(k==='arrowdown'))}
+   return;
+ }
  if(k==='escape'){
    e.preventDefault();
    if(modal){backDialog();return}
@@ -446,6 +459,7 @@ function setupInput(){
    const button=e.target.closest('button[data-do]');
    if(button)sound('tap');
    if(modal||!game||game.finished)return;
+   if(game.ford){fordDown(e,button);return}
    if(e.button===2){clearSelection();if(game.focusFor(me))act({op:'focus',id:0});return}
    const action=button?.dataset.do;
    if(e.button!==0)return;
@@ -463,6 +477,7 @@ function setupInput(){
  },{capture:true});
  document.addEventListener('pointermove',e=>{
    if(modal||!game||game.finished)return;
+   if(game.ford){fordMove(e);return}
    mouse=toLocal(e.clientX,e.clientY);
    if(drag&&drag.id===e.pointerId&&dist2(drag.from,mouse)>19**2&&!drag.active){
      clearTimeout(longTimer);hideTip();
@@ -474,13 +489,14 @@ function setupInput(){
    if(e.target===world)world.style.cursor=aim||picked>=0?'crosshair':openCells.some(a=>a.index===gridKey(mouse.x,mouse.y))||game.sites.some(a=>near(mouse,{x:a.x,y:a.y-20},38))||game.foes.some(a=>near(mouse,{x:a.x,y:enemyY(a)},37))?'pointer':'default';
  });
  document.addEventListener('pointerover',e=>{
-   if(e.pointerType!=='mouse'||drag||modal||!game)return;
+   if(e.pointerType!=='mouse'||drag||modal||!game||game.ford)return;
    const el=e.target.closest('button[data-do]');
    if(el)showTip(el.dataset.do,el);
  });
  document.addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&e.target.closest('button'))hideTip()});
  document.addEventListener('pointerup',e=>{
    clearTimeout(longTimer);
+   if(game?.ford){fordUp(e);return}
    if(suppress>performance.now()+900){suppress=performance.now()+310;return}
    if(drag&&drag.id===e.pointerId){
      const d=drag;drag=null;
@@ -496,9 +512,9 @@ function setupInput(){
      if(!e.shiftKey&&picked>=0)clearSelection();
    }
  },true);
- document.addEventListener('pointercancel',()=>{clearTimeout(longTimer);if(drag)clearSelection();suppress=0});
+ document.addEventListener('pointercancel',()=>{clearTimeout(longTimer);if(game?.ford)fordCancel();if(drag)clearSelection();suppress=0});
  document.addEventListener('click',e=>{
-   if(performance.now()<suppress)return;
+   if(performance.now()<suppress&&(!game?.ford||!e.target.closest('[data-do]')||e.target.closest('[data-do^=fordCard]')))return;
    const b=e.target.closest('[data-do]');
    if(b&&!b.disabled&&(!modal||$('veil').contains(b))){action(b.dataset.do);return}
    if(e.target===world&&!modal)worldPress(toLocal(e.clientX,e.clientY),e.shiftKey);
@@ -519,10 +535,12 @@ window.gardenBack=()=>{
  if(modal==='end'){if(game.duo)leaveRoom();else showHome();return true}
  if(modal){backDialog();return true}
  if(!game)return false;
+ if(game.ford){fordBack();return true}
  if(aim||picked>=0||point||selected||routePin>=0||bridgePin>=0||!$('foldout').hidden){clearSelection();return true}
  pauseMenu();return true;
 };
 window.gardenSuspend=()=>{
+ if(net?.practice&&game?.ford&&!game.finished&&game.play!=='pick'&&!modal)fordPause();
  if(game&&!game.duo&&!game.finished&&!modal&&(game.combat||autoTimer>0))pauseMenu();
  saveGame();prevFrame=0;updateAudio();if(audio?.state==='running')audio.suspend().catch(()=>{});
 };
@@ -533,7 +551,8 @@ window.gardenResume=()=>{
 window.gardenExit=()=>{if(ANDROID){saveGame();location.href='https://appassets.androidplatform.net/caizhu/save-and-exit'}};
 function loop(now){
  const dt=prevFrame?Math.min(.15,(now-prevFrame)/1000):.016;prevFrame=now;
- if(game&&(!modal||game.duo)){
+ if(game?.ford)fordLoop(dt,now);
+ else if(game&&(!modal||game.duo)){
    visual+=dt*(prefs.reduce?.5:1);
    if(!game.duo&&!game.finished){
      accumulator+=dt*prefs.speed;

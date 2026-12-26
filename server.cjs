@@ -42,7 +42,7 @@ function makeServer({random=Math.random,page,clock=()=>performance.now(),limit=6
      if(op==='/room/create'){
        if(rooms.size>=limit)return bad('房间已满，请稍后再试',429);
        do{code=newCode()}while(rooms.has(code));
-       entry={code,game:new Room(random,body.escort===true),seats:[null,null],last:clock(),lastFlush:0,birth:Date.now()};
+       entry={code,game:new Room(random,body.escort===true,body.ford===true),seats:[null,null],last:clock(),lastFlush:0,birth:Date.now()};
        rooms.set(code,entry);
      }
      if(!entry)return bad('没找到房间，请核对地址和房间码',404);

@@ -13,6 +13,7 @@ function fromRow(a,keys){
  const out={};for(let i=0;i<keys.length;i++)out[keys[i]]=a[i];return out;
 }
 function viewFrame(g){
+ if(g.ford)return fordFrame(g);
  return {
    stage:g.stage,seed:g.seed,split:!!g.zone,banks:bankState(g).map(r=>r.map(compact)),play:g.play,wave:g.wave,time:compact(g.time),tick:compact(g.tick),prep:compact(g.prep),
    hp:g.hp,kills:g.kills,damage:num(g.damage),built:g.built,battleTime:compact(g.battleTime),lifeHit:compact(g.lifeHit),
@@ -31,7 +32,7 @@ function viewFrame(g){
 // Decoder builds a view from the protocol's own fields. Never attach arbitrary
 // peer data to a Battle or copy unvalidated strings into a player-facing menu.
 const FRAME_NUMBERS='stage seed wave time tick prep hp kills damage built battleTime lifeHit pointer'.split(' ');
-const EVENTS=new Set(('build focus ping gift upgrade sell start blizzard shower boss gold heart wake thorn poof rally shell dash heal aura web stomp leak end round hero cleanse arc needles spear bite fire skid thread clear tunnel hatch camp spirit frost splash rind vine haze root seeds acid berry mine lucky meteor snack petals lightning popcap dry return steam lens gust time drops relay echo stars yarn post hitfx depart arrive deck danger guard bell sweep talent prime crossing fork gadget').split(' '));
+const EVENTS=new Set(('build focus ping gift upgrade sell start blizzard shower boss gold heart wake thorn poof rally shell dash heal aura web stomp leak end round hero cleanse arc needles spear bite fire skid thread clear tunnel hatch camp spirit frost splash rind vine haze root seeds acid berry mine lucky meteor snack petals lightning popcap dry return steam lens gust time drops relay echo stars yarn post hitfx depart arrive deck danger guard bell sweep talent prime crossing fork gadget ford').split(' '));
 const frameValue=n=>Number.isFinite(n)&&Math.abs(n)<=4294967296;
 const countValue=n=>Number.isSafeInteger(n)&&n>=0;
 const rowsOK=(list,max,length)=>Array.isArray(list)&&list.length<=max&&list.every(a=>Array.isArray(a)&&a.length===length&&a.every(frameValue));
@@ -41,6 +42,7 @@ function validFrame(frame){
    Array.isArray(frame.ack)&&frame.ack.length===2&&frame.ack.every(countValue)&&
    Array.isArray(frame.events)&&frame.events.length<=512&&frame.events.every(e=>{
      if(!e||!EVENTS.has(e.kind)||!frameValue(e.x)||!frameValue(e.y))return false;
+     if(e.kind==='ford'&&!validFordEvent(e))return false;
      if(e.r!=null&&(!frameValue(e.r)||e.r<0||e.r>1900))return false;
      if((e.kind==='prime'||e.kind==='crossing')&&(!Number.isInteger(e.k)||!CROSSINGS[e.k]))return false;
      if(e.kind==='gadget'&&(!Number.isInteger(e.k)||e.k<INVENTION_START||!TOWERS[e.k]||![0,1,2].includes(e.l)||!frameValue(e.tx)||!frameValue(e.ty)||!frameValue(e.r)))return false;
@@ -52,6 +54,7 @@ function validFrame(frame){
    });
 }
 function unpackFrame(v,old){
+ if(v?.ford)return fordUnpack(v,old);
  const invalid=()=>{throw Error('房间数据不匹配')};
  if(!v||typeof v.split!=='boolean'||!FRAME_NUMBERS.every(k=>frameValue(v[k]))||!Number.isInteger(v.stage)||!STAGES[v.stage]||
    !Number.isInteger(v.seed)||!countValue(v.wave)||v.wave>routeMap(v.stage,!!v.trip).waves||v.hp<0||v.hp>MAXHP||
@@ -125,7 +128,8 @@ function unpackFrame(v,old){
  return g;
 }
 class Room{
- constructor(random=Math.random,escort=false){
+ constructor(random=Math.random,escort=false,ford=false){
+   this.ford=ford;
    this.escort=escort;
    this.random=random;this.online=[false,false];this.votes=[false,false];this.game=null;
    this.seq=0;this.events=[];this.accumulator=0;this.round=0;this.lastCmd=[0,0];this.dirty=true;
@@ -138,17 +142,23 @@ class Room{
    this.online[who]=false;this.votes[who]=false;this.dirty=true;
  }
  createGame(){
-   const stage=pickMap(this.random,this.game?.stage);
+   const stage=this.ford?0:pickMap(this.random,this.game?.stage);
    this.votes=[false,false];this.events=[];this.accumulator=0;this.round++;
-   this.game=new Battle(stage,1,0,ev=>{
+   const seed=()=> (Math.floor(this.random()*0x7fffffff)+Math.imul(this.round-1,0x70126d35))>>>0;
+   const emit=ev=>{
      if(ev.kind!=='fire'||this.events.length<6){
        if(this.events.length>=192)this.events.splice(0,64);
        this.events.push(ev);
      }
-   },true,(Math.floor(this.random()*0x7fffffff)+Math.imul(this.round-1,0x70126d35))>>>0,this.escort,{split:this.random()>=.5});
+   };
+   if(this.ford){
+     const n=FORD.themes.length,theme=this.game?(this.game.theme+1+Math.floor(this.random()*(n-1)))%n:Math.floor(this.random()*n);
+     this.game=new FordBattle(seed(),theme,emit);
+   }else this.game=new Battle(stage,1,0,emit,true,seed(),this.escort,{split:this.random()>=.5});
    this.dirty=true;
  }
  command(who,c){
+   if(this.ford&&!this.online.every(Boolean))return '等同伴重新连上房间';
    if(!this.game||!this.online[who])return '同伴还没进房';
    if(!c||c.round!==this.round)return '对局已更新';
    if(!Number.isSafeInteger(c.seq)||c.seq<=this.lastCmd[who])return '操作已处理';
@@ -162,6 +172,7 @@ class Room{
  }
  advance(seconds){
    if(!this.game||this.game.finished||seconds<=0)return;
+   if(this.ford&&(!this.online.every(Boolean)||this.game.play==='pick'))return;
    this.accumulator+=seconds;
    while(this.accumulator>=STEP&&!this.game.finished){
      this.game.step();this.accumulator-=STEP;
