@@ -1,15 +1,14 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {FordBattle,FordPartner,FORD,FORD_CARDS,FORD_DECKS,FORD_FX,LANTERN,
+const {FordBattle,FordPartner,FORD,FORD_CARDS,readyFord,FORD_FX,LANTERN,
   fordIntent,festivalPath,festivalTrophies,Room,viewFrame,unpackFrame,validFrame,STEP}=require('./common.cjs');
-const ready=i=>({op:'ready',cards:FORD_DECKS[i].cards});
 const light=lane=>({op:'light',lane});
 const advance=(g,s)=>{for(let i=0;i<Math.round(s/STEP);i++)g.step()};
 function field(spicy=false){
  const g=new FordBattle(82554,4);
  assert.equal(g.act(0,{op:'spicy',on:spicy}),'');
- assert.equal(g.act(0,ready(3)),'');assert.equal(g.act(1,ready(1)),'');
+ assert.equal(g.act(0,readyFord(g,0,3)),'');assert.equal(g.act(1,readyFord(g,1)),'');
  g.prep=0;g.play='wave';g.wave=1;g.queue=[];
  return g;
 }
@@ -24,15 +23,15 @@ test('the host can tour five bridges, and a change in difficulty requires consen
  assert.equal(FORD.themes.length,5);
  assert.ok(g.act(1,{op:'spicy',on:true}));assert.ok(g.act(1,{op:'scenery',k:4}));
  for(const k of [-1,5,.4,null,'2'])assert.ok(g.act(0,{op:'scenery',k}));
- assert.equal(g.act(1,ready(2)),'');
+ assert.equal(g.act(1,readyFord(g,1,2)),'');
  for(let k=0;k<5;k++){
    assert.equal(g.act(0,{op:'scenery',k}),'');assert.equal(g.name,FORD.themes[k][0]);
  }
  assert.equal(g.players[1].ready,true);
  assert.ok(g.act(0,{op:'spicy',on:'on'}));assert.equal(g.act(0,{op:'spicy',on:true}),'');
  assert.equal(g.players[1].ready,false);assert.equal(g.spicy,true);
- g.act(0,ready(3));assert.ok(g.act(0,{op:'spicy',on:false}));
- g.act(1,ready(1));assert.ok(g.act(0,{op:'scenery',k:1}));
+ g.act(0,readyFord(g,0,3));assert.ok(g.act(0,{op:'spicy',on:false}));
+ g.act(1,readyFord(g,1));assert.ok(g.act(0,{op:'scenery',k:1}));
  assert.equal(g.name,'星灯夜市');assert.equal(g.play,'ready');
 });
 test('spicy has a stronger opposing army and more hazards, not sudden extra spawns',()=>{
@@ -140,7 +139,7 @@ test('practice partner can answer and ask for help but cannot confirm its own in
 });
 test('duet countdown freezes on disconnect, then the partner may reply after reconnecting',()=>{
  const room=new Room(()=>.24,false,true);room.enter(0);room.enter(1);
- for(let i=0;i<2;i++)room.command(i,{...ready(i),round:1,seq:1});
+ for(let i=0;i<2;i++)room.command(i,{...readyFord(room.game,i),round:1,seq:1});
  room.advance(7.2);room.game.lights=4;
  assert.equal(room.command(0,{...light(0),round:1,seq:2}),'');
  room.advance(1.2);room.leave(1);const state=room.frame().state;
@@ -152,7 +151,7 @@ test('duet countdown freezes on disconnect, then the partner may reply after rec
 });
 test('the same limited emotes are available to each seat and malformed effects never reach a client',()=>{
  const r=new Room(()=>.8,false,true);r.enter(0);r.enter(1);
- const g=r.game;g.act(0,ready(3));g.act(1,ready(2));
+ const g=r.game;g.act(0,readyFord(g,0,3));g.act(1,readyFord(g,1,2));
  assert.ok(g.act(1,{op:'react',k:4}));
  for(let i=0;i<2;i++){
    assert.equal(g.act(i,{op:'react',k:2}), '');assert.ok(g.act(i,{op:'react',k:3}));

@@ -1019,36 +1019,62 @@ strong,b{font-weight:900}
 .handheld .lobby:not(.typing) .coop-left p{font-size:26px;padding:0}
 #home .home-sub{letter-spacing:1px;font-size:29px}
 #fordPrep{display:grid;place-items:center;background:linear-gradient(#163f3370,#2e3b3180)}
-#ford .fc-prep-panel{width:1360px;max-width:calc(100% - 48px);padding:20px 33px 29px}
-.fc-prep-panel .panel-head{margin-bottom:20px}
-#ford .fc-prep-panel .circle{width:64px;height:64px}
-.fc-room-name{font-size:28px;color:#674628;letter-spacing:1px}
-.fc-map-name{font-size:24px;background:#f9da9d;color:#5c361c;border-radius:23px;padding:7px 20px}
-.fc-board{display:grid;grid-template-columns:395px 1fr;gap:30px;height:490px}
-.fc-manual{padding:16px 26px 10px;background:linear-gradient(#d5edb8,#f6e7a7);border:3px solid #97764a;border-radius:25px 18px 27px 20px;box-shadow:inset 0 0 0 5px #fffeee66}
-.fc-party{display:flex;align-items:flex-end;justify-content:center;margin:0 0 3px}
-.fc-party img{width:128px;height:128px;transform:rotate(-6deg)}
-.fc-party img:nth-child(2){width:109px;height:109px;margin:0 -6px;transform:none}
-.fc-party img:last-child{transform:rotate(8deg)}
-.fc-manual h3{font-size:34px;letter-spacing:2px;color:#235640;text-align:center}
-.fc-manual p{font-size:24px;line-height:1.38;text-align:justify;margin-top:11px;color:#423b25}
-.fc-manual p b{color:#176951}
-.fc-boss{display:flex;align-items:center;justify-content:center;gap:11px;border-top:3px dashed #71522c57;margin-top:15px;padding-top:9px;color:#83422b;font-size:24px}
-.fc-boss img{width:105px;height:105px}
-.fc-boss b{font-size:28px}
-.fc-preset{display:flex;gap:17px;align-items:center}
-#ford .fc-preset .btn{font-size:28px;min-height:61px;min-width:183px}
-.fc-preset span{margin-left:auto;font-size:24px;white-space:nowrap}
-.fc-draft,.fc-library{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin:21px 0 13px}
-.fc-library{grid-template-columns:repeat(8,1fr);gap:22px 14px;margin:27px 0}
-.fc-edit-row{display:flex;align-items:center;gap:20px}
-.fc-edit-row b{font-size:30px;color:#166760;white-space:nowrap}
-.fc-edit-row span{font-size:24px}
-#ford .fc-edit-row .btn{min-height:59px}
-.fc-help{font-size:25px;color:#6a4f2f;margin-top:20px;text-align:center}
-.fc-endrow{display:flex;align-items:center;gap:12px;border-top:3px dashed #77532f52;padding-top:18px;margin-top:19px;font-size:26px}
-.fc-endrow .btn{min-width:241px}
-.fc-ready{display:flex;align-items:center;gap:14px;border-radius:19px;color:#fffced;padding:11px 22px;box-shadow:inset 0 3px 0 #fff4da4d;border:2px solid #442e1f6e}
+/* One deal per player. All 15 cards stay in view on a landscape phone. */
+#ford .fc-prep-panel{width:1392px;max-width:calc(100% - 34px);max-height:791px;padding:15px 30px 24px}
+#ford .fc-prep-panel .panel-head{margin-bottom:10px;gap:17px;height:73px}
+#ford .fc-prep-panel .circle{width:65px;height:65px}
+.fc-room-name{font-size:26px;color:#674628;letter-spacing:1px}
+.fc-map-name{font-size:26px;background:#f9da9d;color:#5c361c;border-radius:23px;padding:7px 20px}
+.fc-board{display:grid;grid-template-columns:384px 1fr;gap:29px;height:536px}
+.fc-brief{display:grid;grid-template-rows:372px 1fr;gap:15px}
+.fc-manual{border:3px solid #97764a;border-radius:25px 18px 27px 20px}
+.fc-brief .fair-view{height:122px}
+.fc-brief .fair-view strong{font-size:35px;letter-spacing:2px;padding:4px 16px}
+.fc-brief .fair-pips{bottom:8px;gap:8px}
+.fc-brief .fair-pips i{width:11px;height:11px}
+.fc-brief .fair-mode{height:65px}
+#ford .fc-brief .switch-heat{min-height:50px;padding:0 13px}
+#ford .fc-brief .siege-task{padding-left:14px;gap:13px}
+#ford .fc-brief .siege-task p{line-height:1.26;font-size:23px}
+#fcHint{position:relative;padding:10px 15px;border:3px solid #996831;border-radius:18px 24px 16px 23px;background:linear-gradient(110deg,#fffce2,#ffe7ad);box-shadow:inset 0 0 0 4px #fff6d0}
+#fcHint b{font-size:26px;color:#18635c}
+#fcHint p{font-size:22px;line-height:1.29;margin-top:4px;color:#60462c}
+.fc-deal{display:grid;grid-template-rows:61px 1fr;gap:19px;min-width:0}
+.fc-tools{display:flex;align-items:center;gap:13px;white-space:nowrap}
+.fc-tools strong{font-size:33px;color:#165956;letter-spacing:1px}
+.fc-tools span{margin-left:auto;font-size:23px;color:#805125}
+.fc-tools button{min-height:54px;min-width:91px;padding:0 13px;border:2.5px solid #804d25;border-radius:16px 14px 18px 15px;font-size:25px;box-shadow:inset 0 3px #fff6d891,0 3px #724426}
+.fc-fill{background:#ffe1a1}
+.fc-tools .fc-clear{background:#fff8df;color:#a3432b}
+.fc-tools button:disabled{opacity:.6;box-shadow:inset 0 2px #fff4d2}
+.fc-pack,.fc-sequence{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:19px 18px;padding-left:5px;align-content:start}
+.fc-pack .fc-tile{height:137px;padding:4px}
+.fc-pack .fc-face .nectar,.fc-sequence .fc-face .nectar{top:-13px;left:-14px;width:52px;height:53px}
+.fc-pack .fc-face .nectar b,.fc-sequence .fc-face .nectar b{font-size:27px}
+.fc-pack .fc-portrait{height:112px;bottom:28px;max-height:calc(100% - 23px)}
+.fc-pack .fc-face strong{line-height:30px;font-size:25px;letter-spacing:0}
+.fc-pack .fc-tile em,.fc-sequence .fc-tile em{font-size:19px;right:-5px;top:-5px;padding:3px 8px;border-radius:10px 13px 7px 11px;background:#523b29;color:#fff7d1;box-shadow:0 2px #fff6d5}
+.fc-tile.in-deck{border-color:#105952;background:#6bd9b6;box-shadow:0 4px #165349,0 0 0 3px #4fbb90}
+.fc-tile.lead{border-color:#a04a1d;background:#ffbd35;box-shadow:0 4px #994014,0 0 0 3px #ffae33}
+.fc-tile.in-deck em{font-size:20px;background:#116a60;color:white;box-shadow:0 0 0 2px #ffeeba,0 4px 0 #16463c}
+.fc-tile.lead em{background:#a53f17;color:#fff9d7;box-shadow:0 0 0 2px #ffeeba,0 4px 0 #6f3118}
+.fc-tile.in-deck .fc-face strong{background:#12645b;padding-left:14px}
+.fc-tile.lead .fc-face strong{background:#98411e}
+.fc-tile.in-deck .fc-face strong:before{content:'✓';background:none;color:#fffcd2;font-size:21px;transform:none;left:5%;bottom:1px;width:auto;height:auto}
+.fc-tile.in-deck .fc-face strong:after{display:none}
+.fc-pack .fc-tile.outside{filter:grayscale(.75);opacity:.57}
+.fc-endrow{display:flex;align-items:center;gap:16px;border-top:3px dashed #77532f52;padding-top:13px;margin-top:15px;font-size:27px}
+#ford .fc-endrow .btn{min-width:257px;min-height:70px;font-size:31px}
+.fc-ready{display:flex;align-items:center;gap:15px;border-radius:19px;color:#fffced;padding:9px 20px;min-height:65px;box-shadow:inset 0 3px 0 #fff4da4d,0 3px #513625;border:2px solid #58371f}
+#fcCost{color:#7d4c27;font-size:25px;margin-right:10px}
+.fc-empty{border:3px dashed #a88653;border-radius:17px;display:grid;place-items:center;background-color:#ebd5a668;color:#906638;font-size:23px}
+.fc-sequence{gap:26px;margin:29px 0 25px;grid-auto-rows:169px}
+.fc-sequence .fc-tile.chosen{box-shadow:0 0 0 7px #ffa217,0 9px #97481a,0 13px 14px #4f2f4b6b}
+.fc-sort .menu-foot{min-height:81px}
+@media(prefers-reduced-motion:no-preference){
+ .fc-pack .fc-tile.in-deck em{animation:draftStamp .17s ease-out}
+ @keyframes draftStamp{from{transform:scale(1.35) rotate(8deg)}to{transform:none}}
+}
 .fc-guide{width:1190px}
 .fc-rule-list{display:grid;grid-template-columns:1fr 1fr;gap:21px}
 .fc-rule-list section{padding:21px 23px;background:#fffbde83;box-shadow:inset 0 0 0 2px #6243224d;border-radius:21px;display:flex;align-items:flex-start;gap:16px}
@@ -1112,7 +1138,8 @@ strong,b{font-weight:900}
 #fcRate{min-width:92px;text-align:center}
 #fcRate.double{color:#ffea6d}
 .fc-next{display:grid;width:120px;gap:6px;text-align:center;flex:none;justify-items:center}
-.fc-next small{color:#fff7d4;text-shadow:0 2px 0 #57311e;font-size:22px}
+.fc-sequence div.fc-tile{cursor:default}
+.fc-next small{display:flex;align-items:center;gap:1px;color:#fff7d4;text-shadow:0 2px 0 #57311e;font-size:22px}
 #fcNext{display:block;width:104px;height:105px}
 #fcNext .fc-face{box-shadow:0 3px 0 #4c2a12;border:3px solid #ffdfa7}
 #fcNext .fc-face strong{font-size:20px;line-height:24px}
@@ -1125,9 +1152,13 @@ strong,b{font-weight:900}
 .fc-teammate .icon{margin-left:4px}
 .fc-partner{width:1320px}
 .fc-partner h3{font-size:28px;letter-spacing:.5px}
-.fc-lineup{display:grid;grid-template-columns:repeat(8,1fr);gap:14px;margin:25px 0 30px}
+.fc-lineup{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:14px;margin:25px 0 30px;grid-auto-rows:154px}
 .fc-lineup .fc-face strong{font-size:22px;letter-spacing:0}
-.fc-lineup .fc-tile{cursor:default}
+.fc-lineup .fc-tile{height:154px;cursor:default;padding:3px}
+.fc-lineup .fc-portrait{height:100px;bottom:31px}
+.fc-lineup .fc-face .nectar{width:46px;height:48px;top:-14px;left:-13px}
+.fc-lineup .fc-face .nectar b{font-size:23px}
+.fc-lineup .fc-face strong:before,.fc-lineup .fc-face strong:after{display:none}
 .fc-lineup .reserve{background:#d0d7d4}
 .fc-lineup .reserve .fc-face{background:#ddece5}
 .fc-intel{display:flex;align-items:center;gap:23px;font-size:26px;padding:16px 0;border-top:3px dashed #79542d46}
@@ -1209,7 +1240,6 @@ strong,b{font-weight:900}
 .fair-tip{border-top:3px dashed #95582750;gap:15px;padding-left:22px}
 .fair-tip .paper-lamp{width:77px}
 #ford .fair-tip p{margin:0;font-size:24px;text-align:left;line-height:1.5}
-#ford .fc-preset button.primary{background:linear-gradient(#ffe784,#ffbc45);box-shadow:0 5px #7f431c,inset 0 4px #fff6cc}
 .fc-guide{width:1330px}
 .fc-guide .fc-rule-list{gap:16px}
 .fc-guide .fc-rule-list section{padding:11px 15px;gap:11px;align-items:center}
@@ -1312,26 +1342,6 @@ strong,b{font-weight:900}
 @media (prefers-reduced-motion:reduce){.fair-dust{display:none}}
 
 /* Deck builder: one predictable press always previews before applying. */
-#ford .fc-preset .btn{min-width:151px;padding:0 22px}
-#ford .fc-preset{gap:13px}
-#ford .fc-prep-panel.fc-editing{padding:18px 36px 24px}
-.fc-editing .panel-head{margin-bottom:10px}
-.fc-editing .fc-edit-row{min-height:72px;gap:17px}
-.fc-edit-row b{font-size:27px}
-.fc-edit-row span{font-size:25px;line-height:1.4}
-#ford .fc-edit-row .btn{font-size:26px}
-.fc-editing .fc-library{grid-template-columns:repeat(7,1fr);gap:19px 17px;margin:20px 3px 16px 5px}
-.fc-library .fc-tile{height:131px;padding:4px}
-.fc-library .fc-face .nectar{height:49px;width:46px;top:-13px;left:-12px}
-.fc-library .fc-face .nectar b{font-size:26px}
-.fc-library .fc-face small,.fc-library .fc-tile em{font-size:18px}
-.fc-library .fc-portrait{bottom:25px;height:95px}
-.fc-library .fc-face strong{line-height:29px;font-size:24px}
-.fc-library .fc-tile.chosen{transform:translateY(-4px)}
-#ford .fc-library .btn{flex-direction:column;line-height:1.2;gap:8px;padding:0;font-size:28px}
-.fc-editing .fc-endrow{min-height:58px;gap:36px;padding-top:13px;margin-top:14px}
-.fc-editing .fc-endrow b{font-size:27px;color:#9c3f20}
-.fc-editing .fc-endrow span{font-size:24px}
 .fc-face[data-kind=lantern],.fc-face[data-kind=train]{--a:#e35527;--b:#ffb753;--deep:#8b291b}
 .fc-face[data-kind=camera]{--a:#538ecf;--b:#aad7ef;--deep:#274769}
 .fc-face[data-kind=fan]{--a:#367e88;--b:#76dfc4;--deep:#225d63}
@@ -3914,7 +3924,7 @@ const INVENTIONS=[
 
 'use strict';
 // Shared by the browser, the P2P host and the small LAN server. Distances are in board pixels.
-const W=1440,H=810,STEP=1/30,MAXHP=12,VERSION='3.2.0',PROTOCOL=36;
+const W=1440,H=810,STEP=1/30,MAXHP=12,VERSION='3.3.0',PROTOCOL=37;
 const cap=(v,a,b)=>Math.max(a,Math.min(b,v));
 const dist2=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -7208,7 +7218,7 @@ Object.assign(Battle.prototype,{
 const FORD={
   lanes:[245,514],river:720,divider:379,edge:616,far:932,
   ready:6,interval:26,waves:6,rapid:104,regen:2.15,link:3.6,
-  egg:1350,post:780,camp:1540,hand:4,
+  egg:1350,post:780,camp:1540,initial:7,hand:4,offer:15,deck:10,
   themes:[['风车溪谷',0],['樱花浅滩',1],['蜂蜜河湾',13],['雪松湖畔',11],['星灯夜市',12]]
 };
 function fordLane(y){return +(y>=FORD.divider)}
@@ -7237,16 +7247,57 @@ const FORD_CARDS=[
 ].map(([id,name,cost,role,hp,speed,range,power,delay,tip,props],k)=>({
  k,id,name,cost,role,hp,speed,range,power,delay,tip,skin:id==='bee'?10:TYPES[id],lead:id==='bee',...props
 }));
-// No duplicate cards. Each play replaces just its slot, cycling to the back.
-const FORD_DECKS=[
- {name:'冲锋队',desc:'护盾开路，火力跟上',cards:[2,1,3,7,0,5,11,8]},
- {name:'支援队',desc:'治疗稳线，闪电清群',cards:[10,14,4,8,9,6,1,13]},
- {name:'游击队',desc:'小队快攻，前哨守桥',cards:[0,12,11,7,15,5,2,13]},
- {name:'巡游队',desc:'灯使送礼，拍照配合冲阵',cards:[16,17,19,18,1,2,6,8]}
+// Both clients reconstruct these two deals from the room's round seed.
+// This shuffle has its own stream, independent of the map and pig schedule.
+function fordOffers(seed){
+ const random=rngSeed(Math.imul(seed^0xa5843d19,0x9e3779b1));
+ const deals=[];
+ for(let seat=0;seat<2;seat++){
+   const pool=FORD_CARDS.map(c=>c.k);
+   for(let i=0;i<FORD.offer;i++){
+     const j=i+Math.floor(random()*(pool.length-i));
+     [pool[i],pool[j]]=[pool[j],pool[i]];
+   }
+   const offer=pool.slice(0,FORD.offer);
+   // The teams can share cards. Avoid identical shortlists on the same table.
+   if(seat&&offer.every(k=>deals[0].includes(k)))offer[0]=pool[FORD.offer];
+   deals.push(offer);
+ }
+ return deals;
+}
+// Priorities for the four fill buttons, never fixed decks. Keep each player's
+// hand-picked prefix in order, then use only the remaining cards in their deal.
+const FORD_PLANS=[
+ {name:'冲锋',desc:'护盾开路，火力跟上',order:[2,1,3,7,0,5,11,8,16,19,10,17,4,14,6,12,18,9,13,15]},
+ {name:'支援',desc:'治疗稳线，闪电清群',order:[10,14,4,8,9,6,1,13,19,17,2,3,7,11,15,0,16,5,18,12]},
+ {name:'游击',desc:'小队快攻，前哨守桥',order:[0,12,11,7,15,5,2,13,1,16,19,14,10,17,4,8,3,18,9,6]},
+ {name:'巡游',desc:'灯使送礼，拍照配合冲阵',order:[16,17,19,18,1,2,6,8,4,5,10,14,3,11,7,0,12,9,13,15]}
 ];
-function validFordDeck(a){
- return Array.isArray(a)&&a.length===8&&new Set(a).size===8&&
-   a.every(k=>Number.isInteger(k)&&FORD_CARDS[k])&&a.filter(k=>FORD_CARDS[k].speed>0).length>=4;
+function fordFill(offer,plan,picked=[]){
+ const order=FORD_PLANS[plan].order.filter(k=>offer.includes(k)&&!picked.includes(k));
+ const deck=picked.slice();
+ // Prefer two marching cards affordable together on the opening 7 nectar.
+ // Never dislodge a manual pick, even if the player picked four spells.
+ while(deck.length<FORD.hand){
+   const mobile=deck.map(k=>FORD_CARDS[k]).filter(c=>c.speed).map(c=>c.cost).sort((a,b)=>a-b);
+   let i=0;
+   if(!deck.length||deck.length===2&&!mobile.length)i=order.findIndex(k=>FORD_CARDS[k].speed&&FORD_CARDS[k].cost<=4);
+   else if(deck.length===3&&(mobile.length<2||mobile[0]+mobile[1]>FORD.initial)){
+     const budget=FORD.initial-(mobile[0]||4);
+     i=order.findIndex(k=>FORD_CARDS[k].speed&&FORD_CARDS[k].cost<=budget);
+     if(i<0)i=order.findIndex(k=>FORD_CARDS[k].speed);
+   }
+   deck.push(order.splice(Math.max(0,i),1)[0]);
+ }
+ return deck.concat(order).slice(0,FORD.deck);
+}
+function validFordDraft(a,offer){
+ if(!Array.isArray(offer)||!Array.isArray(a)||a.length>FORD.deck||new Set(a).size!==a.length)return false;
+ for(const k of a)if(!Number.isInteger(k)||!FORD_CARDS[k]||!offer.includes(k))return false;
+ return true;
+}
+function validFordDeck(a,offer){
+ return validFordDraft(a,offer)&&a.length===FORD.deck;
 }
 function fordQueue(cards,slot){
  const result=cards.slice();result.push(result[slot]);result[slot]=result.splice(FORD.hand,1)[0];return result;
@@ -7716,8 +7767,8 @@ function festivalTrophies(g){
 // Authoritative cooperative battle. Both seats are allies on the west bank.
 // Mobile figures belong to a lane. Projectile and spell circles can cross it.
 const FORD_FX={drop:0,shot:1,hit:2,snow:3,fire:4,heal:5,shield:6,bond:7,flag:8,break:9,down:10,arc:11,alarm:12,crown:13,boom:14,invite:15,dragon:16,block:17,crash:18,react:19,gust:20,photo:21,gift:22,rush:23,launch:24,blast:25,ram:26,charge:27,cancel:28,shell:29,freed:30,island:31,pull:32,device:33,fall:34,call:35};
-function fordPlayer(i){
- return {look:i,deck:FORD_DECKS[i].cards.slice(),ready:false,nectar:7,played:0,damage:0,healed:0,links:0,ping:0,lock:0,emote:0,asked:0,load:0,shots:0,siege:0};
+function fordPlayer(i,offer){
+ return {look:i,offer,deck:[],ready:false,nectar:FORD.initial,played:0,damage:0,healed:0,links:0,ping:0,lock:0,emote:0,asked:0,load:0,shots:0,siege:0};
 }
 function fordTower(k,x,y,max){
  return {id:k+1,x,y,k,lane:(k-1)%2,hp:max,max,cd:0,hit:0,owner:k<3?-1:2,tower:true};
@@ -7759,7 +7810,7 @@ function fordIntent(g,who,k,point){
 class FordBattle{
  constructor(seed,theme=0,fx=()=>{}){
    this.ford=true;this.duo=true;this.seed=seed;this.theme=theme;this.fx=fx;
-   this.players=[fordPlayer(0),fordPlayer(1)];this.time=0;this.wave=0;
+   this.players=fordOffers(seed).map((offer,i)=>fordPlayer(i,offer));this.time=0;this.wave=0;
    this.play='pick';this.prep=FORD.ready;this.kills=0;this.serial=6;this.units=[];
    this.towers=[fordTower(0,105,382,FORD.egg)];
    for(let i=0;i<4;i++)this.towers.push(fordTower(i+1,i<2?308:1194,FORD.lanes[i%2],i<2?FORD.post:FORD.camp));
@@ -7784,11 +7835,13 @@ class FordBattle{
      if(!Number.isInteger(c.k)||!HERO[c.k])return '装扮不可用';
      p.look=c.k;return '';
    }
-   if(c.op==='ready'){
+   if(c.op==='draft'||c.op==='ready'){
      if(this.play!=='pick')return '已进入战场';
-     if(c.undo){p.ready=false;return ''}
-     if(!validFordDeck(c.cards))return '带上 8 张不同的牌，至少 4 张行军牌';
-     p.deck=c.cards.slice();p.ready=true;
+     if(c.op==='ready'&&c.undo){p.ready=false;return ''}
+     if(p.ready)return '先取消准备再调整卡组';
+     const lock=c.op==='ready';
+     if(!(lock?validFordDeck:validFordDraft)(c.cards,p.offer))return '请从自己的 15 张候选牌中选 10 张不同的牌';
+     p.deck=c.cards.slice();p.ready=lock;
      if(this.players.every(a=>a.ready))this.play='ready';
      return '';
    }
@@ -7805,7 +7858,7 @@ class FordBattle{
    }
    if(c.op!=='deploy')return '请从手牌中选择';
    const slot=c.slot,k=c.k,card=FORD_CARDS[k];
-   if(!Number.isInteger(slot)||slot<0||slot>=4||p.deck[slot]!==k||!card)return '这张牌已经轮换';
+   if(!Number.isInteger(slot)||slot<0||slot>=FORD.hand||p.deck[slot]!==k||!card)return '这张牌已经轮换';
    if(p.lock>0)return '稍等一下再出牌';
    if(p.nectar+1e-6<card.cost)return '甘露不足';
    if(!Number.isFinite(c.x)||!Number.isFinite(c.y))return '请选择战场内的位置';
@@ -8419,7 +8472,8 @@ class Room{
    this.dirty=true;
  }
  command(who,c){
-   if(this.ford&&!this.online.every(Boolean))return '等同伴重新连上房间';
+   // The connected seat can continue picking while the other reconnects.
+   if(this.ford&&!this.online.every(Boolean)&&c?.op!=='draft')return '等同伴重新连上房间';
    if(!this.game||!this.online[who])return '同伴还没进房';
    if(!c||c.round!==this.round)return '对局已更新';
    if(!Number.isSafeInteger(c.seq)||c.seq<=this.lastCmd[who])return '操作已处理';
@@ -8455,7 +8509,8 @@ function fordPlayerRow(p){
  const a=row(p,FORD_STATS);
  // A fraction still regenerating must never display as a playable point.
  a[1]=Math.floor(p.nectar*100+1e-6)/100;
- return [...a,+p.ready,...p.deck];
+ // A partial draft is a prefix followed only by empty (-1) slots.
+ return [...a,+p.ready,...p.deck,...Array(FORD.deck-p.deck.length).fill(-1)];
 }
 function fordFrame(g){
  return {ford:true,seed:g.seed,theme:g.theme,play:g.play,wave:g.wave,prep:compact(g.prep),time:compact(g.time),
@@ -8476,7 +8531,7 @@ function fordUnpack(v,old){
  if(v.ford!==true||!countValue(v.seed)||v.seed>0xffffffff||!countValue(v.theme)||!FORD.themes[v.theme]||
     !['pick','ready','wave','loss','win'].includes(v.play)||!countValue(v.wave)||v.wave>FORD.waves||
     !countValue(v.boss)||!countValue(v.kills)||![0,1].includes(v.anger)||!frameValue(v.time)||v.time<0||
-    !frameValue(v.prep)||v.prep<0||v.prep>FORD.ready||!rowsOK(v.players,2,FORD_STATS.length+9)||v.players.length!==2||
+    !frameValue(v.prep)||v.prep<0||v.prep>FORD.ready||!rowsOK(v.players,2,FORD_STATS.length+1+FORD.deck)||v.players.length!==2||
     !rowsOK(v.towers,5,2)||v.towers.length!==5||!rowsOK(v.bonds,2,3)||v.bonds.length!==2||
     !rowsOK(v.units,160,FORD_UNIT_FIELDS.length+3))invalid();
  const g=Object.create(FordBattle.prototype);
@@ -8511,13 +8566,20 @@ function fordUnpack(v,old){
    if(!point(a,SIEGE.flight,3)||![0,1].includes(owner)||![0,1].includes(pair)||![0,3,4,5].includes(wall))invalid();
    return {x,y,owner,left,pair:!!pair,wall};
  });
- g.players=v.players.map(a=>{
-   const p=fromRow(a,FORD_STATS);p.deck=a.slice(-8);p.ready=!!a.at(-9);
-   if(![0,1].includes(a.at(-9))||!validFordDeck(p.deck)||!Number.isInteger(p.look)||!HERO[p.look]||
+ g.players=v.players.map((a,i)=>{
+   const p=fromRow(a,FORD_STATS),cards=a.slice(-FORD.deck),blank=cards.indexOf(-1);
+   p.ready=!!a[FORD_STATS.length];p.offer=prev.players[i].offer;
+   p.deck=blank<0?cards:cards.slice(0,blank);
+   if(blank>=0&&cards.slice(blank).some(k=>k!==-1))invalid();
+   if(![0,1].includes(a[FORD_STATS.length])||!validFordDraft(p.deck,p.offer)||
+     (p.ready&&p.deck.length!==FORD.deck)||(!p.ready&&g.play!=='pick')||
+     (prev.play!=='pick'&&(g.play==='pick'||p.deck.some(k=>!prev.players[i].deck.includes(k))))||
+     !Number.isInteger(p.look)||!HERO[p.look]||
      p.nectar<0||p.nectar>10||p.lock<0||p.ping<0||p.emote<0||p.emote>2.4||p.asked<0||p.asked>1.1||p.load<0||p.load>SIEGE.load||p.siege>p.damage||
      ![p.played,p.damage,p.healed,p.links,p.shots,p.siege].every(countValue))invalid();
    return p;
  });
+ if(g.play==='pick'&&g.players.every(p=>p.ready))invalid();
  g.towers=v.towers.map(([hp,hit],i)=>{
    if(!countValue(hp)||hp>prev.towers[i].max||hit<0||hit>.2)invalid();
    return {...prev.towers[i],hp,hit};
@@ -16619,7 +16681,7 @@ function waitingRoom(){
  <small>${nearby?'让同伴用浏览器扫码':'把房间码告诉同伴'}</small>
  <div class="room-key" id="roomKey">${net.code}</div>
  <div class="row">${btn('copyCode',ico('copy',24)+'复制房间码','btn primary')+ (url?btn('copyLink',ico('link',23)+'复制邀请链接','btn'):'')}</div>
- <p class="note">${net.ford?'两人到齐后选择卡组，准备好再出发。':'两人到齐就会抽地图并自动倒数。'}<br>${nearby?'仅在可信的 Wi-Fi 或热点下使用。<br>请保持此页面打开，离开会关闭房间。':ROOM_SERVER?'请保持房间服务器运行。':'请保持此页面打开，避免房主掉线。'}</p></div>
+ <p class="note">${net.ford?'两人到齐，各自随机发 15 张，选好 10 张再出发。':'两人到齐就会抽地图并自动倒数。'}<br>${nearby?'仅在可信的 Wi-Fi 或热点下使用。<br>请保持此页面打开，离开会关闭房间。':ROOM_SERVER?'请保持房间服务器运行。':'请保持此页面打开，避免房主掉线。'}</p></div>
  <div class="wait-right">${qr||Art.tag('e0_1','wait-pig')}<p>${nearby?'同一 Wi-Fi 或手机热点':qr?'同伴也可以扫码加入':'同伴打开同版游戏<br>选「双人联机」输入房间码'}</p></div>
  </div>
  ${links?.length?'<div class="lan-row"><span>局域网地址　'+esc(url.split('#')[0])+'</span>'+(links.length>1?btn('nextIP','切换网卡','btn xs'):'')+'</div>':''}
@@ -18941,8 +19003,7 @@ function siegeDragRing(e,d){
 }
 function siegeSeconds(s){return s>=1?String(Math.ceil(s*10)/10):Math.max(.1,Math.ceil(s*10)/10).toFixed(1)}
 
-// Shared by the real room and local practice. Editors only change the
-// local draft. The room validates and locks cards when both players ready up.
+// Human teammates and practice use the same deal, draft and ready flow.
 let fordPick=-1,fordDrag=null,fordDraft=[],fordEdit=-1,fordPreview=-1,fordStamp='',fordBar='',fordHand='',fordPartnerHand='',fordLock=0;
 function fordIconKey(card){
  if(card.spell==='fire')return 'comet';
@@ -18960,58 +19021,104 @@ function fordPrint(k,role=true){
    (role?'<small>'+a.role+'</small>':'')+'<strong>'+a.name+'</strong></span>';
 }
 function fordTitle(k){const c=FORD_CARDS[k];return c.name+'，'+c.cost+' 甘露，'+c.tip}
-function fordMatch(deck){return FORD_DECKS.findIndex(d=>d.cards.every((k,i)=>k===deck[i]))}
+// Keep card nodes stable while either player taps. Live teammate progress must
+// never interrupt the next tap, reset focus or replay the entrance animation.
+function fordPosition(i){return i<FORD.hand?'首发 '+(i+1):'候补 '+(i-FORD.hand+1)}
 function fordSetup(g){
  const p=g.players[me],mate=g.players[1-me],panel=$('fordPrep'),offline=!net.online[1-me]||net.bad;
- const stamp=[g.theme,g.spicy,p.ready,mate.ready,mate.deck.join(),p.look,mate.look,fordDraft.join(),fordEdit,fordPreview,offline].join('/');
- if(fordStamp===stamp&&!panel.hidden)return;
- fordStamp=stamp;panel.hidden=false;
- const idx=fordMatch(fordDraft),peer=fordMatch(mate.deck);
- const editor=fordEdit>=0,card=FORD_CARDS[fordPreview],original=FORD_CARDS[fordDraft[fordEdit]];
- const name=net.practice?'陪练':(2-me)+'P 队友';
- const choice=idx<0?'自选队':FORD_DECKS[idx].name;
- const status=offline?'等待重连':!mate.ready?'选牌中':(peer<0?'自选队':FORD_DECKS[peer].name)+'已就绪';
- const ready=p.ready?'取消准备':net.practice?'开始练习':'准备好了';
- let body;
- if(editor){
-   const same=original===card,source=fordDraft.indexOf(fordPreview);
-   body='<div class="fc-edit-row">'+btn('fordCloseEdit',ico('back',26)+'返回卡组','btn xs')+
-     '<b>'+card.name+' · '+card.role+'</b><span>'+card.tip+'</span></div>'+
-     '<div class="fc-library">'+FORD_CARDS.map((q,k)=>{
-       const slot=fordDraft.indexOf(k);
-       return btn('fordSwap:'+k,fordPrint(k,slot<0)+(slot<0?'':'<em>'+(slot===fordEdit?'当前':'第 '+(slot+1)+' 张')+'</em>'),
-         'fc-tile'+(fordPreview===k?' chosen':''),fordTitle(k));
-     }).join('')+btn('fordConfirm',ico('check',33)+(same?'保留原牌':source<0?'换上这张':'交换顺序'),'btn primary')+'</div>'+
-     '<div class="fc-endrow"><b>第 '+(fordEdit+1)+' 张 · '+original.name+'</b>'+
-     (same?'<span>点一张牌看招式，选好后在右下角确认。至少保留 4 张行军牌。</span>':
-      '<span>'+(source<0?'替换为「'+card.name+'」':'与第 '+(source+1)+' 张「'+card.name+'」互换位置')+'</span>')+'</div>';
- }else{
-   const cards=fordDraft.map((k,i)=>btn('fordEdit:'+i,fordPrint(k),'fc-tile',fordTitle(k))).join('');
-   body='<div class="fc-board">'+fairSetPiece(g)+
-     '<article><div class="fc-preset">'+FORD_DECKS.map((d,i)=>btn('fordPreset:'+i,d.name,'btn '+(idx===i?'primary':''),d.desc)).join('')+
-     '<span>'+ (idx<0?'自选队 · ':'' )+'均耗 '+(fordDraft.reduce((s,k)=>s+FORD_CARDS[k].cost,0)/8).toFixed(1)+'</span></div>'+
-     '<div class="fc-draft">'+cards+'</div><p class="fc-help">'+(p.ready?'等同伴确认后一起出发。点队名看搭档的牌。':'上排 4 张先上手，点卡牌看招式、换牌或调顺序。')+'</p></article></div>'+
-     '<div class="fc-endrow"><div class="fc-ready seat'+me+'">'+(me+1)+'P · '+choice+'</div><strong>＋</strong>'+
-     (mate.ready?btn('fordTeam',name+' · '+status+ico('next',22),'fc-ready seat'+(1-me),'看同伴的卡组'):'<div class="fc-ready seat'+(1-me)+'">'+name+' · '+status+'</div>')+btn('fordRules',ico('book',30)+'玩法','plain')+
-     '<i class="grow"></i>'+btn('fordReady',ready+ico(p.ready?'refresh':'check',32),'btn '+(p.ready?'green':'primary'))+'</div>';
- }
- panel.innerHTML='<section class="panel fc-prep-panel'+(editor?' fc-editing':'')+'"><div class="panel-head"><span class="stamp">'+ico('users')+
-  '</span><h2>双桥攻城</h2><span class="fc-map-name'+(g.spicy?' hot':'')+'">'+(g.spicy?'加辣 · ':'')+'击溃菜猪堡垒</span><i class="grow"></i>'+btn('wardrobe',Art.tag('b'+p.look)+'换装','fair-look')+'<span class="fc-room-name">'+
-  (net.practice?'陪练模式':'房间 '+esc(net.code))+'</span>'+circle('fordExit','close','退出')+'</div>'+body+'</section>';
- if(!editor){
+ const stamp=[g.seed,g.theme,g.spicy,p.ready,p.look,offline,net.bad].join('/');
+ const changed=fordStamp!==stamp||panel.hidden;
+ if(changed){
+   fordStamp=stamp;panel.hidden=false;fordDraftKey='';
+   const title=g.spicy?'加辣 · 随机 15 选 10':'随机 15 选 10';
+   panel.innerHTML='<section class="panel fc-prep-panel"><div class="panel-head"><span class="stamp">'+ico('users')+
+    '</span><h2>双桥攻城</h2><span class="fc-map-name'+(g.spicy?' hot':'')+'">'+title+'</span><i class="grow"></i>'+
+    '<span class="fc-room-name">'+(net.practice?'陪练模式':'房间 '+esc(net.code))+'</span>'+
+    btn('fordRules',ico('book',30)+'玩法','plain')+btn('wardrobe',Art.tag('b'+p.look)+'换装','fair-look')+circle('fordExit','close','退出')+'</div>'+
+    '<div class="fc-board"><div class="fc-brief">'+fairSetPiece(g)+'<section id="fcHint" aria-live="polite"></section></div>'+
+    '<article class="fc-deal"><div class="fc-tools"><strong id="fcCount" aria-live="polite"></strong>'+
+    '<span>按风格补齐</span>'+FORD_PLANS.map((d,i)=>btn('fordPreset:'+i,d.name,'fc-fill',d.name+'补齐，'+d.desc+'，保留已选牌')).join('')+
+    btn('fordClear','清空','fc-clear','清空选牌，保留这 15 张候选牌')+'</div>'+
+    '<div class="fc-pack">'+p.offer.map(k=>btn('fordTake:'+k,fordPrint(k,false)+'<em></em>','fc-tile',fordTitle(k))).join('')+'</div></article></div>'+
+    '<div class="fc-endrow">'+btn('fordOrder','<span id="fcMyDraft"></span>'+ico('next',22),'fc-ready seat'+me)+
+    btn('fordTeam','<span id="fcMateDraft"></span>'+ico('next',22),'fc-ready seat'+(1-me))+
+    '<i class="grow"></i><span id="fcCost"></span>'+btn('fordReady','','btn primary')+'</div></section>';
    const icon=$('isleIcon').getContext('2d');
    icon.lineCap=icon.lineJoin='round';
    localDraw(icon,97,119,1.97,()=>islandEmblem(icon,g.theme,.36,false));
-   if(p.ready)for(const el of panel.querySelectorAll('.fc-tile,.fc-preset button'))el.disabled=true;
-   panel.querySelector('[data-do="fordReady"]').disabled=offline;
  }
+ const key=[fordDraft.join(),fordPreview,mate.deck.length,mate.ready,fordWaiting].join('/');
+ if(fordDraftKey===key)return;
+ fordDraftKey=key;
+ const lock=p.ready||fordWaiting||net.bad,full=fordDraft.length===FORD.deck;
+ const count=fordDraft.length,label=net.practice?'陪练':(2-me)+'P';
+ const avg=count?(fordDraft.reduce((s,k)=>s+FORD_CARDS[k].cost,0)/count).toFixed(1):'—';
+ setText('fcCount','已选 '+count+' / '+FORD.deck);
+ setText('fcCost','均耗 '+avg);
+ setText('fcMyDraft',(me+1)+'P · '+(p.ready?'查看顺序':'调整顺序'));
+ setText('fcMateDraft',label+' · '+(offline?'等待重连':mate.ready?'已就绪':mate.deck.length?'已选 '+mate.deck.length+'/10':'选牌中'));
+ $('fcMyDraft').parentElement.disabled=!count;
+ $('fcMateDraft').parentElement.disabled=!mate.deck.length;
+ const ready=panel.querySelector('[data-do="fordReady"]');
+ ready.disabled=offline||fordWaiting||!full;
+ ready.classList.toggle('green',p.ready);
+ ready.classList.toggle('primary',!p.ready);
+ ready.textContent=offline?'等待重连':fordWaiting?'确认中…':p.ready?'取消准备':!full?'还差 '+(FORD.deck-count)+' 张':net.practice?'开始练习':'准备好了';
+ panel.querySelector('.fc-clear').disabled=lock||!count;
+ for(const el of panel.querySelectorAll('.fc-fill'))el.disabled=lock||full;
+ for(const [i,el] of panel.querySelectorAll('.fc-pack button').entries()){
+   const k=p.offer[i],q=FORD_CARDS[k],slot=fordDraft.indexOf(k),taken=slot>=0,lead=taken&&slot<FORD.hand;
+   const place=taken?fordPosition(slot):q.role;
+   el.classList.toggle('in-deck',taken);el.classList.toggle('lead',lead);
+   el.classList.toggle('outside',full&&!taken);
+   el.setAttribute('aria-pressed',String(taken));
+   el.setAttribute('aria-label',fordTitle(k)+'，'+place);
+   el.querySelector('em').textContent=place;
+   el.disabled=lock;
+ }
+ const card=FORD_CARDS[fordPreview];
+ const noLead=full&&!fordDraft.slice(0,FORD.hand).some(k=>FORD_CARDS[k].speed);
+ const info=p.ready?['卡组已锁定','等搭档准备好就出发。要换牌，先取消准备。']:
+   card?[card.name+' · '+card.role,card.tip]:
+   full?['已选好 10 张','点已选牌可以移除。点下方「调整顺序」安排首发。']:
+   ['先选 4 张首发','点牌加入，再点移除。后 6 张按选牌顺序补上。'];
+ $('fcHint').innerHTML='<b>'+info[0]+'</b><p>'+info[1]+'</p>';
+ if(noLead&&!p.ready)setText('fcCost','首发缺行军牌');
+}
+let fordDraftKey='',fordWaiting=false;
+let fordOrderKey='';
+function fordOrder(){
+ const pick=game.play==='pick';
+ if(game.finished||pick&&!fordDraft.length)return;
+ if(!pick)fordCancel();
+ fordEdit=-1;fordOrderKey='';
+ dialog('fordOrder',pick?'我的出牌顺序':'本局卡组 · 10 张','users','<div id="fcOrder"></div><div class="row menu-foot"><p id="fcOrderTip" class="note"></p>'+
+   '<i class="grow"></i>'+btn('back',pick?'完成':'返回战场','btn primary')+'</div>','fc-partner fc-sort');
+ fordOrderRows();
+}
+function fordOrderRows(){
+ const p=game.players[me],pick=game.play==='pick',locked=!pick||p.ready||fordWaiting||net.bad;
+ const list=pick?fordDraft:p.deck,key=[list.join(),fordEdit,locked].join('/');
+ if(fordOrderKey===key)return;
+ fordOrderKey=key;
+ const rule=pick?'前 4 张首发，后 6 张按序补牌。打出的牌回到队尾。':'前 4 张是手牌。每打出一张，就从后 6 张中按顺序补一张。';
+ $('fcOrder').innerHTML='<h3>'+rule+'</h3><div class="fc-sequence">'+Array.from({length:FORD.deck},(_,i)=>{
+   const k=list[i],first=i<FORD.hand;
+   const place=pick?fordPosition(i):first?'手牌 '+(i+1):i===FORD.hand?'下一张':fordPosition(i);
+   if(k==null)return '<div class="fc-empty">'+place+'</div>';
+   const cls='fc-tile in-deck'+(first?' lead':'')+(fordEdit===i?' chosen':'');
+   const face=fordPrint(k,false)+'<em>'+place+'</em>';
+   return locked?'<div class="'+cls+'">'+face+'</div>':btn('fordShift:'+i,face,cls,place+'，'+fordTitle(k));
+ }).join('')+'</div>';
+ setText('fcOrderTip',!pick?(net.practice?'练习已暂停。':'联机战斗继续进行。'):net.bad?'正在重连…':
+   locked?'取消准备后可调换顺序。':fordEdit<0?'依次点两张牌，交换它们的位置。':'再点一张，与「'+FORD_CARDS[fordDraft[fordEdit]].name+'」交换位置。');
 }
 let fordTeamKey='';
 function fordTeam(){
  fordTeamKey='';
  dialog('fordTeam',net.practice?'陪练的卡组':'同伴的卡组','users',
    '<div id="fcPartner"></div><div class="row menu-foot"><p class="note">'+
-   (game.play==='pick'?'点同伴的队名，就能查看对方的卡组。':net.practice?'练习已暂停。':'联机战斗继续进行。')+
+   (game.play==='pick'?'同步显示搭档的选择，可随时返回继续选牌。':net.practice?'练习已暂停。':'联机战斗继续进行。')+
    '</p><i class="grow"></i>'+btn('back','知道了','btn primary')+'</div>','fc-partner');
  fordTeamRows();
 }
@@ -19020,8 +19127,10 @@ function fordTeamRows(){
  if(fordTeamKey===key)return;
  fordTeamKey=key;
  const herd=game.schedule.visitors;
- $('fcPartner').innerHTML='<h3>手牌在前，后四张按顺序补上</h3>'+
-   '<section class="fc-lineup">'+a.deck.map((k,i)=>'<div class="fc-tile'+(i>3?' reserve':'')+'">'+fordPrint(k,false)+'</div>').join('')+
+ const status=game.play!=='pick'?'当前手牌':a.ready?'已就绪':'选牌中 · '+a.deck.length+' / '+FORD.deck;
+ $('fcPartner').innerHTML='<h3>'+status+'　·　前 4 张在手，后 6 张依次补上</h3>'+
+   '<section class="fc-lineup">'+Array.from({length:FORD.deck},(_,i)=>a.deck[i]==null?'<div class="fc-empty">'+(i+1)+'</div>':
+     '<div class="fc-tile'+(i>=FORD.hand?' reserve':'')+'">'+fordPrint(a.deck[i],false)+'</div>').join('')+
    '</section><div class="fc-intel"><b>本局特勤</b>'+
    herd.map(k=>'<span>'+Art.tag('e'+k+'_0')+CAST[k].name+'</span>').join('')+
    '</div><div class="fc-intel"><b>守城援军</b>'+Art.tag('e8_0')+
@@ -19040,7 +19149,7 @@ function fordRules(){
    ['e6_0','同路接力','一人出牌，搭档 3.6 秒内接同路可加速减伤、点灯。滚瓜来时同路接力或放灯龙拦截，各回 1 甘露。'],
    ['e8_0','四灯合击','同心四次，点右下放灯选路，搭档 5.5 秒内回应。选同路强攻，分选两路能一起守。超时不扣灯。']
  ].map(([key,label,tip])=>'<section>'+Art.tag(key)+'<div><b>'+label+'</b><p>'+tip+'</p></div></section>').join('')+'</div>'+
- '<div class="row menu-foot"><span class="note">'+(net.practice?'陪练可在菜单中暂停。':game.play==='pick'?'两人确认卡组后开始。':'联机对局继续进行。')+'</span><i class="grow"></i>'+btn('back','知道了','btn primary')+'</div>','fc-guide');
+ '<div class="row menu-foot"><span class="note">'+(game.play==='pick'?'各自 15 选 10，前 4 张首发，后 6 张依次补位。':net.practice?'陪练可在菜单中暂停。':'联机对局继续进行。')+'</span><i class="grow"></i>'+btn('back','知道了','btn primary')+'</div>','fc-guide');
  backTo=prior;
 }
 function fordPause(){
@@ -19050,7 +19159,7 @@ function fordPause(){
  dialog('fordPause',practice?'练习已暂停':'双桥攻城','users',
  '<div class="status-row">'+game.name+' · 第 '+Math.max(1,game.wave)+' 波<span>'+(practice?'电脑陪练':'房间 '+esc(net.code))+'</span></div>'+
  preferenceRows()+'<div class="pause-tools">'+btn('fordRules',ico('book')+'玩法说明','btn')+
- (practice?btn('fordRestart',ico('refresh')+'重选卡组','btn'):btn('copyCode',ico('copy')+'复制房间码','btn'))+'</div>'+
+ (practice?btn('fordRestart',ico('refresh')+'重新发牌','btn'):btn('copyCode',ico('copy')+'复制房间码','btn'))+'</div>'+
  '<p class="note">'+(practice?'练习可收集印章，不会改变单人闯关进度。':'联机对局继续进行，离开前请先告诉同伴。')+'</p>'+
  '<div class="row menu-foot">'+btn('fordExit',ico('home',26)+(practice?'退出练习':'离开房间'),'btn danger')+
  '<i class="grow"></i>'+btn('back',ico('play',25)+'返回战场','btn primary')+'</div>','pause');
@@ -19089,7 +19198,7 @@ function fordHUD(){
  circle('fordRules','book','玩法说明')+circle('sound',prefs.audio?'sound':'mute','声音开关')+circle('pause','options','战斗菜单')+'</div>'+
  '<div class="fc-bottom"><div class="fc-dock">'+
  btn('fordTeam','<span class="fc-teammate">'+(net.practice?'陪练':(2-me)+'P 队友')+fordDrop('')+'<b id="fcBuddyEnergy"></b>'+ico('next',20)+'</span><span id="fcBuddyCards"></span><span id="fcBuddyNote"></span>','fc-ally','查看同伴的手牌和来袭菜猪')+
- '<div class="fc-next"><small>下一张</small><span id="fcNext"></span></div>'+
+ btn('fordOrder','<small>下一张'+ico('next',18)+'</small><span id="fcNext"></span>','fc-next','查看本局 10 张牌及补牌顺序')+
  '<div class="fc-center"><div class="fc-hand" id="fcHand"></div><div class="fc-bar">'+fordDrop('')+'<b id="fcEnergy"></b>'+fordMeter('fcFill')+'<strong id="fcRate"></strong></div></div>'+
  '<div class="fc-ask" id="fcCommand"></div>'+
  '</div></div>'+siegeButtons()+fairBoard()+'<div id="fcRead" hidden></div><div id="fcOffline" hidden></div>';
@@ -19131,6 +19240,7 @@ function fordUpdate(){
  const link=g.bonds.findIndex(b=>b.left>0&&b.owner!==me);
  const urgent=g.towers.slice(1,3).findIndex(t=>t.hp<1);
  if(modal==='fordTeam')fordTeamRows();
+ if(modal==='fordOrder')fordOrderRows();
  setText('fcBuddyNote',link>=0?(link?'下路':'上路')+'可接力':g.bonds.some(b=>b.rally>0)?'同心加速中':g.time<10?'同路出牌可接力':urgent<0?(mate.load?'队友炮 '+Math.ceil(mate.load)+' 秒':'队友炮已就绪'):!g.towers[1].hp&&!g.towers[2].hp?'保护蛋堡':(urgent?'下路':'上路')+'需要支援');
  for(const [i,el] of [...$('fcHand').children].entries()){
    const cost=FORD_CARDS[p.deck[i]].cost;
@@ -19156,7 +19266,7 @@ class FordPractice extends Coop{
  hostRound(){
    this.partner=new FordPartner(1);this.acc=0;this.gap=0;
    const g=this.room.game;
-   g.act(1,{op:'look',k:10});g.act(1,{op:'ready',cards:FORD_DECKS[1].cards});
+   g.act(1,{op:'look',k:10});g.act(1,{op:'ready',cards:fordFill(g.players[1].offer,1)});
  }
  restart(){
    this.room.createGame();this.hostRound();this.push();
@@ -19166,7 +19276,7 @@ class FordPractice extends Coop{
    const err=this.room.command(0,{...c,seq:++this.seq,round:this.round});
    if(err)message(err,1.4,true);
    else if(c.op==='ping')this.partner.signal(c.lane,this.room.game);
-   else if(c.op==='spicy'&&!this.room.game.players[1].ready)this.room.game.act(1,{op:'ready',cards:FORD_DECKS[1].cards});
+   else if(c.op==='spicy'&&!this.room.game.players[1].ready)this.room.game.act(1,{op:'ready',cards:this.room.game.players[1].deck});
    this.push();
  }
  tick(dt){
@@ -19205,8 +19315,8 @@ function takeFord(connection,g,frame,changed,was){
    $('game').classList.add('playing-ford');
    $('msg').hidden=true;toastUntil=endTime=0;barObserver?.disconnect();closeModal();
    fordEdit=-1;fordStamp='';fordPick=-1;fordGuide=fordDrag=null;fordBursts=[];fordPrevious=null;
-   const stored=profile.fordDeck?.[me];
-   fordDraft=(g.players[me].ready?g.players[me].deck:validFordDeck(stored)?stored:FORD_DECKS[me].cards).slice();
+   fordWaiting=false;fordPreview=-1;
+   fordDraft=g.players[me].deck.slice();
    fordGround(g);
    if(g.players[me].look!==menuHero)connection.later(()=>{if(net===connection&&!game?.finished)connection.send({op:'look',k:menuHero})},45);
  }else{
@@ -19220,7 +19330,12 @@ function takeFord(connection,g,frame,changed,was){
  }
  fordTime=now;
  if(g.play==='pick'){
-   if($('fordHUD').firstChild)$('fordHUD').innerHTML='';fordSetup(g);if(modal==='fordTeam')fordTeamRows();
+   if($('fordHUD').firstChild)$('fordHUD').innerHTML='';
+   if(fordWaiting&&(frame.ack[me]>=fordWaiting||!net.online[1-me]))fordWaiting=false;
+   if(g.players[me].ready)fordDraft=g.players[me].deck.slice();
+   fordSetup(g);
+   if(modal==='fordTeam')fordTeamRows();
+   if(modal==='fordOrder')fordOrderRows();
  }else if(opening){
    if(modal)closeModal();
    fordCancel();fordHUD();sound('wave');fordDraw();
@@ -19242,7 +19357,10 @@ function takeFord(connection,g,frame,changed,was){
 function fordLoop(dt,now){
  if(modal&&(net.practice||game.finished&&modal==='end'))return;
  if(net.practice)net.tick(dt);
- if(game.play==='pick')return;
+ if(game.play==='pick'){
+   if(net.bad){fordSetup(game);if(modal==='fordOrder')fordOrderRows()}
+   return;
+ }
  if(net.bad)fordUpdate();
  if(game.finished&&endTime&&now>=endTime){endTime=0;fordResult()}
  visual+=dt;
@@ -19321,8 +19439,7 @@ function fordUp(e){
  fordPlace(pt);
 }
 function fordBack(){
- if(fordEdit>=0){fordEdit=fordPreview=-1;fordSetup(game)}
- else if(fordPick>=0||fairMode||fairTalk)fordCancel();
+ if(fordPick>=0||fairMode||fairTalk)fordCancel();
  else if(game.play==='pick')fordAction('fordExit');
  else fordPause();
 }
@@ -19347,29 +19464,45 @@ function fordAction(a,n){
     '</p><div class="row center">'+btn('back','继续游戏','btn green')+btn('leaveNow','确认离开','btn danger')+'</div></div>','confirm');
    break;
  case 'fordRestart':if(net.practice)net.restart();break;
- case 'fordReady':
-   if(game.play!=='pick')return;
-   if(!p.ready){
-     if(!validFordDeck(fordDraft)){message('至少需要 4 张行军牌',1.6,true);return}
-     if(!Array.isArray(profile.fordDeck))profile.fordDeck=[];
-     profile.fordDeck[me]=fordDraft.slice();storePrefs();
+ case 'fordReady':{
+   if(game.play!=='pick'||fordWaiting||net.bad||!net.online[1-me])return;
+   if(!p.ready&&!validFordDeck(fordDraft,p.offer)){message('请从 15 张牌里选满 10 张',1.6,true);return}
+   const pending=fordWaiting=net.seq+1,room=net;
+   fordSetup(game);
+   net.send({op:'ready',cards:fordDraft.slice(),undo:p.ready});
+   // A lost ready acknowledgement must never strand a player on the picker.
+   if(fordWaiting)room.later(()=>{
+     if(net===room&&game?.play==='pick'&&fordWaiting===pending){
+       fordWaiting=false;fordSetup(game);
+     }
+   },4500);
+   break;
+ }
+ case 'fordOrder':fordOrder();break;
+ case 'fordPreset':case 'fordTake':case 'fordClear':case 'fordShift':{
+   if(game.play!=='pick'||p.ready||fordWaiting||net.bad)return;
+   if(a==='fordTake'){
+     if(!p.offer.includes(n))return;
+     fordPreview=n;
+     const i=fordDraft.indexOf(n);
+     if(i>=0)fordDraft.splice(i,1);
+     else if(fordDraft.length<FORD.deck)fordDraft.push(n);
+     else{fordSetup(game);message('已选满 10 张，先点一张已选牌移除',1.55);return}
+   }else if(a==='fordShift'){
+     if(modal!=='fordOrder'||fordDraft[n]==null)return;
+     if(fordEdit<0||fordEdit===n){fordEdit=fordEdit===n?-1:n;fordOrderRows();return}
+     [fordDraft[fordEdit],fordDraft[n]]=[fordDraft[n],fordDraft[fordEdit]];
+     fordEdit=-1;fordPreview=-1;fordOrderRows();
+   }else{
+     if(a==='fordPreset'&&!FORD_PLANS[n])return;
+     fordDraft=a==='fordClear'?[]:fordFill(p.offer,n,fordDraft);
+     fordPreview=-1;
    }
-   net.send({op:'ready',cards:fordDraft.slice(),undo:p.ready});break;
- case 'fordPreset':case 'fordEdit':case 'fordCloseEdit':case 'fordSwap':case 'fordConfirm':
-   if(game.play!=='pick'||p.ready)return;
-   if(a==='fordPreset')fordDraft=FORD_DECKS[n].cards.slice();
-   if(a==='fordEdit'){fordEdit=n;fordPreview=fordDraft[n]}
-   if(a==='fordCloseEdit')fordEdit=-1;
-   if(a==='fordSwap'&&fordEdit>=0)fordPreview=n;
-   if(a==='fordConfirm'&&fordEdit>=0){
-     n=fordPreview;
-     const next=fordDraft.slice(),source=next.indexOf(n);
-     if(source>=0)next[source]=next[fordEdit];
-     next[fordEdit]=n;
-     if(!validFordDeck(next)){message('至少要留 4 张会前进的牌',1.6,true);return}
-     fordDraft=next;fordEdit=-1;
-   }
-   fordSetup(game);break;
+   // Full prefixes (not toggles) survive delayed updates and rapid taps.
+   fordSetup(game);
+   net.send({op:'draft',cards:fordDraft.slice()});
+   break;
+ }
  }
 }
 
@@ -19787,7 +19920,7 @@ function keyPress(e){
    else if(k==='m')toggleSound();
    else if(k==='p'||k===' '){e.preventDefault();fordPause()}
    else if(k==='b')fordAction('fordRules');
-   else if(k==='enter'&&game.play==='pick'&&!e.target.matches('button')&&fordEdit<0)fordAction('fordReady');
+   else if(k==='enter'&&game.play==='pick'&&!e.target.matches('button'))fordAction('fordReady');
    else if(k==='c'&&game.play==='wave')fordAction('fordCannon');
    else if(k==='r'&&game.play==='wave')fordAction('fordPull',me);
    else if(k==='l'&&game.play==='wave')fordAction(game.invite?.owner===me?'fordWithdraw':game.invite?'fordSignal':'fordLight');

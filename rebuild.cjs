@@ -36,8 +36,8 @@ function write(file,data){
 module.exports={build,write};
 if(require.main===module){
  const doc=build();
- write('dist/Caizhu-3.2.0.html',doc);
+ write('dist/Caizhu-3.3.0.html',doc);
  write('docs/index.html',doc);
  write('docs/.nojekyll','');
- console.log('Built docs/index.html and dist/Caizhu-3.2.0.html ('+Math.round(Buffer.byteLength(doc)/1024)+' KiB)');
+ console.log('Built docs/index.html and dist/Caizhu-3.3.0.html ('+Math.round(Buffer.byteLength(doc)/1024)+' KiB)');
 }

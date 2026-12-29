@@ -6,7 +6,8 @@ function fordPlayerRow(p){
  const a=row(p,FORD_STATS);
  // A fraction still regenerating must never display as a playable point.
  a[1]=Math.floor(p.nectar*100+1e-6)/100;
- return [...a,+p.ready,...p.deck];
+ // A partial draft is a prefix followed only by empty (-1) slots.
+ return [...a,+p.ready,...p.deck,...Array(FORD.deck-p.deck.length).fill(-1)];
 }
 function fordFrame(g){
  return {ford:true,seed:g.seed,theme:g.theme,play:g.play,wave:g.wave,prep:compact(g.prep),time:compact(g.time),
@@ -27,7 +28,7 @@ function fordUnpack(v,old){
  if(v.ford!==true||!countValue(v.seed)||v.seed>0xffffffff||!countValue(v.theme)||!FORD.themes[v.theme]||
     !['pick','ready','wave','loss','win'].includes(v.play)||!countValue(v.wave)||v.wave>FORD.waves||
     !countValue(v.boss)||!countValue(v.kills)||![0,1].includes(v.anger)||!frameValue(v.time)||v.time<0||
-    !frameValue(v.prep)||v.prep<0||v.prep>FORD.ready||!rowsOK(v.players,2,FORD_STATS.length+9)||v.players.length!==2||
+    !frameValue(v.prep)||v.prep<0||v.prep>FORD.ready||!rowsOK(v.players,2,FORD_STATS.length+1+FORD.deck)||v.players.length!==2||
     !rowsOK(v.towers,5,2)||v.towers.length!==5||!rowsOK(v.bonds,2,3)||v.bonds.length!==2||
     !rowsOK(v.units,160,FORD_UNIT_FIELDS.length+3))invalid();
  const g=Object.create(FordBattle.prototype);
@@ -62,13 +63,20 @@ function fordUnpack(v,old){
    if(!point(a,SIEGE.flight,3)||![0,1].includes(owner)||![0,1].includes(pair)||![0,3,4,5].includes(wall))invalid();
    return {x,y,owner,left,pair:!!pair,wall};
  });
- g.players=v.players.map(a=>{
-   const p=fromRow(a,FORD_STATS);p.deck=a.slice(-8);p.ready=!!a.at(-9);
-   if(![0,1].includes(a.at(-9))||!validFordDeck(p.deck)||!Number.isInteger(p.look)||!HERO[p.look]||
+ g.players=v.players.map((a,i)=>{
+   const p=fromRow(a,FORD_STATS),cards=a.slice(-FORD.deck),blank=cards.indexOf(-1);
+   p.ready=!!a[FORD_STATS.length];p.offer=prev.players[i].offer;
+   p.deck=blank<0?cards:cards.slice(0,blank);
+   if(blank>=0&&cards.slice(blank).some(k=>k!==-1))invalid();
+   if(![0,1].includes(a[FORD_STATS.length])||!validFordDraft(p.deck,p.offer)||
+     (p.ready&&p.deck.length!==FORD.deck)||(!p.ready&&g.play!=='pick')||
+     (prev.play!=='pick'&&(g.play==='pick'||p.deck.some(k=>!prev.players[i].deck.includes(k))))||
+     !Number.isInteger(p.look)||!HERO[p.look]||
      p.nectar<0||p.nectar>10||p.lock<0||p.ping<0||p.emote<0||p.emote>2.4||p.asked<0||p.asked>1.1||p.load<0||p.load>SIEGE.load||p.siege>p.damage||
      ![p.played,p.damage,p.healed,p.links,p.shots,p.siege].every(countValue))invalid();
    return p;
  });
+ if(g.play==='pick'&&g.players.every(p=>p.ready))invalid();
  g.towers=v.towers.map(([hp,hit],i)=>{
    if(!countValue(hp)||hp>prev.towers[i].max||hit<0||hit>.2)invalid();
    return {...prev.towers[i],hp,hit};

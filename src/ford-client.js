@@ -8,7 +8,7 @@ class FordPractice extends Coop{
  hostRound(){
    this.partner=new FordPartner(1);this.acc=0;this.gap=0;
    const g=this.room.game;
-   g.act(1,{op:'look',k:10});g.act(1,{op:'ready',cards:FORD_DECKS[1].cards});
+   g.act(1,{op:'look',k:10});g.act(1,{op:'ready',cards:fordFill(g.players[1].offer,1)});
  }
  restart(){
    this.room.createGame();this.hostRound();this.push();
@@ -18,7 +18,7 @@ class FordPractice extends Coop{
    const err=this.room.command(0,{...c,seq:++this.seq,round:this.round});
    if(err)message(err,1.4,true);
    else if(c.op==='ping')this.partner.signal(c.lane,this.room.game);
-   else if(c.op==='spicy'&&!this.room.game.players[1].ready)this.room.game.act(1,{op:'ready',cards:FORD_DECKS[1].cards});
+   else if(c.op==='spicy'&&!this.room.game.players[1].ready)this.room.game.act(1,{op:'ready',cards:this.room.game.players[1].deck});
    this.push();
  }
  tick(dt){
@@ -57,8 +57,8 @@ function takeFord(connection,g,frame,changed,was){
    $('game').classList.add('playing-ford');
    $('msg').hidden=true;toastUntil=endTime=0;barObserver?.disconnect();closeModal();
    fordEdit=-1;fordStamp='';fordPick=-1;fordGuide=fordDrag=null;fordBursts=[];fordPrevious=null;
-   const stored=profile.fordDeck?.[me];
-   fordDraft=(g.players[me].ready?g.players[me].deck:validFordDeck(stored)?stored:FORD_DECKS[me].cards).slice();
+   fordWaiting=false;fordPreview=-1;
+   fordDraft=g.players[me].deck.slice();
    fordGround(g);
    if(g.players[me].look!==menuHero)connection.later(()=>{if(net===connection&&!game?.finished)connection.send({op:'look',k:menuHero})},45);
  }else{
@@ -72,7 +72,12 @@ function takeFord(connection,g,frame,changed,was){
  }
  fordTime=now;
  if(g.play==='pick'){
-   if($('fordHUD').firstChild)$('fordHUD').innerHTML='';fordSetup(g);if(modal==='fordTeam')fordTeamRows();
+   if($('fordHUD').firstChild)$('fordHUD').innerHTML='';
+   if(fordWaiting&&(frame.ack[me]>=fordWaiting||!net.online[1-me]))fordWaiting=false;
+   if(g.players[me].ready)fordDraft=g.players[me].deck.slice();
+   fordSetup(g);
+   if(modal==='fordTeam')fordTeamRows();
+   if(modal==='fordOrder')fordOrderRows();
  }else if(opening){
    if(modal)closeModal();
    fordCancel();fordHUD();sound('wave');fordDraw();
@@ -94,7 +99,10 @@ function takeFord(connection,g,frame,changed,was){
 function fordLoop(dt,now){
  if(modal&&(net.practice||game.finished&&modal==='end'))return;
  if(net.practice)net.tick(dt);
- if(game.play==='pick')return;
+ if(game.play==='pick'){
+   if(net.bad){fordSetup(game);if(modal==='fordOrder')fordOrderRows()}
+   return;
+ }
  if(net.bad)fordUpdate();
  if(game.finished&&endTime&&now>=endTime){endTime=0;fordResult()}
  visual+=dt;
@@ -173,8 +181,7 @@ function fordUp(e){
  fordPlace(pt);
 }
 function fordBack(){
- if(fordEdit>=0){fordEdit=fordPreview=-1;fordSetup(game)}
- else if(fordPick>=0||fairMode||fairTalk)fordCancel();
+ if(fordPick>=0||fairMode||fairTalk)fordCancel();
  else if(game.play==='pick')fordAction('fordExit');
  else fordPause();
 }
@@ -199,28 +206,44 @@ function fordAction(a,n){
     '</p><div class="row center">'+btn('back','继续游戏','btn green')+btn('leaveNow','确认离开','btn danger')+'</div></div>','confirm');
    break;
  case 'fordRestart':if(net.practice)net.restart();break;
- case 'fordReady':
-   if(game.play!=='pick')return;
-   if(!p.ready){
-     if(!validFordDeck(fordDraft)){message('至少需要 4 张行军牌',1.6,true);return}
-     if(!Array.isArray(profile.fordDeck))profile.fordDeck=[];
-     profile.fordDeck[me]=fordDraft.slice();storePrefs();
+ case 'fordReady':{
+   if(game.play!=='pick'||fordWaiting||net.bad||!net.online[1-me])return;
+   if(!p.ready&&!validFordDeck(fordDraft,p.offer)){message('请从 15 张牌里选满 10 张',1.6,true);return}
+   const pending=fordWaiting=net.seq+1,room=net;
+   fordSetup(game);
+   net.send({op:'ready',cards:fordDraft.slice(),undo:p.ready});
+   // A lost ready acknowledgement must never strand a player on the picker.
+   if(fordWaiting)room.later(()=>{
+     if(net===room&&game?.play==='pick'&&fordWaiting===pending){
+       fordWaiting=false;fordSetup(game);
+     }
+   },4500);
+   break;
+ }
+ case 'fordOrder':fordOrder();break;
+ case 'fordPreset':case 'fordTake':case 'fordClear':case 'fordShift':{
+   if(game.play!=='pick'||p.ready||fordWaiting||net.bad)return;
+   if(a==='fordTake'){
+     if(!p.offer.includes(n))return;
+     fordPreview=n;
+     const i=fordDraft.indexOf(n);
+     if(i>=0)fordDraft.splice(i,1);
+     else if(fordDraft.length<FORD.deck)fordDraft.push(n);
+     else{fordSetup(game);message('已选满 10 张，先点一张已选牌移除',1.55);return}
+   }else if(a==='fordShift'){
+     if(modal!=='fordOrder'||fordDraft[n]==null)return;
+     if(fordEdit<0||fordEdit===n){fordEdit=fordEdit===n?-1:n;fordOrderRows();return}
+     [fordDraft[fordEdit],fordDraft[n]]=[fordDraft[n],fordDraft[fordEdit]];
+     fordEdit=-1;fordPreview=-1;fordOrderRows();
+   }else{
+     if(a==='fordPreset'&&!FORD_PLANS[n])return;
+     fordDraft=a==='fordClear'?[]:fordFill(p.offer,n,fordDraft);
+     fordPreview=-1;
    }
-   net.send({op:'ready',cards:fordDraft.slice(),undo:p.ready});break;
- case 'fordPreset':case 'fordEdit':case 'fordCloseEdit':case 'fordSwap':case 'fordConfirm':
-   if(game.play!=='pick'||p.ready)return;
-   if(a==='fordPreset')fordDraft=FORD_DECKS[n].cards.slice();
-   if(a==='fordEdit'){fordEdit=n;fordPreview=fordDraft[n]}
-   if(a==='fordCloseEdit')fordEdit=-1;
-   if(a==='fordSwap'&&fordEdit>=0)fordPreview=n;
-   if(a==='fordConfirm'&&fordEdit>=0){
-     n=fordPreview;
-     const next=fordDraft.slice(),source=next.indexOf(n);
-     if(source>=0)next[source]=next[fordEdit];
-     next[fordEdit]=n;
-     if(!validFordDeck(next)){message('至少要留 4 张会前进的牌',1.6,true);return}
-     fordDraft=next;fordEdit=-1;
-   }
-   fordSetup(game);break;
+   // Full prefixes (not toggles) survive delayed updates and rapid taps.
+   fordSetup(game);
+   net.send({op:'draft',cards:fordDraft.slice()});
+   break;
+ }
  }
 }

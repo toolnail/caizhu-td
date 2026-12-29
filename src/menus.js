@@ -148,7 +148,7 @@ function waitingRoom(){
  <small>${nearby?'让同伴用浏览器扫码':'把房间码告诉同伴'}</small>
  <div class="room-key" id="roomKey">${net.code}</div>
  <div class="row">${btn('copyCode',ico('copy',24)+'复制房间码','btn primary')+ (url?btn('copyLink',ico('link',23)+'复制邀请链接','btn'):'')}</div>
- <p class="note">${net.ford?'两人到齐后选择卡组，准备好再出发。':'两人到齐就会抽地图并自动倒数。'}<br>${nearby?'仅在可信的 Wi-Fi 或热点下使用。<br>请保持此页面打开，离开会关闭房间。':ROOM_SERVER?'请保持房间服务器运行。':'请保持此页面打开，避免房主掉线。'}</p></div>
+ <p class="note">${net.ford?'两人到齐，各自随机发 15 张，选好 10 张再出发。':'两人到齐就会抽地图并自动倒数。'}<br>${nearby?'仅在可信的 Wi-Fi 或热点下使用。<br>请保持此页面打开，离开会关闭房间。':ROOM_SERVER?'请保持房间服务器运行。':'请保持此页面打开，避免房主掉线。'}</p></div>
  <div class="wait-right">${qr||Art.tag('e0_1','wait-pig')}<p>${nearby?'同一 Wi-Fi 或手机热点':qr?'同伴也可以扫码加入':'同伴打开同版游戏<br>选「双人联机」输入房间码'}</p></div>
  </div>
  ${links?.length?'<div class="lan-row"><span>局域网地址　'+esc(url.split('#')[0])+'</span>'+(links.length>1?btn('nextIP','切换网卡','btn xs'):'')+'</div>':''}

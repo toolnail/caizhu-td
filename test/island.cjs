@@ -1,11 +1,11 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {FordBattle,FordPartner,FORD,FORD_CARDS,FORD_DECKS,STEP,ISLANDS,midPlan,
+const {FordBattle,FordPartner,FORD,FORD_CARDS,readyFord,STEP,ISLANDS,midPlan,
  fordIntent,fordWaves,Room,viewFrame,unpackFrame,siegeBadge}=require('./common.cjs');
 function field(k){
- const g=new FordBattle(293,k);
- for(const i of [0,1])g.act(i,{op:'ready',cards:FORD_DECKS[i].cards});
+ const g=new FordBattle(12,k);
+ for(const i of [0,1])assert.equal(g.act(i,readyFord(g,i)),'');
  g.play='wave';g.prep=0;g.wave=1;g.queue=[];return g;
 }
 const advance=(g,s)=>{for(let i=0;i<Math.round(s/STEP);i++)g.step()};
@@ -89,7 +89,7 @@ test('scouts come out of the existing schedule and never replace a king',()=>{
 });
 test('disconnect freezes the ring and its timer. Practice can answer via the same public command',()=>{
  const r=new Room(()=>.47,false,true);r.enter(0);r.enter(1);const g=r.game;
- for(const i of [0,1])g.act(i,{op:'ready',cards:FORD_DECKS[i].cards});
+ for(const i of [0,1])assert.equal(g.act(i,readyFord(g,i)),'');
  r.advance(7);g.isle.side=0;g.isle.meter=1;assert.equal(pull(g,0),'');r.advance(1);
  r.leave(1);const before=viewFrame(g);r.advance(34);
  assert.deepEqual(viewFrame(g),before);

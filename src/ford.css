@@ -13,36 +13,62 @@
 .handheld .lobby:not(.typing) .coop-left p{font-size:26px;padding:0}
 #home .home-sub{letter-spacing:1px;font-size:29px}
 #fordPrep{display:grid;place-items:center;background:linear-gradient(#163f3370,#2e3b3180)}
-#ford .fc-prep-panel{width:1360px;max-width:calc(100% - 48px);padding:20px 33px 29px}
-.fc-prep-panel .panel-head{margin-bottom:20px}
-#ford .fc-prep-panel .circle{width:64px;height:64px}
-.fc-room-name{font-size:28px;color:#674628;letter-spacing:1px}
-.fc-map-name{font-size:24px;background:#f9da9d;color:#5c361c;border-radius:23px;padding:7px 20px}
-.fc-board{display:grid;grid-template-columns:395px 1fr;gap:30px;height:490px}
-.fc-manual{padding:16px 26px 10px;background:linear-gradient(#d5edb8,#f6e7a7);border:3px solid #97764a;border-radius:25px 18px 27px 20px;box-shadow:inset 0 0 0 5px #fffeee66}
-.fc-party{display:flex;align-items:flex-end;justify-content:center;margin:0 0 3px}
-.fc-party img{width:128px;height:128px;transform:rotate(-6deg)}
-.fc-party img:nth-child(2){width:109px;height:109px;margin:0 -6px;transform:none}
-.fc-party img:last-child{transform:rotate(8deg)}
-.fc-manual h3{font-size:34px;letter-spacing:2px;color:#235640;text-align:center}
-.fc-manual p{font-size:24px;line-height:1.38;text-align:justify;margin-top:11px;color:#423b25}
-.fc-manual p b{color:#176951}
-.fc-boss{display:flex;align-items:center;justify-content:center;gap:11px;border-top:3px dashed #71522c57;margin-top:15px;padding-top:9px;color:#83422b;font-size:24px}
-.fc-boss img{width:105px;height:105px}
-.fc-boss b{font-size:28px}
-.fc-preset{display:flex;gap:17px;align-items:center}
-#ford .fc-preset .btn{font-size:28px;min-height:61px;min-width:183px}
-.fc-preset span{margin-left:auto;font-size:24px;white-space:nowrap}
-.fc-draft,.fc-library{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin:21px 0 13px}
-.fc-library{grid-template-columns:repeat(8,1fr);gap:22px 14px;margin:27px 0}
-.fc-edit-row{display:flex;align-items:center;gap:20px}
-.fc-edit-row b{font-size:30px;color:#166760;white-space:nowrap}
-.fc-edit-row span{font-size:24px}
-#ford .fc-edit-row .btn{min-height:59px}
-.fc-help{font-size:25px;color:#6a4f2f;margin-top:20px;text-align:center}
-.fc-endrow{display:flex;align-items:center;gap:12px;border-top:3px dashed #77532f52;padding-top:18px;margin-top:19px;font-size:26px}
-.fc-endrow .btn{min-width:241px}
-.fc-ready{display:flex;align-items:center;gap:14px;border-radius:19px;color:#fffced;padding:11px 22px;box-shadow:inset 0 3px 0 #fff4da4d;border:2px solid #442e1f6e}
+/* One deal per player. All 15 cards stay in view on a landscape phone. */
+#ford .fc-prep-panel{width:1392px;max-width:calc(100% - 34px);max-height:791px;padding:15px 30px 24px}
+#ford .fc-prep-panel .panel-head{margin-bottom:10px;gap:17px;height:73px}
+#ford .fc-prep-panel .circle{width:65px;height:65px}
+.fc-room-name{font-size:26px;color:#674628;letter-spacing:1px}
+.fc-map-name{font-size:26px;background:#f9da9d;color:#5c361c;border-radius:23px;padding:7px 20px}
+.fc-board{display:grid;grid-template-columns:384px 1fr;gap:29px;height:536px}
+.fc-brief{display:grid;grid-template-rows:372px 1fr;gap:15px}
+.fc-manual{border:3px solid #97764a;border-radius:25px 18px 27px 20px}
+.fc-brief .fair-view{height:122px}
+.fc-brief .fair-view strong{font-size:35px;letter-spacing:2px;padding:4px 16px}
+.fc-brief .fair-pips{bottom:8px;gap:8px}
+.fc-brief .fair-pips i{width:11px;height:11px}
+.fc-brief .fair-mode{height:65px}
+#ford .fc-brief .switch-heat{min-height:50px;padding:0 13px}
+#ford .fc-brief .siege-task{padding-left:14px;gap:13px}
+#ford .fc-brief .siege-task p{line-height:1.26;font-size:23px}
+#fcHint{position:relative;padding:10px 15px;border:3px solid #996831;border-radius:18px 24px 16px 23px;background:linear-gradient(110deg,#fffce2,#ffe7ad);box-shadow:inset 0 0 0 4px #fff6d0}
+#fcHint b{font-size:26px;color:#18635c}
+#fcHint p{font-size:22px;line-height:1.29;margin-top:4px;color:#60462c}
+.fc-deal{display:grid;grid-template-rows:61px 1fr;gap:19px;min-width:0}
+.fc-tools{display:flex;align-items:center;gap:13px;white-space:nowrap}
+.fc-tools strong{font-size:33px;color:#165956;letter-spacing:1px}
+.fc-tools span{margin-left:auto;font-size:23px;color:#805125}
+.fc-tools button{min-height:54px;min-width:91px;padding:0 13px;border:2.5px solid #804d25;border-radius:16px 14px 18px 15px;font-size:25px;box-shadow:inset 0 3px #fff6d891,0 3px #724426}
+.fc-fill{background:#ffe1a1}
+.fc-tools .fc-clear{background:#fff8df;color:#a3432b}
+.fc-tools button:disabled{opacity:.6;box-shadow:inset 0 2px #fff4d2}
+.fc-pack,.fc-sequence{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:19px 18px;padding-left:5px;align-content:start}
+.fc-pack .fc-tile{height:137px;padding:4px}
+.fc-pack .fc-face .nectar,.fc-sequence .fc-face .nectar{top:-13px;left:-14px;width:52px;height:53px}
+.fc-pack .fc-face .nectar b,.fc-sequence .fc-face .nectar b{font-size:27px}
+.fc-pack .fc-portrait{height:112px;bottom:28px;max-height:calc(100% - 23px)}
+.fc-pack .fc-face strong{line-height:30px;font-size:25px;letter-spacing:0}
+.fc-pack .fc-tile em,.fc-sequence .fc-tile em{font-size:19px;right:-5px;top:-5px;padding:3px 8px;border-radius:10px 13px 7px 11px;background:#523b29;color:#fff7d1;box-shadow:0 2px #fff6d5}
+.fc-tile.in-deck{border-color:#105952;background:#6bd9b6;box-shadow:0 4px #165349,0 0 0 3px #4fbb90}
+.fc-tile.lead{border-color:#a04a1d;background:#ffbd35;box-shadow:0 4px #994014,0 0 0 3px #ffae33}
+.fc-tile.in-deck em{font-size:20px;background:#116a60;color:white;box-shadow:0 0 0 2px #ffeeba,0 4px 0 #16463c}
+.fc-tile.lead em{background:#a53f17;color:#fff9d7;box-shadow:0 0 0 2px #ffeeba,0 4px 0 #6f3118}
+.fc-tile.in-deck .fc-face strong{background:#12645b;padding-left:14px}
+.fc-tile.lead .fc-face strong{background:#98411e}
+.fc-tile.in-deck .fc-face strong:before{content:'✓';background:none;color:#fffcd2;font-size:21px;transform:none;left:5%;bottom:1px;width:auto;height:auto}
+.fc-tile.in-deck .fc-face strong:after{display:none}
+.fc-pack .fc-tile.outside{filter:grayscale(.75);opacity:.57}
+.fc-endrow{display:flex;align-items:center;gap:16px;border-top:3px dashed #77532f52;padding-top:13px;margin-top:15px;font-size:27px}
+#ford .fc-endrow .btn{min-width:257px;min-height:70px;font-size:31px}
+.fc-ready{display:flex;align-items:center;gap:15px;border-radius:19px;color:#fffced;padding:9px 20px;min-height:65px;box-shadow:inset 0 3px 0 #fff4da4d,0 3px #513625;border:2px solid #58371f}
+#fcCost{color:#7d4c27;font-size:25px;margin-right:10px}
+.fc-empty{border:3px dashed #a88653;border-radius:17px;display:grid;place-items:center;background-color:#ebd5a668;color:#906638;font-size:23px}
+.fc-sequence{gap:26px;margin:29px 0 25px;grid-auto-rows:169px}
+.fc-sequence .fc-tile.chosen{box-shadow:0 0 0 7px #ffa217,0 9px #97481a,0 13px 14px #4f2f4b6b}
+.fc-sort .menu-foot{min-height:81px}
+@media(prefers-reduced-motion:no-preference){
+ .fc-pack .fc-tile.in-deck em{animation:draftStamp .17s ease-out}
+ @keyframes draftStamp{from{transform:scale(1.35) rotate(8deg)}to{transform:none}}
+}
 .fc-guide{width:1190px}
 .fc-rule-list{display:grid;grid-template-columns:1fr 1fr;gap:21px}
 .fc-rule-list section{padding:21px 23px;background:#fffbde83;box-shadow:inset 0 0 0 2px #6243224d;border-radius:21px;display:flex;align-items:flex-start;gap:16px}
@@ -106,7 +132,8 @@
 #fcRate{min-width:92px;text-align:center}
 #fcRate.double{color:#ffea6d}
 .fc-next{display:grid;width:120px;gap:6px;text-align:center;flex:none;justify-items:center}
-.fc-next small{color:#fff7d4;text-shadow:0 2px 0 #57311e;font-size:22px}
+.fc-sequence div.fc-tile{cursor:default}
+.fc-next small{display:flex;align-items:center;gap:1px;color:#fff7d4;text-shadow:0 2px 0 #57311e;font-size:22px}
 #fcNext{display:block;width:104px;height:105px}
 #fcNext .fc-face{box-shadow:0 3px 0 #4c2a12;border:3px solid #ffdfa7}
 #fcNext .fc-face strong{font-size:20px;line-height:24px}
@@ -119,9 +146,13 @@
 .fc-teammate .icon{margin-left:4px}
 .fc-partner{width:1320px}
 .fc-partner h3{font-size:28px;letter-spacing:.5px}
-.fc-lineup{display:grid;grid-template-columns:repeat(8,1fr);gap:14px;margin:25px 0 30px}
+.fc-lineup{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:14px;margin:25px 0 30px;grid-auto-rows:154px}
 .fc-lineup .fc-face strong{font-size:22px;letter-spacing:0}
-.fc-lineup .fc-tile{cursor:default}
+.fc-lineup .fc-tile{height:154px;cursor:default;padding:3px}
+.fc-lineup .fc-portrait{height:100px;bottom:31px}
+.fc-lineup .fc-face .nectar{width:46px;height:48px;top:-14px;left:-13px}
+.fc-lineup .fc-face .nectar b{font-size:23px}
+.fc-lineup .fc-face strong:before,.fc-lineup .fc-face strong:after{display:none}
 .fc-lineup .reserve{background:#d0d7d4}
 .fc-lineup .reserve .fc-face{background:#ddece5}
 .fc-intel{display:flex;align-items:center;gap:23px;font-size:26px;padding:16px 0;border-top:3px dashed #79542d46}

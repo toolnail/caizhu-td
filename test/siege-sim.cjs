@@ -1,7 +1,7 @@
 'use strict';
 // Compare tactics on identical seed / deck / terrain combinations. These
 // deterministic partners can react much more consistently than humans.
-const {FordBattle,FordPartner,FORD,FORD_DECKS,FORD_CARDS,midPlan,rngSeed,STEP}=require('../core.cjs');
+const {FordBattle,FordPartner,FORD,FORD_PLANS,fordFill,FORD_CARDS,midPlan,rngSeed,STEP}=require('../core.cjs');
 const count=Number(process.argv[2]||2);
 const styles=process.argv.length>3?process.argv.slice(3):['team','team+','direct','casual'];
 if(!Number.isInteger(count)||count<1||count>100)throw Error('Use 1–100 seeds per map and deck pair.');
@@ -9,7 +9,7 @@ function simulate(seed,theme,left,right,mode){
  const g=new FordBattle(seed,theme);
  const pair=[new FordPartner(0),new FordPartner(1)],r=rngSeed(seed^2433);
  g.act(0,{op:'spicy',on:mode.endsWith('+')});
- for(const [i,d] of [left,right].entries())g.act(i,{op:'ready',cards:FORD_DECKS[d].cards});
+ for(const [i,d] of [left,right].entries())g.act(i,{op:'ready',cards:fordFill(g.players[i].offer,d)});
  const style=mode.replace('+','');
  if(!['team','direct','casual','solo','rookie'].includes(style))throw Error('Use team, direct, casual, rookie or solo, optionally with +.');
  if(style==='direct')for(const b of pair){
@@ -39,7 +39,7 @@ for(const style of styles){
  const results=[],maps=[];
  for(let m=0;m<FORD.themes.length;m++){
    const group=[];
-   for(let a=0;a<FORD_DECKS.length;a++)for(let b=a;b<FORD_DECKS.length;b++)for(let i=0;i<count;i++){
+   for(let a=0;a<FORD_PLANS.length;a++)for(let b=a;b<FORD_PLANS.length;b++)for(let i=0;i<count;i++){
      const seed=1877+(i*5+m)*7487;
      const match=simulate(seed,m,a,b,style);
      group.push(match);results.push(match);

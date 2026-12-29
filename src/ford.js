@@ -1,8 +1,8 @@
 // Authoritative cooperative battle. Both seats are allies on the west bank.
 // Mobile figures belong to a lane. Projectile and spell circles can cross it.
 const FORD_FX={drop:0,shot:1,hit:2,snow:3,fire:4,heal:5,shield:6,bond:7,flag:8,break:9,down:10,arc:11,alarm:12,crown:13,boom:14,invite:15,dragon:16,block:17,crash:18,react:19,gust:20,photo:21,gift:22,rush:23,launch:24,blast:25,ram:26,charge:27,cancel:28,shell:29,freed:30,island:31,pull:32,device:33,fall:34,call:35};
-function fordPlayer(i){
- return {look:i,deck:FORD_DECKS[i].cards.slice(),ready:false,nectar:7,played:0,damage:0,healed:0,links:0,ping:0,lock:0,emote:0,asked:0,load:0,shots:0,siege:0};
+function fordPlayer(i,offer){
+ return {look:i,offer,deck:[],ready:false,nectar:FORD.initial,played:0,damage:0,healed:0,links:0,ping:0,lock:0,emote:0,asked:0,load:0,shots:0,siege:0};
 }
 function fordTower(k,x,y,max){
  return {id:k+1,x,y,k,lane:(k-1)%2,hp:max,max,cd:0,hit:0,owner:k<3?-1:2,tower:true};
@@ -44,7 +44,7 @@ function fordIntent(g,who,k,point){
 class FordBattle{
  constructor(seed,theme=0,fx=()=>{}){
    this.ford=true;this.duo=true;this.seed=seed;this.theme=theme;this.fx=fx;
-   this.players=[fordPlayer(0),fordPlayer(1)];this.time=0;this.wave=0;
+   this.players=fordOffers(seed).map((offer,i)=>fordPlayer(i,offer));this.time=0;this.wave=0;
    this.play='pick';this.prep=FORD.ready;this.kills=0;this.serial=6;this.units=[];
    this.towers=[fordTower(0,105,382,FORD.egg)];
    for(let i=0;i<4;i++)this.towers.push(fordTower(i+1,i<2?308:1194,FORD.lanes[i%2],i<2?FORD.post:FORD.camp));
@@ -69,11 +69,13 @@ class FordBattle{
      if(!Number.isInteger(c.k)||!HERO[c.k])return '装扮不可用';
      p.look=c.k;return '';
    }
-   if(c.op==='ready'){
+   if(c.op==='draft'||c.op==='ready'){
      if(this.play!=='pick')return '已进入战场';
-     if(c.undo){p.ready=false;return ''}
-     if(!validFordDeck(c.cards))return '带上 8 张不同的牌，至少 4 张行军牌';
-     p.deck=c.cards.slice();p.ready=true;
+     if(c.op==='ready'&&c.undo){p.ready=false;return ''}
+     if(p.ready)return '先取消准备再调整卡组';
+     const lock=c.op==='ready';
+     if(!(lock?validFordDeck:validFordDraft)(c.cards,p.offer))return '请从自己的 15 张候选牌中选 10 张不同的牌';
+     p.deck=c.cards.slice();p.ready=lock;
      if(this.players.every(a=>a.ready))this.play='ready';
      return '';
    }
@@ -90,7 +92,7 @@ class FordBattle{
    }
    if(c.op!=='deploy')return '请从手牌中选择';
    const slot=c.slot,k=c.k,card=FORD_CARDS[k];
-   if(!Number.isInteger(slot)||slot<0||slot>=4||p.deck[slot]!==k||!card)return '这张牌已经轮换';
+   if(!Number.isInteger(slot)||slot<0||slot>=FORD.hand||p.deck[slot]!==k||!card)return '这张牌已经轮换';
    if(p.lock>0)return '稍等一下再出牌';
    if(p.nectar+1e-6<card.cost)return '甘露不足';
    if(!Number.isFinite(c.x)||!Number.isFinite(c.y))return '请选择战场内的位置';

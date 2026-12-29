@@ -1,11 +1,10 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {FordBattle,FordPartner,FORD,FORD_CARDS,FORD_DECKS,FORD_FX,STEP,SIEGE,
+const {FordBattle,FordPartner,FORD,FORD_CARDS,readyFord,FORD_FX,STEP,SIEGE,
  siegeAim,siegeArmor,ramEscort,Room,viewFrame,unpackFrame,validFrame}=require('./common.cjs');
-const ready=i=>({op:'ready',cards:FORD_DECKS[i].cards});
 function field(seed=321){
- const g=new FordBattle(seed,3);for(const i of [0,1])g.act(i,ready(i));
+ const g=new FordBattle(seed,3);for(const i of [0,1])g.act(i,readyFord(g,i));
  g.play='wave';g.prep=0;g.wave=1;g.queue=[];
  return g;
 }
@@ -109,7 +108,7 @@ test('post-wave-six reinforcements are bounded. Progress never depends on killin
 });
 test('snapshot and visual event validation includes every new timed action',()=>{
  const r=new Room(()=>.23,false,true);r.enter(0);r.enter(1);
- for(const i of [0,1])r.command(i,{...ready(i),round:1,seq:1});
+ for(const i of [0,1])r.command(i,{...readyFord(r.game,i),round:1,seq:1});
  r.advance(7);const g=r.game;breach(g);g.fuse=0;g.act(0,fire(g.keep));r.advance(.11);
  const v=r.frame();assert.ok(validFrame(v));const old=unpackFrame(v.state);
  assert.ok(old.volley&&old.mark&&old.shells.length&&old.units.some(u=>u.ram));
@@ -134,7 +133,7 @@ test('all five layouts can be cleared by allied commands; check snapshots, win a
    for(let attempt=0;attempt<5&&!cleared;attempt++){
      const r=new Room(()=>.237+attempt*.1,false,true);r.enter(0);r.enter(1);
      const g=r.game;g.act(0,{op:'scenery',k:theme});const bots=[new FordPartner(0),new FordPartner(1)];
-     for(const i of [0,1])g.act(i,ready(i));
+     for(const i of [0,1])g.act(i,readyFord(g,i));
      let view;
      for(let i=0;i<8600&&!g.finished;i++){
        for(const b of bots)b.step(g);r.advance(STEP);

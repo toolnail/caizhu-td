@@ -159,7 +159,8 @@ class Room{
    this.dirty=true;
  }
  command(who,c){
-   if(this.ford&&!this.online.every(Boolean))return '等同伴重新连上房间';
+   // The connected seat can continue picking while the other reconnects.
+   if(this.ford&&!this.online.every(Boolean)&&c?.op!=='draft')return '等同伴重新连上房间';
    if(!this.game||!this.online[who])return '同伴还没进房';
    if(!c||c.round!==this.round)return '对局已更新';
    if(!Number.isSafeInteger(c.seq)||c.seq<=this.lastCmd[who])return '操作已处理';

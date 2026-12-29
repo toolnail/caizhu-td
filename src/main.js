@@ -412,7 +412,7 @@ function keyPress(e){
    else if(k==='m')toggleSound();
    else if(k==='p'||k===' '){e.preventDefault();fordPause()}
    else if(k==='b')fordAction('fordRules');
-   else if(k==='enter'&&game.play==='pick'&&!e.target.matches('button')&&fordEdit<0)fordAction('fordReady');
+   else if(k==='enter'&&game.play==='pick'&&!e.target.matches('button'))fordAction('fordReady');
    else if(k==='c'&&game.play==='wave')fordAction('fordCannon');
    else if(k==='r'&&game.play==='wave')fordAction('fordPull',me);
    else if(k==='l'&&game.play==='wave')fordAction(game.invite?.owner===me?'fordWithdraw':game.invite?'fordSignal':'fordLight');

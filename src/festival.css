@@ -61,7 +61,6 @@
 .fair-tip{border-top:3px dashed #95582750;gap:15px;padding-left:22px}
 .fair-tip .paper-lamp{width:77px}
 #ford .fair-tip p{margin:0;font-size:24px;text-align:left;line-height:1.5}
-#ford .fc-preset button.primary{background:linear-gradient(#ffe784,#ffbc45);box-shadow:0 5px #7f431c,inset 0 4px #fff6cc}
 .fc-guide{width:1330px}
 .fc-guide .fc-rule-list{gap:16px}
 .fc-guide .fc-rule-list section{padding:11px 15px;gap:11px;align-items:center}
@@ -164,26 +163,6 @@
 @media (prefers-reduced-motion:reduce){.fair-dust{display:none}}
 
 /* Deck builder: one predictable press always previews before applying. */
-#ford .fc-preset .btn{min-width:151px;padding:0 22px}
-#ford .fc-preset{gap:13px}
-#ford .fc-prep-panel.fc-editing{padding:18px 36px 24px}
-.fc-editing .panel-head{margin-bottom:10px}
-.fc-editing .fc-edit-row{min-height:72px;gap:17px}
-.fc-edit-row b{font-size:27px}
-.fc-edit-row span{font-size:25px;line-height:1.4}
-#ford .fc-edit-row .btn{font-size:26px}
-.fc-editing .fc-library{grid-template-columns:repeat(7,1fr);gap:19px 17px;margin:20px 3px 16px 5px}
-.fc-library .fc-tile{height:131px;padding:4px}
-.fc-library .fc-face .nectar{height:49px;width:46px;top:-13px;left:-12px}
-.fc-library .fc-face .nectar b{font-size:26px}
-.fc-library .fc-face small,.fc-library .fc-tile em{font-size:18px}
-.fc-library .fc-portrait{bottom:25px;height:95px}
-.fc-library .fc-face strong{line-height:29px;font-size:24px}
-.fc-library .fc-tile.chosen{transform:translateY(-4px)}
-#ford .fc-library .btn{flex-direction:column;line-height:1.2;gap:8px;padding:0;font-size:28px}
-.fc-editing .fc-endrow{min-height:58px;gap:36px;padding-top:13px;margin-top:14px}
-.fc-editing .fc-endrow b{font-size:27px;color:#9c3f20}
-.fc-editing .fc-endrow span{font-size:24px}
 .fc-face[data-kind=lantern],.fc-face[data-kind=train]{--a:#e35527;--b:#ffb753;--deep:#8b291b}
 .fc-face[data-kind=camera]{--a:#538ecf;--b:#aad7ef;--deep:#274769}
 .fc-face[data-kind=fan]{--a:#367e88;--b:#76dfc4;--deep:#225d63}

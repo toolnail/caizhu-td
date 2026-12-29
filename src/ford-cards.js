@@ -3,7 +3,7 @@
 const FORD={
   lanes:[245,514],river:720,divider:379,edge:616,far:932,
   ready:6,interval:26,waves:6,rapid:104,regen:2.15,link:3.6,
-  egg:1350,post:780,camp:1540,hand:4,
+  egg:1350,post:780,camp:1540,initial:7,hand:4,offer:15,deck:10,
   themes:[['风车溪谷',0],['樱花浅滩',1],['蜂蜜河湾',13],['雪松湖畔',11],['星灯夜市',12]]
 };
 function fordLane(y){return +(y>=FORD.divider)}
@@ -32,16 +32,57 @@ const FORD_CARDS=[
 ].map(([id,name,cost,role,hp,speed,range,power,delay,tip,props],k)=>({
  k,id,name,cost,role,hp,speed,range,power,delay,tip,skin:id==='bee'?10:TYPES[id],lead:id==='bee',...props
 }));
-// No duplicate cards. Each play replaces just its slot, cycling to the back.
-const FORD_DECKS=[
- {name:'冲锋队',desc:'护盾开路，火力跟上',cards:[2,1,3,7,0,5,11,8]},
- {name:'支援队',desc:'治疗稳线，闪电清群',cards:[10,14,4,8,9,6,1,13]},
- {name:'游击队',desc:'小队快攻，前哨守桥',cards:[0,12,11,7,15,5,2,13]},
- {name:'巡游队',desc:'灯使送礼，拍照配合冲阵',cards:[16,17,19,18,1,2,6,8]}
+// Both clients reconstruct these two deals from the room's round seed.
+// This shuffle has its own stream, independent of the map and pig schedule.
+function fordOffers(seed){
+ const random=rngSeed(Math.imul(seed^0xa5843d19,0x9e3779b1));
+ const deals=[];
+ for(let seat=0;seat<2;seat++){
+   const pool=FORD_CARDS.map(c=>c.k);
+   for(let i=0;i<FORD.offer;i++){
+     const j=i+Math.floor(random()*(pool.length-i));
+     [pool[i],pool[j]]=[pool[j],pool[i]];
+   }
+   const offer=pool.slice(0,FORD.offer);
+   // The teams can share cards. Avoid identical shortlists on the same table.
+   if(seat&&offer.every(k=>deals[0].includes(k)))offer[0]=pool[FORD.offer];
+   deals.push(offer);
+ }
+ return deals;
+}
+// Priorities for the four fill buttons, never fixed decks. Keep each player's
+// hand-picked prefix in order, then use only the remaining cards in their deal.
+const FORD_PLANS=[
+ {name:'冲锋',desc:'护盾开路，火力跟上',order:[2,1,3,7,0,5,11,8,16,19,10,17,4,14,6,12,18,9,13,15]},
+ {name:'支援',desc:'治疗稳线，闪电清群',order:[10,14,4,8,9,6,1,13,19,17,2,3,7,11,15,0,16,5,18,12]},
+ {name:'游击',desc:'小队快攻，前哨守桥',order:[0,12,11,7,15,5,2,13,1,16,19,14,10,17,4,8,3,18,9,6]},
+ {name:'巡游',desc:'灯使送礼，拍照配合冲阵',order:[16,17,19,18,1,2,6,8,4,5,10,14,3,11,7,0,12,9,13,15]}
 ];
-function validFordDeck(a){
- return Array.isArray(a)&&a.length===8&&new Set(a).size===8&&
-   a.every(k=>Number.isInteger(k)&&FORD_CARDS[k])&&a.filter(k=>FORD_CARDS[k].speed>0).length>=4;
+function fordFill(offer,plan,picked=[]){
+ const order=FORD_PLANS[plan].order.filter(k=>offer.includes(k)&&!picked.includes(k));
+ const deck=picked.slice();
+ // Prefer two marching cards affordable together on the opening 7 nectar.
+ // Never dislodge a manual pick, even if the player picked four spells.
+ while(deck.length<FORD.hand){
+   const mobile=deck.map(k=>FORD_CARDS[k]).filter(c=>c.speed).map(c=>c.cost).sort((a,b)=>a-b);
+   let i=0;
+   if(!deck.length||deck.length===2&&!mobile.length)i=order.findIndex(k=>FORD_CARDS[k].speed&&FORD_CARDS[k].cost<=4);
+   else if(deck.length===3&&(mobile.length<2||mobile[0]+mobile[1]>FORD.initial)){
+     const budget=FORD.initial-(mobile[0]||4);
+     i=order.findIndex(k=>FORD_CARDS[k].speed&&FORD_CARDS[k].cost<=budget);
+     if(i<0)i=order.findIndex(k=>FORD_CARDS[k].speed);
+   }
+   deck.push(order.splice(Math.max(0,i),1)[0]);
+ }
+ return deck.concat(order).slice(0,FORD.deck);
+}
+function validFordDraft(a,offer){
+ if(!Array.isArray(offer)||!Array.isArray(a)||a.length>FORD.deck||new Set(a).size!==a.length)return false;
+ for(const k of a)if(!Number.isInteger(k)||!FORD_CARDS[k]||!offer.includes(k))return false;
+ return true;
+}
+function validFordDeck(a,offer){
+ return validFordDraft(a,offer)&&a.length===FORD.deck;
 }
 function fordQueue(cards,slot){
  const result=cards.slice();result.push(result[slot]);result[slot]=result.splice(FORD.hand,1)[0];return result;
