@@ -1,6 +1,6 @@
 // Shared by the real room and local practice. Editors only change the
 // local draft. The room validates and locks cards when both players ready up.
-let fordPick=-1,fordDrag=null,fordDraft=[],fordEdit=-1,fordStamp='',fordBar='',fordHand='',fordPartnerHand='',fordLock=0;
+let fordPick=-1,fordDrag=null,fordDraft=[],fordEdit=-1,fordPreview=-1,fordStamp='',fordBar='',fordHand='',fordPartnerHand='',fordLock=0;
 function fordIconKey(card){
  if(card.spell==='fire')return 'comet';
  if(card.spell==='ice')return 'ice';
@@ -13,48 +13,47 @@ function fordDrop(n){
 }
 function fordPrint(k,role=true){
  const a=FORD_CARDS[k],cls=a.spell?' fc-magic':a.post?' fc-post':a.hp>315?' fc-tank':'';
- return '<span class="fc-face'+cls+'">'+Art.tag(fordIconKey(a),'fc-portrait')+fordDrop(a.cost)+
+ return '<span class="fc-face'+cls+'" data-kind="'+a.id+'">'+Art.tag(fordIconKey(a),'fc-portrait')+fordDrop(a.cost)+
    (role?'<small>'+a.role+'</small>':'')+'<strong>'+a.name+'</strong></span>';
 }
 function fordTitle(k){const c=FORD_CARDS[k];return c.name+'，'+c.cost+' 甘露，'+c.tip}
 function fordMatch(deck){return FORD_DECKS.findIndex(d=>d.cards.every((k,i)=>k===deck[i]))}
 function fordSetup(g){
  const p=g.players[me],mate=g.players[1-me],panel=$('fordPrep'),offline=!net.online[1-me]||net.bad;
- const stamp=[p.ready,mate.ready,mate.deck.join(),p.look,mate.look,fordDraft.join(),fordEdit,offline].join('/');
+ const stamp=[g.theme,g.spicy,p.ready,mate.ready,mate.deck.join(),p.look,mate.look,fordDraft.join(),fordEdit,fordPreview,offline].join('/');
  if(fordStamp===stamp&&!panel.hidden)return;
  fordStamp=stamp;panel.hidden=false;
  const idx=fordMatch(fordDraft),peer=fordMatch(mate.deck);
- const editor=fordEdit>=0,card=FORD_CARDS[fordDraft[fordEdit]];
+ const editor=fordEdit>=0,card=FORD_CARDS[fordPreview],original=FORD_CARDS[fordDraft[fordEdit]];
  const name=net.practice?'陪练':(2-me)+'P 队友';
  const choice=idx<0?'自选队':FORD_DECKS[idx].name;
  const status=offline?'等待重连':!mate.ready?'选牌中':(peer<0?'自选队':FORD_DECKS[peer].name)+'已就绪';
  const ready=p.ready?'取消准备':net.practice?'开始练习':'准备好了';
  let body;
  if(editor){
+   const same=original===card,source=fordDraft.indexOf(fordPreview);
    body='<div class="fc-edit-row">'+btn('fordCloseEdit',ico('back',26)+'返回卡组','btn xs')+
      '<b>'+card.name+' · '+card.role+'</b><span>'+card.tip+'</span></div>'+
      '<div class="fc-library">'+FORD_CARDS.map((q,k)=>{
        const slot=fordDraft.indexOf(k);
        return btn('fordSwap:'+k,fordPrint(k,slot<0)+(slot<0?'':'<em>'+(slot===fordEdit?'当前':'第 '+(slot+1)+' 张')+'</em>'),
-         'fc-tile'+(slot===fordEdit?' chosen':''),fordTitle(k));
-     }).join('')+'</div>'+
-     '<div class="fc-endrow"><b>替换第 '+(fordEdit+1)+' 张</b><span>点选新牌替换，选已带的牌可互换顺序。至少保留 4 张行军牌。</span></div>';
+         'fc-tile'+(fordPreview===k?' chosen':''),fordTitle(k));
+     }).join('')+btn('fordConfirm',ico('check',33)+(same?'保留原牌':source<0?'换上这张':'交换顺序'),'btn primary')+'</div>'+
+     '<div class="fc-endrow"><b>第 '+(fordEdit+1)+' 张 · '+original.name+'</b>'+
+     (same?'<span>点一张牌看招式，选好后在右下角确认。至少保留 4 张行军牌。</span>':
+      '<span>'+(source<0?'替换为「'+card.name+'」':'与第 '+(source+1)+' 张「'+card.name+'」互换位置')+'</span>')+'</div>';
  }else{
    const cards=fordDraft.map((k,i)=>btn('fordEdit:'+i,fordPrint(k),'fc-tile',fordTitle(k))).join('');
-   body='<div class="fc-board"><aside class="fc-manual">'+
-     '<div class="fc-party">'+Art.tag('b'+p.look)+Art.tag('egg0')+Art.tag('b'+mate.look)+'</div>'+
-     '<h3>一起守住蛋堡</h3><p>拖牌到左岸，宝宝会自动过桥。两人都能守上、下两路。</p>'+
-     '<p>同路接力触发<b>同心</b>，拆掉哨塔就能过河出牌。</p>'+
-     '<div class="fc-boss">'+Art.tag('e8_0')+'<span>第 6 波<br><b>击退南瓜猪王</b></span></div></aside>'+
+   body='<div class="fc-board">'+fairSetPiece(g)+
      '<article><div class="fc-preset">'+FORD_DECKS.map((d,i)=>btn('fordPreset:'+i,d.name,'btn '+(idx===i?'primary':''),d.desc)).join('')+
      '<span>'+ (idx<0?'自选队 · ':'' )+'均耗 '+(fordDraft.reduce((s,k)=>s+FORD_CARDS[k].cost,0)/8).toFixed(1)+'</span></div>'+
-     '<div class="fc-draft">'+cards+'</div><p class="fc-help">'+(p.ready?'准备就绪，等同伴确认后一起出发。':'上排 4 张先上手，点卡牌看招式、换牌或调整顺序。')+'</p></article></div>'+
+     '<div class="fc-draft">'+cards+'</div><p class="fc-help">'+(p.ready?'等同伴确认后一起出发。点队名看搭档的牌。':'上排 4 张先上手，点卡牌看招式、换牌或调顺序。')+'</p></article></div>'+
      '<div class="fc-endrow"><div class="fc-ready seat'+me+'">'+(me+1)+'P · '+choice+'</div><strong>＋</strong>'+
      (mate.ready?btn('fordTeam',name+' · '+status+ico('next',22),'fc-ready seat'+(1-me),'看同伴的卡组'):'<div class="fc-ready seat'+(1-me)+'">'+name+' · '+status+'</div>')+btn('fordRules',ico('book',30)+'玩法','plain')+
      '<i class="grow"></i>'+btn('fordReady',ready+ico(p.ready?'refresh':'check',32),'btn '+(p.ready?'green':'primary'))+'</div>';
  }
- panel.innerHTML='<section class="panel fc-prep-panel"><div class="panel-head"><span class="stamp">'+ico('users')+
-  '</span><h2>双桥合战</h2><span class="fc-map-name">'+g.name+'</span><i class="grow"></i><span class="fc-room-name">'+
+ panel.innerHTML='<section class="panel fc-prep-panel'+(editor?' fc-editing':'')+'"><div class="panel-head"><span class="stamp">'+ico('users')+
+  '</span><h2>双桥合战</h2><span class="fc-map-name'+(g.spicy?' hot':'')+'">'+(g.spicy?'加辣 · ':'')+'花灯巡游</span><i class="grow"></i>'+btn('wardrobe',Art.tag('b'+p.look)+'换装','fair-look')+'<span class="fc-room-name">'+
   (net.practice?'陪练模式':'房间 '+esc(net.code))+'</span>'+circle('fordExit','close','退出')+'</div>'+body+'</section>';
  if(!editor){
    if(p.ready)for(const el of panel.querySelectorAll('.fc-tile,.fc-preset button'))el.disabled=true;
@@ -89,7 +88,9 @@ function fordRules(){
    ['egg0','守蛋堡，打猪王','左边的蛋堡由你们共同守护。击退第 6 波的南瓜猪王就赢，蛋堡归零则两人一起失败。'],
    ['p55','拖牌出兵','甘露各自恢复，最多 10 点，第 5 波开始翻倍。将牌拖到亮起的草地，或点牌再点战场。法术可跨河。'],
    ['b10','同路接力','一人出牌后，另一人在 3.6 秒内接同一路，这一路的宝宝会加速、减伤 4.5 秒。缺人时点右下角求援。'],
-   ['e6_0','拆塔过河','推倒猪哨塔后，两人各得 2 点甘露并能在该路东岸出牌。冲过猪门的宝宝返回，为本路哨塔或蛋堡补 25 耐久。']
+   ['e6_0','拆塔过河','拆掉猪哨塔，两人各得 2 点甘露，能在那一路过河出牌。冲过猪门还能帮自家修塔。'],
+   ['b9','四灯合击','同心四次，点右下角放灯选路。队友在 5.5 秒内回应，选同路强攻，分选两路各放一条小龙。超时不扣灯。'],
+   ['e8_0','滚瓜来袭','看准上桥或下桥，赶在滚瓜撞塔前触发该路同心或放出灯龙。拦住南瓜，两人各回 1 点甘露。']
  ].map(([key,label,tip])=>'<section>'+Art.tag(key)+'<div><b>'+label+'</b><p>'+tip+'</p></div></section>').join('')+'</div>'+
  '<div class="row menu-foot"><span class="note">'+(net.practice?'陪练可在菜单中暂停。':game.play==='pick'?'两人确认卡组后开始。':'联机对局继续进行。')+'</span><i class="grow"></i>'+btn('back','知道了','btn primary')+'</div>','fc-guide');
  backTo=prior;
@@ -102,20 +103,27 @@ function fordPause(){
  '<div class="status-row">'+game.name+' · 第 '+Math.max(1,game.wave)+' 波<span>'+(practice?'电脑陪练':'房间 '+esc(net.code))+'</span></div>'+
  preferenceRows()+'<div class="pause-tools">'+btn('fordRules',ico('book')+'玩法说明','btn')+
  (practice?btn('fordRestart',ico('refresh')+'重选卡组','btn'):btn('copyCode',ico('copy')+'复制房间码','btn'))+'</div>'+
- '<p class="note">'+(practice?'练习不会改变闯关存档或战绩。':'联机对局继续进行，离开前请先告诉同伴。')+'</p>'+
+ '<p class="note">'+(practice?'练习可收集印章，不会改变单人闯关进度。':'联机对局继续进行，离开前请先告诉同伴。')+'</p>'+
  '<div class="row menu-foot">'+btn('fordExit',ico('home',26)+(practice?'退出练习':'离开房间'),'btn danger')+
  '<i class="grow"></i>'+btn('back',ico('play',25)+'返回战场','btn primary')+'</div>','pause');
 }
 function fordResult(){
  const g=game,win=g.play==='win',practice=net.practice;
- const sec=Math.floor(g.time);
- dialog('end',win?'守住蛋堡啦！':'菜猪抢走咸鸭蛋了',win?'heart':'flag',
-  '<div class="result-body">'+Art.tag(win?'egg0':'e8_0','result-art')+'<div><h3>'+g.name+' · 第 '+g.wave+' 波</h3>'+
-  '<p class="note">'+Math.floor(sec/60)+' 分 '+sec%60+' 秒　·　'+(win?'两个人一起击退了南瓜猪王！':'试试让盾手在前，投手和医师跟上。')+'</p>'+
-  '<div class="row book-stats"><span>击退<b>'+g.kills+' 只</b></span><span>同心<b>'+g.players[0].links+' 次</b></span><span>蛋堡<b>'+g.hp+'</b></span></div></div></div>'+
-  '<div class="duo-result">'+g.players.map((p,i)=>'<p><b>'+(i+1)+'P · '+(me===i?'我':practice?'陪练':'同伴')+'</b>　出牌 '+p.played+' 次　伤害 '+p.damage+'　治疗 '+p.healed+'</p>').join('')+'</div>'+
-  (practice?'':'<p id="voteText" class="note"></p>')+'<div class="row menu-foot">'+btn('leaveNow','返回首页','btn')+
-  '<i class="grow"></i>'+btn(practice?'fordRestart':'again',ico('shuffle',26)+'换图再战','btn primary')+'</div>','result','','');
+ const tips=g.duets===0?'接力攒四盏灯，等队友回应后放出灯龙。':
+    g.stops<2?'滚瓜快撞塔时，和队友在那一路接力出牌。':
+    g.wave===6?'猪王半血会叫护卫，把火力留给医生和猪王。':'盾手先过桥，后排投手和医师再跟上。';
+ const hint=win?(practice&&!fairPhotoData(g.theme)?.practice?'游记中保留了你和朋友的通关合照':'可在首页「双桥游记」保存合照'):tips;
+ const marks=festivalTrophies(g);
+ dialog('end',win?'蛋堡守住啦！':'这次让猪王得手了',win?'heart':'flag',
+  '<div class="fair-report">'+fairPicture(g.theme,g.players.map(p=>p.look),win)+
+   '<section><h3>'+(win?(g.hp===FORD.egg?'蛋堡满血！':'南瓜猪王撤退啦！'):'守到第 '+g.wave+' 波')+'</h3>'+
+   '<p class="note">'+(g.spicy?'加辣挑战':'普通挑战')+'　·　'+fairClock(g.time)+'　·　蛋堡 '+g.hp+' / '+FORD.egg+'</p>'+
+   fairTotals({kills:g.kills,links:g.players[0].links,duets:g.duets,stops:g.stops})+
+   '<div class="fair-seals">'+fairStampRow(marks,fairEarned)+'</div></section></div>'+
+  '<div class="fair-scores">'+g.players.map((p,i)=>'<div>'+Art.tag('b'+p.look)+'<b>'+(i+1)+'P · '+(me===i?'我':practice?'陪练':'同伴')+'</b><span>出牌 '+p.played+'</span><span>伤害 '+p.damage+'</span><span>治疗 '+p.healed+'</span></div>').join('')+'</div>'+
+  '<div class="row menu-foot">'+btn('leaveNow','返回首页','btn')+
+  '<p class="note">'+hint+(practice?'':'<small id="voteText"></small>')+'</p><i class="grow"></i>'+
+  btn(practice?'fordRestart':'again',ico('shuffle',26)+'换图再战','btn primary')+'</div>','fair-finish',fairEarned?'<span class="badge">获得新印章</span>':'','');
  if(!practice)syncVotes();
 }
 function fordMeter(id){
@@ -127,14 +135,14 @@ function fordHUD(){
  $('fordHUD').innerHTML='<div class="fc-top">'+
  '<div class="fc-glass fc-life">'+Art.tag('egg0')+'<b>蛋堡</b><strong id="fcHP"></strong><small>/ '+FORD.egg+'</small></div>'+
  '<div class="fc-glass fc-wave"><b id="fcWave"></b><span id="fcTicks"></span><strong id="fcTime"></strong></div>'+
- '<div class="fc-glass fc-seat">'+Art.tag('b'+p.look)+'<b class="seat'+me+'">'+(me+1)+'P</b> '+(net.practice?'练习':'同队')+'</div>'+
+ fairSeat(p)+
  circle('fordRules','book','玩法说明')+circle('sound',prefs.audio?'sound':'mute','声音开关')+circle('pause','options','战斗菜单')+'</div>'+
  '<div class="fc-bottom"><div class="fc-dock">'+
  btn('fordTeam','<span class="fc-teammate">'+(net.practice?'陪练':(2-me)+'P 队友')+fordDrop('')+'<b id="fcBuddyEnergy"></b>'+ico('next',20)+'</span><span id="fcBuddyCards"></span><span id="fcBuddyNote"></span>','fc-ally','查看同伴的手牌和来袭菜猪')+
  '<div class="fc-next"><small>下一张</small><span id="fcNext"></span></div>'+
  '<div class="fc-center"><div class="fc-hand" id="fcHand"></div><div class="fc-bar">'+fordDrop('')+'<b id="fcEnergy"></b>'+fordMeter('fcFill')+'<strong id="fcRate"></strong></div></div>'+
- '<div class="fc-ask">'+[0,1].map(i=>btn('fordPing:'+i,ico('up',30)+(i?'下路':'上路')+'求援','btn')).join('')+'</div>'+
- '</div></div><div id="fcRead" hidden></div><div id="fcOffline" hidden></div>';
+ '<div class="fc-ask" id="fcCommand"></div>'+
+ '</div></div>'+fairBoard()+'<div id="fcRead" hidden></div><div id="fcOffline" hidden></div>';
  fordHand=fordPartnerHand=fordBar='';fordUpdate();
 }
 function fordUpdate(){
@@ -160,10 +168,12 @@ function fordUpdate(){
  }
  const boss=g.chief;
  setText('fcHP',g.hp);
+ const life=$('fcHP').parentNode;
+ life.style.setProperty('--health',String(g.hp/FORD.egg));life.classList.toggle('hurt',g.hp<=FORD.egg*.42);
  setText('fcWave',g.play==='ready'?'准备出发':'第 '+g.wave+' / 6 波');
  const bar=g.wave+':'+!!boss;
  if(fordBar!==bar){
-   $('fcTicks').innerHTML=boss?fordMeter('fcBossFill'):Array.from({length:6},(_,i)=>'<i class="'+(i<g.wave?'done':'')+'"></i>').join('');
+   $('fcTicks').innerHTML=boss?fordMeter('fcBossFill'):Array.from({length:6},(_,i)=>'<i class="'+(i===g.wave-1?'done active':i<g.wave?'done':'')+'"></i>').join('');
    fordBar=bar;
  }
  if(boss)$('fcBossFill').style.width=(100*boss.hp/boss.max)+'%';
@@ -183,13 +193,15 @@ function fordUpdate(){
  if(modal==='fordTeam')fordTeamRows();
  setText('fcBuddyNote',link>=0?(link?'下路':'上路')+'可接力':g.bonds.some(b=>b.rally>0)?'同心加速中':g.time<10?'同路出牌可接力':urgent<0?'看牌和敌情':!g.towers[1].hp&&!g.towers[2].hp?'保护蛋堡':(urgent?'下路':'上路')+'需要支援');
  for(const [i,el] of [...$('fcHand').children].entries()){
-   el.classList.toggle('dry',p.nectar<FORD_CARDS[p.deck[i]].cost);
+   const cost=FORD_CARDS[p.deck[i]].cost;
+   el.classList.toggle('dry',p.nectar<cost);
+   el.style.setProperty('--empty',Math.max(0,100-p.nectar/cost*100).toFixed(1)+'%');
    el.classList.toggle('chosen',i===fordPick);
    el.setAttribute('aria-pressed',String(i===fordPick));
  }
+ fairControls(g,p);
  const info=$('fcRead');info.hidden=fordPick<0;
  if(fordPick>=0){
-   const card=FORD_CARDS[p.deck[fordPick]];
-   setText('fcRead',card.name+' · '+(card.spell?'全场施放':card.post?'原地驻守':'亮区出兵')+'　'+card.tip);
+   fairAimRead();
  }
 }

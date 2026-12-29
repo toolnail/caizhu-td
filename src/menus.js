@@ -15,9 +15,10 @@ function showHome(){
  if(game&&!game.duo)saveGame();
  game=null;me=0;modal='';backTo='';hideTip();
  $('battle').hidden=true;$('veil').hidden=true;$('msg').hidden=true;toastUntil=0;
- const home=$('home');home.hidden=false;home.style.backgroundImage='url("'+COVER+'")';
- home.innerHTML=`<h1 class="home-sub">双桥合战 · 一起守住咸鸭蛋</h1>
- <div class="row home-corner">${circle('sound',prefs.audio?'sound':'mute','声音开关')}${circle('settings','settings','游戏设置')}</div>
+ const home=$('home');home.hidden=false;fairHome();
+ home.innerHTML=`${fairDust()}<h1 class="home-sub"><i></i>双桥合战 · 花灯巡游<i></i></h1>
+ <div class="row home-corner">${circle('sound',prefs.audio?'sound':'mute','声音开关')}${circle('settings','settings','游戏设置')}${fairHomeTop()}</div>
+ ${btn('album',fairSeal(0)+'<span>双桥游记<small>'+fairCount()+' / 15</small></span>','open-book')}
  <nav class="home-nav">
  ${btn('lobby',ico('users',43)+'双人联机'+ico('arrow',35),'btn primary')}
  ${btn('solo',ico('single',41)+'单人闯关'+ico('next',32),'btn')}
@@ -47,6 +48,7 @@ function closeModal(){
 }
 function backDialog(){
  if(modal==='lobby'&&$('roomPad')&&!$('roomPad').hidden){roomDial(false);return}
+ if(modal==='postcard'){fairPrintImage=null;fairPrintData='';fairAlbum();return}
  if(modal==='fordRules'&&backTo==='fordPause'){fordPause();return}
  switch(modal){
    case 'end':return;
@@ -93,9 +95,9 @@ function lobby(fill='',reason=''){
  dialog('lobby','双人联机','users',`
  <div class="coop-columns">
   <section class="coop-left">
-   <div class="lobby-art">${Art.tag(ford?'p55':'b9')}${Art.tag('egg0')}${Art.tag('e0_1')}</div>
-   <h3>${ford?'两人出牌，合守双桥':mobile?'一起守护咸鸭蛋':menuEscort?'合力护送蛋车回家':'两个人，守住一颗蛋'}</h3>
-   <p>${ford?'宝宝从左岸出发，菜猪从右岸来袭。<br>守住蛋堡，合力击退南瓜猪王！':mobile?'输入房间码加入房主的对局。<br>玩法和地图由房主的手机同步。':menuEscort?'击退抢蛋队，蛋车沿途分段前进。<br>第 1、3 站补盾，沿途照看前后两端。':'选好塔点加号放下，点障碍集火。<br>和队友相邻放不同塔，攻击 +12%。'}</p>
+   <div class="lobby-art${ford?' fair-poster':''}" ${ford?fairScenery(LANTERN.night):''}>${Art.tag(ford?'p55':'b9')}${Art.tag('egg0')}${Art.tag('e0_1')}</div>
+   <h3>${ford?'双桥合战 · 花灯巡游':mobile?'一起守护咸鸭蛋':menuEscort?'合力护送蛋车回家':'两个人，守住一颗蛋'}</h3>
+   <p>${ford?'一起过桥打猪王，接力点亮花灯。<br>放出灯龙，救下告急的那一路！':mobile?'输入房间码加入房主的对局。<br>玩法和地图由房主的手机同步。':menuEscort?'击退抢蛋队，蛋车沿途分段前进。<br>第 1、3 站补盾，沿途照看前后两端。':'选好塔点加号放下，点障碍集火。<br>和队友相邻放不同塔，攻击 +12%。'}</p>
     ${ford?btn('fordPractice',ico('play',26)+'先和电脑练一局','btn blue fc-practice'):mobile?'':'<small>全图或分区各半 · 每人抽 5 张 · '+PREP+' 秒开波</small>'}
   </section>
   <section class="coop-right">
@@ -350,8 +352,9 @@ function clearedMaps(){return STAGES.filter(m=>MODES.some((_,d)=>[false,true].so
 function unlocked(i){return i<3||i>5||clearedMaps()>=i-2}
 function wardrobe(){
  const current=menuHero;
- const intro=game?.duo?'两人能力共享，同款不叠加。开战后换装，下一波生效。':game?.combat?'战斗中可查看装扮，下一波准备时可以更换。':'选择领队，给守方宝宝加成。双人共享不同能力，同款不叠加。';
- const list=HERO.map((q,i)=>Math.floor(i/9)!==outfitPage?'':btn('outfit:'+i,Art.tag('b'+i)+'<b>'+q.name+'</b><small>'+(unlocked(i)?q.pass:'通关 '+(i-2)+' 张地图')+'</small>',
+ const parade=game?.ford;
+ const intro=parade?'选好就穿上，点右上角返回卡组。双桥合战中装扮不改变战斗数值。':game?.duo?'两人能力共享，同款不叠加。开战后换装，下一波生效。':game?.combat?'战斗中可查看装扮，下一波准备时可以更换。':'选择领队，给守方宝宝加成。双人共享不同能力，同款不叠加。';
+ const list=HERO.map((q,i)=>Math.floor(i/9)!==outfitPage?'':btn('outfit:'+i,Art.tag('b'+i)+'<b>'+q.name+'</b><small>'+(unlocked(i)?parade?(i===current?'已穿上':'试穿'):q.pass:'通关 '+(i-2)+' 张地图')+'</small>',
    'tile outfit'+(i===current?' chosen':'')+(!unlocked(i)?' locked':''))).join('');
  const keep=modal==='wardrobe';
  const nav='<div class="tabs closet-pages">'+['初遇','铃铛','巡游','河畔'].map((title,i)=>btn('outfitPage:'+i,title,i===outfitPage?'on':'')).join('')+'</div>';
@@ -359,8 +362,8 @@ function wardrobe(){
  <div class="outfits">${list}</div>
  <aside class="outfit-desc">
  <canvas data-keeper="${current}" class="live-keeper" width="384" height="324" aria-label="宝宝动作"></canvas>
- <h3>${HERO[current].name}</h3><strong>${HERO[current].pass}${game?.duo?'（共享）':''}</strong>
- <p class="note">${HERO[current].desc}</p><p class="closet-help note">${intro}</p>
+ <h3>${HERO[current].name}</h3><strong>${parade?'双桥合战':HERO[current].pass}${!parade&&game?.duo?'（共享）':''}</strong>
+ <p class="note">${parade?'这套装扮会出现在哨塔和通关合照里。':HERO[current].desc}</p><p class="closet-help note">${intro}</p>
  </aside></div>`,'wardrobe',nav+'<span class="badge">36 套装扮</span>');
  if(keep)$('veil').querySelector('.panel').style.animation='none';
 }

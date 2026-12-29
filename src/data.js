@@ -1,6 +1,6 @@
 'use strict';
 // Shared by the browser, the P2P host and the small LAN server. Distances are in board pixels.
-const W=1440,H=810,STEP=1/30,MAXHP=12,VERSION='3.0.0',PROTOCOL=34;
+const W=1440,H=810,STEP=1/30,MAXHP=12,VERSION='3.1.0',PROTOCOL=35;
 const cap=(v,a,b)=>Math.max(a,Math.min(b,v));
 const dist2=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
 const lerp=(a,b,t)=>a+(b-a)*t;

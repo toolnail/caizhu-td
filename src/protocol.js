@@ -153,7 +153,8 @@ class Room{
    };
    if(this.ford){
      const n=FORD.themes.length,theme=this.game?(this.game.theme+1+Math.floor(this.random()*(n-1)))%n:Math.floor(this.random()*n);
-     this.game=new FordBattle(seed(),theme,emit);
+     const spicy=!!this.game?.spicy;
+     this.game=new FordBattle(seed(),theme,emit);this.game.spicy=spicy;
    }else this.game=new Battle(stage,1,0,emit,true,seed(),this.escort,{split:this.random()>=.5});
    this.dirty=true;
  }

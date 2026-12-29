@@ -4,7 +4,7 @@ const FORD={
   lanes:[245,514],river:720,divider:379,edge:616,far:932,
   ready:6,interval:26,waves:6,rapid:104,regen:2.15,link:3.6,
   egg:1350,post:780,camp:1480,hand:4,
-  themes:[['风车溪谷',0],['樱花浅滩',1],['蜂蜜河湾',13],['雪松湖畔',11]]
+  themes:[['风车溪谷',0],['樱花浅滩',1],['蜂蜜河湾',13],['雪松湖畔',11],['星灯夜市',12]]
 };
 function fordLane(y){return +(y>=FORD.divider)}
 const FORD_CARDS=[
@@ -24,7 +24,11 @@ const FORD_CARDS=[
  ['bee','采蜜队',3,'小队',69,104,54,24,.79,'三位轻巧的宝宝一同快跑，包围单个敌人。',{count:3}],
  ['tea','回春茶',2,'法术',0,0,147,145,0,'为圈内所有宝宝回血，也能修复 75 点堡垒耐久。',{spell:'tea'}],
  ['water','泡泡枪',3,'减速',157,62,172,31,.85,'水珠能减速，给后排队友留出反击时间。',{slow:true}],
- ['forge','熔炉屋',5,'驻守',490,0,202,84,1.68,'原地守 28 秒，喷出的火球能炸开一片。',{post:true,splash:87}]
+ ['forge','熔炉屋',5,'驻守',490,0,202,84,1.68,'原地守 28 秒，喷出的火球能炸开一片。',{post:true,splash:87}],
+ ['train','咚咚列车',4,'冲阵',337,93,63,49,1.02,'每跑 150 步蓄满冲劲，下次攻击撞退小猪并造成范围伤害。',{rush:true}],
+ ['camera','小摄影师',3,'标记',134,59,193,31,.94,'拍照标记 2.6 秒，你的搭档打中被标记的菜猪会多造成 32% 伤害。',{expose:true}],
+ ['fan','呼呼风',2,'法术',0,0,136,29,0,'吹退圈内菜猪并短暂减速，猪王只会后退一小步。',{spell:'wind'}],
+ ['lantern','提灯使',3,'送礼',196,70,148,34,.89,'第一次到达河心时，送给搭档 1 点甘露，给周围宝宝 26 点护盾。',{gift:true}]
 ].map(([id,name,cost,role,hp,speed,range,power,delay,tip,props],k)=>({
  k,id,name,cost,role,hp,speed,range,power,delay,tip,skin:id==='bee'?10:TYPES[id],lead:id==='bee',...props
 }));
@@ -32,7 +36,8 @@ const FORD_CARDS=[
 const FORD_DECKS=[
  {name:'冲锋队',desc:'护盾开路，火力跟上',cards:[2,1,3,7,0,5,11,8]},
  {name:'支援队',desc:'治疗稳线，闪电清群',cards:[10,14,4,8,9,6,1,13]},
- {name:'游击队',desc:'小队快攻，前哨守桥',cards:[0,12,11,7,15,5,2,13]}
+ {name:'游击队',desc:'小队快攻，前哨守桥',cards:[0,12,11,7,15,5,2,13]},
+ {name:'巡游队',desc:'灯使送礼，拍照配合冲阵',cards:[16,17,19,18,1,2,6,8]}
 ];
 function validFordDeck(a){
  return Array.isArray(a)&&a.length===8&&new Set(a).size===8&&

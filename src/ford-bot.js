@@ -6,11 +6,13 @@ class FordPartner{
  decide(g){
    const who=this.seat,p=g.players[who];
    if(g.finished||g.play==='pick'||p.lock>0||p.nectar<2)return null;
+   const roll=festivalPath(g);
    const allies=g.units.filter(u=>u.owner!==2),pigs=g.units.filter(u=>u.owner===2);
    const pressure=[0,1].map(l=>{
      const ward=g.towers[l+1],camp=g.towers[l+3],b=g.bonds[l];
      let danger=(l===who?28:0)+(!ward.hp?78:0)+(camp.hp?30:0);
      if(this.call===l&&this.until>g.time)danger+=365;
+     if(roll?.lane===l&&(!b.left||b.owner!==who))danger+=620;
      if(b.left>0&&b.owner!==who)danger+=115;
      for(const u of pigs)if(u.lane===l)danger+=(1.5-u.x/1350)*u.hp+u.king*800;
      for(const u of allies)if(u.lane===l)danger-=u.hp*.63+(!u.post?45:3);
@@ -22,7 +24,7 @@ class FordPartner{
    const front=friends.some(u=>!u.post&&u.hp>=160&&u.x>325);
    const right=g.towers[3+lane].hp?FORD.edge:FORD.far;
    const y=FORD.lanes[lane],x=threat[0]?.x??1410;
-   if(p.nectar<4&&!threat.some(u=>u.x<620)&&!g.bonds[lane].left&&g.prep<1)return null;
+   if(p.nectar<4&&!roll&&!threat.some(u=>u.x<620)&&!g.bonds[lane].left&&g.prep<1)return null;
    let best=0,order=null;
    for(let slot=0;slot<4;slot++){
      const k=p.deck[slot],card=FORD_CARDS[k];
@@ -42,6 +44,7 @@ class FordPartner{
        }
        score=effect/3-28;
        if(card.spell==='ice'&&!friends.length&&x>480)score=0;
+       if(card.spell==='wind')score=x<495||threat.length>2?Math.min(78,threat.length*17+23):0;
        if(score<18)continue;
      }else if(card.post){
        if(friends.some(t=>t.post)||x>900)continue;
@@ -62,7 +65,25 @@ class FordPartner{
    }
    return order;
  }
+ lights(g){
+   if(g.lights!==LANTERN.need||g.play!=='wave'||g.dragon)return;
+   if(g.invite){
+     if(g.invite.owner!==this.seat&&g.invite.left<LANTERN.reply-.75)
+       g.act(this.seat,{op:'light',lane:g.invite.lane});
+     return;
+   }
+   if(g.time<(this.nextLight||0))return;
+   const weights=[0,0];
+   for(const u of g.units)if(u.owner===2)weights[u.lane]+=u.king?6:u.x<460?2.2:u.x<890?1.15:.63;
+   const roll=festivalPath(g);
+   if(roll&&roll.left<4)weights[roll.lane]+=3;
+   if(Math.max(...weights)>4.5){
+     g.act(this.seat,{op:'light',lane:+(weights[1]>weights[0])});
+     this.nextLight=g.time+17;
+   }
+ }
  step(g){
+   this.lights(g);
    if(this.wait>0){this.wait-=STEP;return}
    const cmd=this.decide(g);
    if(!cmd){this.wait=.38;return}

@@ -298,6 +298,10 @@ async function action(key){
  if(a.startsWith('ford')){fordAction(a,n);return}
  switch(a){
  case 'sound':toggleSound();return;
+ case 'sky':profile.dayScene=!profile.dayScene;storePrefs();showHome();return;
+ case 'album':menuFord=true;fairAlbum();return;
+ case 'postcard':fairPostcard(n);return;
+ case 'savePrint':fairSave(n);return;
  case 'lobby':lobby();return;
  case 'digit':enterDigit(value);return;
  case 'create':case 'join':case 'nearby':connectRoom(a);return;
@@ -314,6 +318,7 @@ async function action(key){
  case 'home':showHome();return;
  case 'pref':
    if(value==='audio')toggleSound();else{prefs[value]=!prefs[value];storePrefs();updateAudio()}
+   $('game').classList.toggle('less-motion',!!prefs.reduce);
    if(modal==='settings')settingsMenu();else pauseMenu();return;
  case 'full':
    try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
@@ -377,7 +382,7 @@ async function action(key){
        if(game.perkId===12&&!game.meal&&!game.wave){game.meal=true;game.players[0].gold+=90}
        game.updateAura();saveGame();
      }
-     renderHUD();drawScene();
+     if(!game.ford){renderHUD();drawScene()}
    }
    wardrobe();return;
  case 'go':go();return;
@@ -408,7 +413,12 @@ function keyPress(e){
    else if(k==='p'||k===' '){e.preventDefault();fordPause()}
    else if(k==='b')fordAction('fordRules');
    else if(k==='enter'&&game.play==='pick'&&!e.target.matches('button')&&fordEdit<0)fordAction('fordReady');
-   else if((k==='arrowup'||k==='arrowdown')&&game.play!=='pick'){e.preventDefault();fordAction('fordPing',+(k==='arrowdown'))}
+   else if(k==='l'&&game.play==='wave')fordAction(game.invite?.owner===me?'fordWithdraw':game.invite?'fordSignal':'fordLight');
+   else if(k==='e'&&game.play!=='pick')fordAction('fordTalk');
+   else if((k==='arrowup'||k==='arrowdown')&&game.play!=='pick'){
+     e.preventDefault();const answer=fairMode||game.invite&&game.invite.owner!==me;
+     fordAction(answer?'fordLaunch':'fordPing',+(k==='arrowdown'));
+   }
    return;
  }
  if(k==='escape'){
@@ -582,7 +592,7 @@ function loop(now){
 }
 async function boot(){
  setGeometry();migrateSave();menuHero=Number.isInteger(profile.hero)&&HERO[profile.hero]&&unlocked(profile.hero)?profile.hero:0;
- const cover=new Image();cover.src=COVER;
+ const cover=new Image();cover.src=profile.dayScene?COVER:fairURL(5);
  await Promise.all([cover.decode(),Art.load()]);
  setupInput();showHome();$('intro').hidden=true;
  const code=new URLSearchParams(location.hash.slice(1)).get('room');

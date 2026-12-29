@@ -1,8 +1,8 @@
 // Authoritative cooperative battle. Both seats are allies on the west bank.
 // Mobile figures belong to a lane. Projectile and spell circles can cross it.
-const FORD_FX={drop:0,shot:1,hit:2,snow:3,fire:4,heal:5,shield:6,bond:7,flag:8,break:9,down:10,arc:11,alarm:12,crown:13,boom:14};
+const FORD_FX={drop:0,shot:1,hit:2,snow:3,fire:4,heal:5,shield:6,bond:7,flag:8,break:9,down:10,arc:11,alarm:12,crown:13,boom:14,invite:15,dragon:16,block:17,crash:18,react:19,gust:20,photo:21,gift:22,rush:23};
 function fordPlayer(i){
- return {look:i,deck:FORD_DECKS[i].cards.slice(),ready:false,nectar:7,played:0,damage:0,healed:0,links:0,ping:0,lock:0};
+ return {look:i,deck:FORD_DECKS[i].cards.slice(),ready:false,nectar:7,played:0,damage:0,healed:0,links:0,ping:0,lock:0,emote:0,asked:0};
 }
 function fordTower(k,x,y,max){
  return {id:k+1,x,y,k,lane:(k-1)%2,hp:max,max,cd:0,hit:0,owner:k<3?-1:2,tower:true};
@@ -23,6 +23,22 @@ function fordEnvelope(g,k,pt){
    .some(([x,y,w,h])=>pt.x>=x&&pt.x<=x+w&&pt.y>=y&&pt.y<=y+h);
  return {lane,ok};
 }
+// A drag preview and the authoritative cast use identical target rules.
+function fordIntent(g,who,k,point){
+ const card=FORD_CARDS[k],p=g.players[who],x=num(point.x),y=num(point.y);
+ const {lane,ok}=fordEnvelope(g,k,{x,y});
+ const plan={x,y,lane,targets:[],error:'',link:g.bonds[lane].owner===1-who&&g.bonds[lane].left>0};
+ if(!ok)plan.error=card.spell?'请把法术放在战场内':'沿亮起的草地出兵，拆掉猪哨塔就能过河';
+ else if(card.spell){
+   const allies=card.spell==='tea';
+   plan.targets=g.units.concat(g.towers).filter(t=>t.hp>0&&(t.owner!==2)===allies&&
+     near(t,plan,card.range+g.radius(t))&&(allies?t.hp<t.max:card.spell==='fire'||!t.tower));
+   if(!plan.targets.length)plan.error=allies?'圈内没有受伤的宝宝或堡垒':'对准菜猪再施放';
+ }else if(g.units.filter(u=>u.owner===who&&u.hp>0).length+(card.count||1)>18)plan.error='场上宝宝已满';
+ else if(card.post&&g.towers.concat(g.units).some(t=>t.hp>0&&(t.tower||t.post)&&near(t,plan,67)))plan.error='和其他建筑留一点距离';
+ if(p.nectar+1e-6<card.cost)plan.error='还差 '+Math.ceil(card.cost-p.nectar)+' 点甘露';
+ return plan;
+}
 class FordBattle{
  constructor(seed,theme=0,fx=()=>{}){
    this.ford=true;this.duo=true;this.seed=seed;this.theme=theme;this.fx=fx;
@@ -32,7 +48,7 @@ class FordBattle{
    for(let i=0;i<4;i++)this.towers.push(fordTower(i+1,i<2?308:1194,FORD.lanes[i%2],i<2?FORD.post:FORD.camp));
    this.bonds=[0,1].map(()=>({owner:-1,left:0,rally:0}));
    this.schedule=fordWaves(seed);this.queue=this.schedule.waves.flatMap(w=>w.rows);this.pointer=0;
-   this.boss=0;this.anger=0;this.elapsed=0;
+   this.boss=0;this.anger=0;this.elapsed=0;startFestival(this);
  }
  get stage(){return FORD.themes[this.theme][1]}
  get name(){return FORD.themes[this.theme][0]}
@@ -59,6 +75,7 @@ class FordBattle{
      if(this.players.every(a=>a.ready))this.play='ready';
      return '';
    }
+   if(['scenery','spicy','react','withdraw','light'].includes(c.op))return festivalAct(this,who,c);
    if(this.play==='pick')return '先选好卡组再准备';
    if(c.op==='ping'){
      if(![0,1].includes(c.lane))return '请选择上桥或下桥';
@@ -71,26 +88,23 @@ class FordBattle{
    if(p.lock>0)return '稍等一下再出牌';
    if(p.nectar+1e-6<card.cost)return '甘露不足';
    if(!Number.isFinite(c.x)||!Number.isFinite(c.y))return '请选择战场内的位置';
-   const x=num(c.x),y=num(c.y);
-   const {lane,ok}=fordEnvelope(this,k,{x,y});
-   if(!ok)return card.spell?'请把法术放在战场内':'沿亮起的草地出兵，拆掉猪哨塔就能过河';
+   const {x,y,lane,targets,error}=fordIntent(this,who,k,c);
+   if(error)return error;
    if(card.spell){
      const allies=card.spell==='tea',range=card.range;
-     const targets=[...this.units,...this.towers].filter(t=>t.hp>0&&(t.owner!==2)===allies&&near(t,{x,y},range+this.radius(t))&&
-       (allies?t.hp<t.max:card.spell!=='ice'||!t.tower));
-     if(!targets.length)return allies?'圈内没有受伤的宝宝或堡垒':'对准菜猪再施放';
-     this.show(allies?FORD_FX.heal:card.spell==='ice'?FORD_FX.snow:FORD_FX.fire,{x,y},{owner:who,r:range});
+     this.show(allies?FORD_FX.heal:card.spell==='ice'?FORD_FX.snow:card.spell==='wind'?FORD_FX.gust:FORD_FX.fire,{x,y},{owner:who,r:range});
      for(const t of targets){
        if(allies)this.mend(t,t.tower?75:card.power,who);
        else{
          if(card.spell==='ice')t.ice=Math.max(t.ice,t.king?.82:3.2);
-         this.hurt(t,card.power*(t.tower?.5:1),who,true);
+         if(card.spell==='wind'){
+           t.x=Math.min(1384,t.x+(t.king?24:143));t.slow=Math.max(t.slow,1.7);
+         }
+         this.hurt(t,card.power*(t.tower?.5:1),who,true,true);
        }
      }
    }else{
      const count=card.count||1;
-     if(this.units.filter(u=>u.owner===who&&u.hp>0).length+count>18)return '场上宝宝已满';
-     if(card.post&&this.towers.concat(this.units).some(t=>t.hp>0&&(t.tower||t.post)&&near(t,{x,y},67)))return '和其他建筑留一点距离';
      this.show(FORD_FX.drop,{x,y},{owner:who,kid:k});
      for(let i=0;i<count;i++){
        const offset=(i-(count-1)/2)*43,dy=cap(y+offset,FORD.lanes[lane]-108,FORD.lanes[lane]+106);
@@ -101,23 +115,25 @@ class FordBattle{
        }
      }
    }
+   p.nectar=Math.max(0,p.nectar-card.cost);
    const b=this.bonds[lane];
    if(b.left>0&&b.owner===1-who){
      b.owner=-1;b.left=0;b.rally=4.5;
      for(const s of this.players)s.links++;
      this.show(FORD_FX.bond,{x:715,y:FORD.lanes[lane]},{lane});
+     festivalLink(this,lane);
    }else if(b.rally<=0){b.owner=who;b.left=FORD.link}
-   p.nectar=Math.max(0,p.nectar-card.cost);p.played++;p.lock=.27;
+   p.played++;p.lock=.27;
    p.deck=fordQueue(p.deck,slot);
    this.clean();return '';
  }
  actor(k,owner,lane,x,y,stats,track=null){
    const pig=owner===2,id=++this.serial;
-   const max=num(stats.hp*(pig&&k!==8?1.10+.078*(this.wave-1):1));
+   const max=num(stats.hp*(pig&&k!==8?1.10+.078*(this.wave-1):1)*(pig?(this.spicy?1.32:1.07):1));
    const post=!!stats.post;
    const u={id,k,owner,lane,x,y,max,hp:max,cd:0,hit:0,age:0,march:0,wind:0,ice:0,slow:0,shield:0,boost:0,
      dir:pig?-1:1,track:track??cap(num((y-FORD.lanes[lane])/39),-1,1),
-     post,king:pig&&k===8,shots:0,turn:0,ability:1.3,walk:0};
+     post,king:pig&&k===8,shots:0,turn:0,ability:1.3,walk:0,marks:[0,0],runup:0,delivered:0};
    this.units.push(u);return u;
  }
  spawn(skin,lane,track,x=1380,small=false){
@@ -133,9 +149,9 @@ class FordBattle{
    t.hp+=heal;if(who===0||who===1)this.players[who].healed+=heal;
    this.show(FORD_FX.heal,t,{r:30});
  }
- hurt(t,amount,who,ignore=false){
+ hurt(t,amount,who,ignore=false,marked=false){
    if(t.hp<=0||(who===2)===(t.owner===2))return;
-   let n=Math.max(1,num(amount));
+   let n=Math.max(1,num(amount*(marked&&t.marks?.[who]>0?1.32:1)));
    if(t.shield>0){
      const blocked=Math.min(t.shield,n);
      t.shield-=blocked;n-=blocked;
@@ -169,9 +185,17 @@ class FordBattle{
  hitUnit(a,t,stats){
    const pig=a.owner===2,skill=stats.trait,owner=a.owner;
    let dmg=stats.power;
-   if(pig)dmg*=a.mini?.48:1+.055*(this.wave-1);
+   if(pig)dmg*=a.mini?.48:(this.spicy?1.20:1.05)+.055*(this.wave-1);
    if(a.king&&this.anger)dmg*=1.4;
    if(t.tower&&stats.siege)dmg*=stats.siege;
+   if(stats.expose&&t.owner===2&&!t.tower){
+     t.marks[1-owner]=2.6;this.show(FORD_FX.photo,t,{owner});
+   }
+   const rush=stats.rush&&a.runup>=150;
+   if(rush){
+     a.runup=0;dmg*=1.62;
+     this.show(FORD_FX.rush,t,{owner});
+   }
    if(stats.punch&&a.shots%3===0){
      dmg*=2;if(!t.tower&&!t.king)t.x=Math.min(1388,t.x+42);
    }
@@ -179,10 +203,14 @@ class FordBattle{
    if((stats.slow||skill==='snare')&&!t.tower)t.slow=t.king?.52:1.46;
    if(stats.range>100||stats.arc)this.fire(a,t,stats.arc?1:0);
    else this.show(FORD_FX.hit,t,{owner});
-   const splash=stats.splash||(a.king?92:skill==='stomp'?80:0);
+   const splash=rush?83:stats.splash||(a.king?92:skill==='stomp'?80:0);
    if(splash){
      this.show(FORD_FX.boom,t,{r:splash,owner});
-     for(const z of this.units)if(z!==t&&(z.owner===2)!==pig&&z.hp>0&&near(t,z,splash))this.hurt(z,dmg*.74,owner);
+     for(const z of this.units)if(z!==t&&(z.owner===2)!==pig&&z.hp>0&&near(t,z,splash)){
+       this.hurt(z,dmg*.74,owner,false,!pig);
+       if(rush&&!z.king)z.x=Math.min(1384,z.x+38);
+     }
+     if(rush&&!t.king&&!t.tower)t.x=Math.min(1384,t.x+67);
    }
    if(stats.arc){
      let z=t;
@@ -190,10 +218,10 @@ class FordBattle{
      for(let i=0;i<2;i++){
        others.sort((u,v)=>dist2(z,u)-dist2(z,v));
        const next=others.shift();if(!next||!near(z,next,121))break;
-       this.fire(z,next,1);this.hurt(next,dmg*.74,owner,true);z=next;
+       this.fire(z,next,1);this.hurt(next,dmg*.74,owner,true,true);z=next;
      }
    }
-   this.hurt(t,dmg,owner,!!stats.pierce);
+   this.hurt(t,dmg,owner,!!stats.pierce,!pig);
  }
  attackTower(a){
    if(!a.hp)return;
@@ -233,7 +261,15 @@ class FordBattle{
    const lane=u.lane,line=FORD.lanes[lane],dir=pig?-1:1;
    u.walk=0;
    for(const key of ['hit','wind','ice','slow','boost','ability'])u[key]=Math.max(0,u[key]-STEP);
+   if(pig)for(let i=0;i<2;i++)u.marks[i]=Math.max(0,u.marks[i]-STEP);
    if(u.ice>0||u.age<.29)return;
+   if(stats.gift&&!u.delivered&&u.x>=FORD.river){
+     u.delivered=1;
+     const recipient=this.players[1-u.owner];
+     recipient.nectar=Math.min(10,recipient.nectar+1);
+     for(const v of this.units)if(v.owner!==2&&v.hp>0&&near(u,v,153))v.shield=Math.max(v.shield,26);
+     this.show(FORD_FX.gift,u,{owner:1-u.owner});
+   }
    if(u.post&&u.age>=(stats.id==='forge'?28:24)){u.hp=0;this.show(FORD_FX.down,u);return}
    if(pig)this.pigSkill(u,stats.trait);
    const pace=(u.slow>0?.57:1)*(u.boost>0?1.26:!pig&&this.bonds[lane].rally>0?1.35:1);
@@ -285,6 +321,7 @@ class FordBattle{
    if(u.king&&u.age>32)step*=1.6;
    const dx=(tx-u.x)*step/distance,dy=(ty-u.y)*step/distance;
    u.x+=dx;u.y+=dy;u.walk=1;u.march+=step;
+   if(stats.rush)u.runup=Math.min(150,u.runup+step);
    if(Math.abs(dx)>.02)u.dir=Math.sign(dx);
    if(Math.abs(u.x-720)<100)u.y=cap(u.y,line-48,line+48);
  }
@@ -312,6 +349,7 @@ class FordBattle{
    if(this.finished||this.play==='pick')return;
    for(const p of this.players){
      p.ping=Math.max(0,p.ping-STEP);p.lock=Math.max(0,p.lock-STEP);
+     p.emote=Math.max(0,p.emote-STEP);p.asked=Math.max(0,p.asked-STEP);
      p.nectar=Math.min(10,p.nectar+STEP*(this.rapid?2:1)/FORD.regen);
    }
    for(const b of this.bonds){
@@ -327,6 +365,7 @@ class FordBattle{
    while(this.pointer<this.queue.length&&this.queue[this.pointer].time<=this.time){
      const q=this.queue[this.pointer++];this.spawn(q.skin,q.lane,q.track);
    }
+   festivalStep(this);
    for(const t of this.towers)this.attackTower(t);
    const active=this.units.length;
    for(let i=0;i<active;i++)this.tickUnit(this.units[i]);

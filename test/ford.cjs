@@ -22,9 +22,9 @@ test('two allied seats opt in independently and cannot exchange decks after the 
 });
 test('every card is illustrated, preset and custom deck limits and fixed-slot cycling',()=>{
  for(const c of FORD_CARDS)assert.ok((c.lead?HERO:TOWERS)[c.skin]);
- assert.equal(FORD_CARDS.length,16);
+ assert.equal(FORD_CARDS.length,20);
  for(const d of FORD_DECKS)assert.ok(validFordDeck(d.cards));
- for(const deck of [null,[0,0,1,2,3,4,5,6],[0,1,2,3,4,5,6,16],[0,1,2,3,4,5,6,'7'],[0,1,2,7,8,9,13,15]])assert.equal(validFordDeck(deck),false);
+ for(const deck of [null,[0,0,1,2,3,4,5,6],[0,1,2,3,4,5,6,20],[0,1,2,3,4,5,6,'7'],[0,1,2,7,8,9,13,15]])assert.equal(validFordDeck(deck),false);
  const deck=FORD_DECKS[0].cards;
  let next=deck;
  for(let i=0;i<5;i++){

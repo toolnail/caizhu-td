@@ -2,8 +2,11 @@
 // fort foundations and vertical stream all use the simulation's coordinates.
 function fordCanvas(id){
  const surface=$(id);
- surface.width=num((W+2*outer)*resolution);surface.height=num(H*resolution);
- const c=surface.getContext('2d');c.scale(resolution,resolution);c.translate(outer,0);
+ const moving=id==='fordWorld';
+ const raster=moving&&fordEconomy?cap(resolution*.82,.86,1.28):resolution;
+ surface.width=num((W+2*outer)*raster);surface.height=num(H*raster);
+ const c=surface.getContext('2d');c.scale(raster,raster);c.translate(outer,0);
+ if(moving)c.poseScale=raster;
  c.lineCap=c.lineJoin='round';c.imageSmoothingQuality='high';return c;
 }
 function fordBox(c,x,y,w,h,r,col,stroke='',weight=2){
@@ -13,126 +16,53 @@ function fordBox(c,x,y,w,h,r,col,stroke='',weight=2){
  if(col){c.fillStyle=col;c.fill()}
  if(stroke){c.strokeStyle=stroke;c.lineWidth=weight;c.stroke()}
 }
-function fordWaterX(y){return 719+19*sin(y/50)+9*sin(y/107)}
-function fordStream(c,r){
- const bend=(color,w,off=0)=>{
-   c.beginPath();
-   for(let y=-86;y<946;y+=6)c.lineTo(fordWaterX(y)+off,y);
-   c.lineWidth=w;c.strokeStyle=color;c.stroke();
- };
- bend('#566d48',157);bend('#9aac6e',152);bend('#ddbc7a',142);
- bend('#f9db97',138);bend('#488b85',130);bend('#68c0bf',122);
- bend('#7bd5cf',105);bend('#68c6c6',72);bend('#6acac7',37);
- for(let j=0;j<124;j++){
-   const y=63+r()*610,x=fordWaterX(y),s=(r()>.5?1:-1);
-   if(j%5===0){
-     const rx=r()*8+4;
-     oval(c,x+66*s,y,rx,rx*.66,'#dbd49c','#716945',1.6);
-     oval(c,x+64*s,y-3,rx*.77,rx*.39,'#fff1c9');
-   }else oval(c,x+(r()-.5)*115,y,2+r()*10,.85+r(),'#dcfff898');
+// Map art is embedded for offline APKs. Only decode the chosen landscape,
+// and draw it once. The play area never stretches on ultra-wide devices.
+const fairURLs=[];
+function fairURL(k){
+ if(!fairURLs[k]){
+   const raw=atob(FAIR_ART[k]),data=new Uint8Array(raw.length);
+   for(let i=0;i<data.length;i++)data[i]=raw.charCodeAt(i);
+   fairURLs[k]=URL.createObjectURL(new Blob([data],{type:'image/webp'}));
+   FAIR_ART[k]=null;
  }
- for(const [x,y,scale] of [[748,110,.65],[691,340,.81],[687,369,.6],[762,407,.9],[680,590,.68],[725,614,.84]]){
-   localDraw(c,x,y,scale,()=>{
-     pathInk(c,'M2 0L15 -8C42 7 6 21 -16 9Q-34 -2 -19 -12Q-1 -19 10 -10Z','#7ab854','#407363',2);
-     pathInk(c,'M-17 -6Q-10 -12 2 -11',null,'#def189',2.3);
-     if(scale>.8){
-       for(const a of [-.93,-.48,0,.48,.93])oval(c,9*sin(a),-2-9*cos(a),5.1,11,'#ffced0','#a55055',1.2,a);
-       oval(c,0,0,5,3,'#ffda68','#9b7433',1.3);
-     }
-   });
- }
+ return fairURLs[k];
 }
-function fordBridge(c,x,y,rand){
- const wood='#6f4124',rim='#6c4e30';
- localDraw(c,x,y,1,()=>{
-   fordBox(c,-114,-53,228,137,15,'#265f514a');
-   fordBox(c,-114,-65,228,132,13,'#a26535',rim,3.3);
-   for(let i=0;i<9;i++){
-     const dx=-108+i*24,h=119+rand()*5;
-     fordBox(c,dx,-h*.5+1,24,h+1,3,'#a26843',wood,2.1);
-     fordBox(c,dx,-h*.5-2,24,h-4,4,['#f5c787','#ebb875','#f2bf7a'][i%3],wood,1.9);
-     line(c,[[dx+4,-53],[dx+4,50]],'#ffda99',2.3);
-     for(let j=0;j<4;j++){
-       const u=dx+6+rand()*13,v=(rand()-.5)*83;
-       line(c,[[u,v],[u+1,v+rand()*16]],'#99552555',1.2);
-     }
-     if(i%3===1)oval(c,dx+12,(rand()-.5)*60,3,6,'','#bf824e9e',1.6);
-   }
-   for(const s of [-1,1]){
-     const ty=63*s;
-     for(let j=-1;j<=0;j++)localDraw(c,j*107,ty-15,1,()=>{
-       pathInk(c,'M0 0 Q50 20 107 0',null,wood,8);
-       pathInk(c,'M0 -1 Q50 19 107 -1',null,'#efc782',3.9);
-     });
-     for(let i=-1;i<=1;i++){
-       const dx=i*107;
-       fordBox(c,dx-9,ty-18,18,29,6,'#ae7042',wood,2.8);
-       line(c,[[dx-4,ty-11],[dx-4,ty+4]],'#e6a669',2.8);
-       oval(c,dx,ty-17,11,6.7,'#ffe095',wood,2.3);oval(c,dx,ty-17,5.2,3,'','#b56934',1.6);
-       if(i!==0)fordBox(c,dx-10,ty-9,20,6,3,i<0?'#5bccc7':'#fb8565',rim,1.4);
-     }
-   }
- });
-}
+let fordPainting=null,fordPaintKey=-1;
 function fordGround(g){
- const c=fordCanvas('fordLand');
+ const c=fordCanvas('fordLand'),k=g.theme;
  fordCanvas('fordWorld');
- const rand=rngSeed(g.seed^0x930ad),palette=LAND[STAGES[g.stage].biome];
- meadow(c,null,rand,palette);
- // Clipped sod patches break up the wash without implying a placement grid.
- for(let j=0;j<8;j++)for(let i=-3;i<20;i++){
-   const x=72+i*87,y=66+j*84;
-   if((j+i)%2===0)fordBox(c,x,y,86,83,5,'#fffed719');
-   if(rand()>.32)tuft(c,x+rand()*84,y+rand()*83,.43+rand()*.41,palette[5]+'85');
-   else oval(c,x+rand()*80,y+rand()*80,6,2.4,'#fff3bf94');
+ $('ford').dataset.scene=k;
+ if(k!==fordPaintKey){
+   fordPaintKey=k;fordPainting=new Image();
+   fordPainting.src=fairURL(k);
  }
- for(const lane of [0,1]){
-   const y=FORD.lanes[lane],s=lane?-1:1;
-   const d='M109 382 Q142 '+(y+8*s)+' 298 '+(y+9)+' C433 '+(y+13)+' 498 '+(y-7)+' 633 '+y+
-    ' L845 '+y+' C966 '+(y+6)+' 1077 '+(y+15)+' 1188 '+(y+6)+' Q1300 '+y+' '+(1540+outer)+' '+y;
-   const p=new Path2D(d);
-   for(const [width,col,dy] of [[117,'#47603b32',6],[109,palette[3],0],[104,'#ffedba',0],[94,palette[2],0]]){
-     c.save();c.translate(0,dy);c.lineWidth=width;c.strokeStyle=col;c.stroke(p);c.restore();
+ const img=fordPainting;
+ const paint=()=>{
+   if(img!==fordPainting)return;
+   const w=img.naturalWidth,h=img.naturalHeight;
+   // The two painted crossings correspond to (720,245) and (720,514).
+   // Crop on a small screen and expand the far edge scenery on a wide one.
+   const belt=208,wings=outer+100;
+   const sx=w*belt/1656;
+   c.drawImage(img,sx,0,w-2*sx,h,100,0,W-200,H);
+   c.drawImage(img,0,0,sx+.45,h,-outer,0,wings+.5,H);
+   c.drawImage(img,w-sx-.45,0,sx+.45,h,W-100-.5,0,wings+.5,H);
+   const shade=c.createLinearGradient(0,0,0,H);
+   shade.addColorStop(0,'#14213b62');shade.addColorStop(.22,'#14213b00');
+   shade.addColorStop(.67,'#331e2000');shade.addColorStop(.86,'#331e207a');
+   c.fillStyle=shade;c.fillRect(-outer,0,W+2*outer,H);
+   for(const y of FORD.lanes){
+     for(const dx of [-1,1])for(let n=0;n<2;n++){
+       const x=720+dx*(188+n*17);
+       routeArrow(c,x,y+4,dx>0?PI:0,dx>0?'#ac502851':'#29806361',.82);
+     }
    }
-   for(let i=0;i<112;i++){
-     const x=233+rand()*(1200+outer),z=y+(rand()-.42)*78;
-     if(i%4)oval(c,x,z,2+rand()*4,1+rand()*2,'#97502025');
-     else fordBox(c,x,z,14+rand()*15,6+rand()*6,5,'#fff4c995','#c48b4937',1.1);
-   }
-   for(const x of [434,539,915,1027,1330])for(let j=0;j<2;j++)routeArrow(c,x+j*18,y+5,x<700?0:PI,x<700?'#68977481':'#cf6e518a',.92);
- }
- fordStream(c,rand);
- for(const y of FORD.lanes)fordBridge(c,720,y,rand);
- const forest=[14,20,15,18][g.theme],shrubs=[16,24,25,21][g.theme];
- const props=[
-  [25,168,180,forest],[119,162,87,shrubs],[428,148,97,forest],[575,146,78,shrubs],[560,126,99,forest],
-  [880,157,112,forest],[819,149,55,shrubs],[1017,129,79,shrubs],[1394,147,134,forest],[1327,165,70,shrubs],
-  [412,410,102,forest],[361,413,61,shrubs],[570,411,57,23],[600,392,74,shrubs],
-  [914,411,107,forest],[974,418,70,shrubs],[1112,402,68,shrubs],[1281,427,119,forest],[1355,427,88,shrubs],
-  [5,613,202,forest],[81,618,104,shrubs],[220,658,108,forest],[453,660,81,shrubs],[575,658,106,forest],
-  [846,660,118,forest],[902,652,71,shrubs],[1105,663,92,shrubs],[1337,662,107,shrubs],[1411,651,140,forest]
- ];
- for(let x=48;x<outer+84;x+=97){
-   for(const a of [-x,W+x]){
-     for(const y of [186,415,649])props.push([a,y-17+rand()*32,115+rand()*60,rand()>.28?forest:shrubs]);
-   }
- }
- for(const [x,y,h,k] of props.sort((a,b)=>a[1]-b[1])){
-   shadow(c,x,y-8,h*.28);Art.paint(c,'f'+k,x,y-h*.48,h,rand()>.5?-1:1);
- }
- for(let j=0;j<97;j++){
-   const x=rand()*(W+2*outer)-outer;if(Math.abs(x-720)<120)continue;
-   const y=[154,344,419,604][j%4]+rand()*18;
-   if(j%4===2||j%4===1)tuft(c,x,y,.64,palette[5]+'c6');
-   if(rand()>.6)daisy(c,x,y,.47+rand()*.4,palette[4]);
- }
- // Fences and miniature pennants mark each team's bank.
- for(let i=0;i<2;i++){
-   const x=i?1178:270,y=391;
-   for(let j=0;j<2;j++){
-     fordBox(c,x-56,y-17+j*13,115,8,4,'#e7b46a','#84522b',2);
-   }
-   for(const dx of [-49,0,49])fordBox(c,x+dx-6,y-27,12,35,5,'#ffe19b','#84522b',2.3);
+ };
+ if(img.complete&&img.naturalWidth)paint();
+ else{
+   c.fillStyle='#224856';c.fillRect(-outer,0,W+2*outer,H);
+   img.onload=paint;
  }
 }
 function fordBanner(c,x,y,pig,time){
@@ -198,7 +128,8 @@ function fordTowerInk(c,t,g,time){
    }else if(pig){
      Art.paint(c,'e'+(t.lane?2:6)+'_0',0,-101+sin(time*3)*1.2,110);
    }else{
-     localDraw(c,0,-95,.88,()=>{
+     if(fordEconomy)Art.paint(c,'b'+g.players[t.lane].look,0,-93+sin(time*2+t.k)*1.6,94,-1);
+     else localDraw(c,0,-95,.88,()=>{
        c.scale(-1,1);dressedBaby(c,g.players[t.lane].look,{lead:true,clock:time,phase:t.k,still:prefs.reduce,small:true});
      });
    }

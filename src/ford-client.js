@@ -1,9 +1,9 @@
 // The same room, events, draft and input paths run when the other seat
 // is a computer. Only the scheduling and transport differ in local practice.
 class FordPractice extends Coop{
- constructor(){
+ constructor(scene){
    super(false,true);this.practice=true;this.room=new Room(Math.random,false,true);
-   this.room.enter(0);this.room.enter(1);this.hostRound();
+   this.room.enter(0);this.room.enter(1);this.room.game.theme=FORD.themes[scene]?scene:LANTERN.night;this.hostRound();
  }
  hostRound(){
    this.partner=new FordPartner(1);this.acc=0;this.gap=0;
@@ -18,6 +18,7 @@ class FordPractice extends Coop{
    const err=this.room.command(0,{...c,seq:++this.seq,round:this.round});
    if(err)message(err,1.4,true);
    else if(c.op==='ping')this.partner.signal(c.lane,this.room.game);
+   else if(c.op==='spicy'&&!this.room.game.players[1].ready)this.room.game.act(1,{op:'ready',cards:FORD_DECKS[1].cards});
    this.push();
  }
  tick(dt){
@@ -30,7 +31,11 @@ class FordPractice extends Coop{
    if(this.gap>=.06||this.room.game.finished){this.gap=0;this.push()}
  }
 }
+// Keep the terrain, controls and hit-testing at native resolution. When
+// the renderer struggles for a sustained period, lighten just the moving layer.
+let fordMissed=0,fordEconomy=false,fordPrevDragon=0,fordPrevRoll=null;
 function fordCancel(){
+ fairHide();
  fordPick=-1;fordDrag=null;fordGuide=null;
  if(game?.ford&&game.play!=='pick'&&$('fcHand'))fordUpdate();
 }
@@ -45,6 +50,8 @@ function takeFord(connection,g,frame,changed,was){
  const opening=fresh||old.play==='pick'&&g.play!=='pick';
  me=connection.p;game=g;menuFord=true;
  if(fresh){
+   fairReset();
+   fordMissed=0;fordEconomy=false;fordPrevDragon=0;fordPrevRoll=null;
    $('home').hidden=true;$('battle').hidden=true;$('ford').hidden=false;
    $('game').classList.add('playing-ford');
    $('msg').hidden=true;toastUntil=endTime=0;barObserver?.disconnect();closeModal();
@@ -54,7 +61,11 @@ function takeFord(connection,g,frame,changed,was){
    fordGround(g);
    if(g.players[me].look!==menuHero)connection.later(()=>{if(net===connection&&!game?.finished)connection.send({op:'look',k:menuHero})},45);
  }else{
+   if(g.theme!==old.theme){fordGround(g);updateAudio()}
+   if(g.spicy!==old.spicy&&me===1)message(g.spicy?'房主开启加辣挑战，请重新确认':'房主切换普通挑战，请重新确认',1.9);
    fordPrevious=new Map(old.units.map(u=>[u.id,u]));
+   fordPrevDragon=old.dragon&&g.dragon&&g.duets===old.duets?old.dragon.age:0;
+   fordPrevRoll=old.resolved===g.resolved?festivalPath(old):null;
    fordInterval=cap(now-fordTime,34,147);
    if(!was&&net.online[1-me])message('同伴回来啦！',1.4);
  }
@@ -75,12 +86,12 @@ function takeFord(connection,g,frame,changed,was){
  for(const ev of frame.events)fordEvent(ev);
  if(g.finished&&(fresh||!old.finished)){
    if(modal)closeModal();
-   fordCancel();endTime=now+850;sound(g.play==='win'?'win':'lose');
+   fairHide();fairRecord(g);fordCancel();endTime=now+1100;sound(g.play==='win'?'win':'lose');
  }
  if(g.finished&&modal==='end'&&!net.practice)syncVotes();
 }
 function fordLoop(dt,now){
- if(net.practice&&modal)return;
+ if(modal&&(net.practice||game.finished&&modal==='end'))return;
  if(net.practice)net.tick(dt);
  if(game.play==='pick')return;
  if(net.bad)fordUpdate();
@@ -88,11 +99,15 @@ function fordLoop(dt,now){
  visual+=dt;
  for(const e of fordBursts)e.age+=dt;
  fordBursts=fordBursts.filter(e=>e.age<e.duration);
+ if(!fordEconomy&&!game.finished&&!document.hidden){
+   fordMissed=Math.max(0,fordMissed+(dt>.053?1:-.5));
+   if(fordMissed>=24){fordEconomy=true;fordCanvas('fordWorld');lastRender=0}
+ }
  if(now-lastRender>=(prefs.reduce?42:15)){fordDraw(now);lastRender=now}
 }
 function fordChoose(slot){
  if(!game?.ford||game.finished||game.play==='pick'||modal||slot<0||slot>3)return;
- fordPick=fordPick===slot?-1:slot;fordGuide=null;fordUpdate();sound('select');
+ fairHide();fordPick=fordPick===slot?-1:slot;fordGuide=null;fordUpdate();sound('select');
 }
 function fordPlace(point){
  if(fordPick<0||!game?.ford||game.finished||modal)return;
@@ -111,42 +126,49 @@ function fordDown(e,button){
  if(e.button===2){fordCancel();return}
  if(e.button!==0||game.play==='pick'||fordDrag)return;
  const key=button?.dataset.do||'',hand=key.startsWith('fordCard:');
+ if(!hand&&e.target===$('fordWorld')&&(fairMode||fairTalk)){fordCancel();return}
  if(!hand&&!(e.target===$('fordWorld')&&fordPick>=0))return;
  const from=toUI(e.clientX,e.clientY);
  fordDrag={id:e.pointerId,slot:hand?Number(key.split(':')[1]):fordPick,from,hand,active:!hand};
- if(!hand)fordGuide=from;
+ if(!hand){fordGuide=from;fairAimRead()}
 }
 function fordMove(e){
  const pt=toUI(e.clientX,e.clientY),d=fordDrag;
  if(d&&d.id!==e.pointerId)return;
  if(d&&d.hand&&!d.active&&dist2(d.from,pt)>14**2){
-   d.active=true;fordPick=d.slot;fordUpdate();
+   fairHide();d.active=true;fordPick=d.slot;fordUpdate();
  }
- if(fordPick>=0)fordGuide=pt;
+ if(fordPick>=0){fordGuide=pt;fairAimRead()}
 }
 function fordUp(e){
  if(!fordDrag||e.pointerId!==fordDrag.id)return;
  const d=fordDrag;fordDrag=null;
- if(!d.active)return;
- suppress=performance.now()+180;
  const pt=toUI(e.clientX,e.clientY);
+ // A fast swipe can have just down/up when WebView coalesces motion.
+ // Taps and tiny slips still follow the ordinary click-to-select path.
+ if(!d.active){
+   if(!d.hand||dist2(d.from,pt)<=14**2)return;
+   fairHide();fordPick=d.slot;fordUpdate();
+ }
+ suppress=performance.now()+180;
  if(pt.y>620||pt.y<97||pt.x<15||pt.x>W-15){fordCancel();return}
  fordPlace(pt);
 }
 function fordBack(){
- if(fordEdit>=0){fordEdit=-1;fordSetup(game)}
- else if(fordPick>=0)fordCancel();
+ if(fordEdit>=0){fordEdit=fordPreview=-1;fordSetup(game)}
+ else if(fordPick>=0||fairMode||fairTalk)fordCancel();
  else if(game.play==='pick')fordAction('fordExit');
  else fordPause();
 }
 function fordAction(a,n){
  if(a==='fordPractice'){
-   net=new FordPractice();net.push();return;
+   net=new FordPractice(n);net.push();return;
  }
  if(!game?.ford)return;
  const p=game.players[me];
  switch(a){
  case 'fordCard':fordChoose(n);break;
+ case 'fordReact':case 'fordTalk':case 'fordSpicy':case 'fordScene':case 'fordLaunch':case 'fordSignal':case 'fordWithdraw':case 'fordLight':fairAction(a,n);break;
  case 'fordPing':fordCancel();net.send({op:'ping',lane:n});break;
  case 'fordRules':fordCancel();fordRules();break;
  case 'fordTeam':fordCancel();fordTeam();break;
@@ -165,12 +187,14 @@ function fordAction(a,n){
      profile.fordDeck[me]=fordDraft.slice();storePrefs();
    }
    net.send({op:'ready',cards:fordDraft.slice(),undo:p.ready});break;
- case 'fordPreset':case 'fordEdit':case 'fordCloseEdit':case 'fordSwap':
+ case 'fordPreset':case 'fordEdit':case 'fordCloseEdit':case 'fordSwap':case 'fordConfirm':
    if(game.play!=='pick'||p.ready)return;
    if(a==='fordPreset')fordDraft=FORD_DECKS[n].cards.slice();
-   if(a==='fordEdit')fordEdit=n;
+   if(a==='fordEdit'){fordEdit=n;fordPreview=fordDraft[n]}
    if(a==='fordCloseEdit')fordEdit=-1;
-   if(a==='fordSwap'&&fordEdit>=0){
+   if(a==='fordSwap'&&fordEdit>=0)fordPreview=n;
+   if(a==='fordConfirm'&&fordEdit>=0){
+     n=fordPreview;
      const next=fordDraft.slice(),source=next.indexOf(n);
      if(source>=0)next[source]=next[fordEdit];
      next[fordEdit]=n;

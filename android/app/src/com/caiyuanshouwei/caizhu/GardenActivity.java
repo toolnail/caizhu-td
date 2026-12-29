@@ -2,6 +2,10 @@ package com.caiyuanshouwei.caizhu;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
+import android.util.Base64;
 import android.content.pm.ActivityInfo;
 import android.graphics.Rect;
 import android.content.res.Configuration;
@@ -24,6 +28,10 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+import android.widget.Toast;
+import java.io.OutputStream;
+import org.json.JSONTokener;
+import org.json.JSONException;
 import android.window.OnBackInvokedDispatcher;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -37,6 +45,9 @@ public final class GardenActivity extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net/caizhu/";
     private static final String PAGE = ORIGIN + "index.html";
     private static final String EXIT = ORIGIN + "save-and-exit";
+    private static final String EXPORT = ORIGIN + "save-postcard";
+    private static final int CREATE_POSTCARD = 81;
+    private byte[] postcard;
     private static final int BASE_COLOR = 0xff322a20;
     private FrameLayout root;
     private WebView game;
@@ -187,10 +198,11 @@ public final class GardenActivity extends Activity {
         }
 
         @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-            // The only navigation action is the pause menu's explicit save-and-exit.
-            if (request.isForMainFrame() && EXIT.equals(request.getUrl().toString())
-                    && PAGE.equals(view.getUrl()) && view == game) {
-                finish();
+            // Accept only the two actions of the built-in top-level page.
+            if (request.isForMainFrame() && PAGE.equals(view.getUrl()) && view == game) {
+                String url = request.getUrl().toString();
+                if (EXIT.equals(url)) finish();
+                else if (EXPORT.equals(url) && pageReady && postcard == null) savePostcard(view);
             }
             return true;
         }
@@ -219,6 +231,55 @@ public final class GardenActivity extends Activity {
             }
             return true;
         }
+    }
+
+    // Pull a single rendered JPEG. The OS picker decides the destination,
+    // so the game never needs storage permission or a page-supplied path.
+    private void savePostcard(WebView web) {
+        web.evaluateJavascript("window.gardenTakePostcard()", answer -> {
+            if (web != game || isFinishing() || isDestroyed() || postcard != null) return;
+            try {
+                if (answer == null || answer.length() > 3500000) throw new IOException();
+                Object result = new JSONTokener(answer).nextValue();
+                if (!(result instanceof String)) throw new IOException();
+                byte[] data = Base64.decode((String) result, Base64.NO_WRAP);
+                BitmapFactory.Options info = new BitmapFactory.Options();
+                info.inJustDecodeBounds = true;
+                BitmapFactory.decodeByteArray(data, 0, data.length, info);
+                if (!"image/jpeg".equals(info.outMimeType) || info.outWidth != 1600 || info.outHeight != 1000) {
+                    throw new IOException();
+                }
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("image/jpeg");
+                intent.putExtra(Intent.EXTRA_TITLE, "双桥游记-" + System.currentTimeMillis() + ".jpg");
+                postcard = data;
+                startActivityForResult(intent, CREATE_POSTCARD);
+            } catch (RuntimeException | IOException | JSONException error) {
+                postcard = null;
+                Toast.makeText(this, "无法保存合照，可截屏留念", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent choice) {
+        super.onActivityResult(request, result, choice);
+        if (request != CREATE_POSTCARD) return;
+        final byte[] image = postcard;
+        postcard = null;
+        if (result != RESULT_OK || image == null || choice == null) return;
+        final Uri dest = choice.getData();
+        if (dest == null || !"content".equals(dest.getScheme())) return;
+        new Thread(() -> {
+            try (OutputStream stream = getContentResolver().openOutputStream(dest, "wt")) {
+                if (stream == null) throw new IOException();
+                stream.write(image);
+            } catch (RuntimeException | IOException error) {
+                runOnUiThread(() -> Toast.makeText(this, "未能保存，请换一个位置再试", Toast.LENGTH_SHORT).show());
+                return;
+            }
+            runOnUiThread(() -> Toast.makeText(this, "合照已保存", Toast.LENGTH_SHORT).show());
+        }, "garden-postcard").start();
     }
 
     private void immersive() {

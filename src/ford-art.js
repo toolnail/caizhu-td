@@ -17,12 +17,21 @@ function fordEvent(e){
  }
  if(t===F.crown)message('南瓜猪王从'+(e.lane?'下桥':'上桥')+'来了！',2);
  if(t===F.alarm)message('猪王发怒，注意护卫！',1.45,true);
- if(t===F.bond)sound('combine');else if(t===F.drop)sound('deploy');
+ if(t===F.invite||t===F.react)sound('friend');
+ else if(t===F.dragon)sound('link');
+ else if(t===F.block)sound('get');
+ else if(t===F.crash)sound('ouch');
+ else if(t===F.shot&&e.owner!==2&&e.kid>=0)soundAttack(FORD_CARDS[e.kid]?.skin,'fire');
+ else if(t===F.bond)sound('combine');else if(t===F.drop)sound('deploy');
  else if(t===F.shot||t===F.hit||t===F.arc)sound(t===F.arc?'arc':t===F.shot?'pop':'splat');
  else if(t===F.snow||t===F.fire||t===F.break)sound(t===F.snow?'ice':'meteor');
  else if(t===F.crown||t===F.alarm)sound('boss');else if(t===F.flag)sound('friend');
+ if(t===F.photo)soundAttack(TYPES.camera);
+ if(t===F.gift)sound('get');
+ if(t===F.rush)sound('meteor');
+ if(t===F.gust)soundAttack(TYPES.fan);
  if(prefs.reduce&&[F.hit,F.down,F.boom,F.heal,F.shield].includes(t))return;
- const durations=[.51,.21,.24,.79,.59,.57,.56,1.12,2.35,.73,.37,.24,1.1,1.17,.34];
+ const durations=[.51,.21,.24,.79,.59,.57,.56,1.12,2.35,.73,.37,.24,1.1,1.17,.34,.4,.4,1.17,1.02,1.85,.53,.36,1.24,.37];
  fordBursts.push({...e,duration:durations[t]||.4,age:0});
  if(fordBursts.length>150)fordBursts.splice(0,25);
 }
@@ -31,7 +40,7 @@ function fordUnit(c,u,time){
  const x=u.x,y=u.y,base=y+26,quiet=prefs.reduce;
  const action=quiet?0:sin(PI*cap(1-u.wind/.36,0,1)),reel=quiet?0:sin(PI*cap(u.hit/.17,0,1));
  const moving=!quiet&&u.walk&&u.ice<=0;
- const z=(u.king?1.19:u.mini?.55:pig&&u.k===10?.71:pig?.81:card.count?.72:.86)*(1-(u.crowd||0));
+ const z=(u.king?1.31:u.mini?.56:pig&&u.k===10?.74:pig?.84:card.count?.78:.94)*(1-(u.crowd||0));
  const lift=quiet?0:9*sin(PI*cap(u.age/.32,0,1));
  const tx=x+u.dir*(action*7-reel*4),foot=base-lift;
  const height=pig?(CROWN[u.k]+TOE[u.k])*z:95*z;
@@ -69,6 +78,10 @@ function fordUnit(c,u,time){
        load:!quiet&&u.wind>.29?.8:0,stride:step,jam:reel>.61});
    },.07*u.dir*(action-reel));
  }
+ if(pig)fairMarker(c,u,x,Math.max(107,top),time);
+ if(!pig&&u.runup===150&&!quiet){
+   for(const j of [0,1])routeArrow(c,x-u.dir*(43+j*11),y+14,u.dir>0?0:PI,'#ff7416',.82);
+ }
  if(u.king||u.hp<u.max||u.shield>0||u.post){
    const hw=u.king?90:u.mini?31:50;
    fordHealth(c,x,Math.max(84,top),hw,u.hp/u.max,pig?'#ff7662':team);
@@ -79,9 +92,10 @@ function fordExplosion(c,e){
  const t=cap(e.age/e.duration,0,1),a=1-t,k=e.k,F=FORD_FX;
  const who=e.owner,team=FORD_TEAM[who]||'#f9ca51',x=e.x,y=e.y-11,r=e.r||46;
  const b=new GardenInk(c);
+ if(k>F.boom){fairFestivalBurst(c,e,t);return}
  c.save();
  if(k===F.shot||k===F.arc){
-   const dx=e.tx-x,dy=e.ty-y-11,bump=Math.min(50,Math.abs(dx)*.17);
+   const dx=e.tx-x,dy=e.ty-y-11,bump=Math.min(68,Math.abs(dx)*(who!==2&&e.kid===3?.33:.14));
    if(k===F.arc){
      const pts=Array.from({length:7},(_,i)=>[x+dx*i/6,y+dy*i/6+(i===0||i===6?0:i%2?-10:10)]);
      c.globalAlpha=a;line(c,pts,'#8561c8',8);line(c,pts,'#fdfdf7',3);
@@ -90,12 +104,14 @@ function fordExplosion(c,e){
      const pos=v=>[x+v*dx,y+v*dy-4*bump*v*(1-v)];
      const [xx,yy]=pos(t);
      line(c,[pos(Math.max(0,t-.22)),[xx,yy]],color+'bb',8);
-     oval(c,xx,yy,9,9,color,PEN,2);oval(c,xx-3,yy-3,3.5,2.7,'#fffed5');
+     fairMissile(c,e,xx,yy,Math.atan2(dy-4*bump*(1-2*t),dx),t);
+     if(t>.68)fairSpark(c,e.tx,e.ty-8,14*sin((t-.68)*PI/.32),'#fffaab');
    }
  }else if(k===F.flag||k===F.bond||k===F.alarm||k===F.crown){
    const col=k===F.flag?team:k===F.bond?'#158573':'#c64d32';
    oval(c,x,e.y,79+26*t,49+32*t,'',col,4.1);
    if(k===F.flag||k===F.bond){
+     if(k===F.bond&&!prefs.reduce)fairChime(c,e,t);
      const text=k===F.bond?'同心加速！':(who+1)+'P 求援';
      fordBox(c,x-76,y-74,152,43,19,col,'#fff9dc',3);
      inkText(c,text,x,y-52,24,'#ffffda');
@@ -142,34 +158,48 @@ function fordFocus(c,g){
    c.restore();
  }
  if(!pt||pt.y<90||pt.y>620)return;
- const ok=fordEnvelope(g,k,pt).ok,stroke=!ok?'#ea5343':card.spell?'#ffe88e':'#ffffef';
- const x=pt.x,y=pt.y,r=card.range;
- oval(c,x,y,r,r,ok?(card.spell?'#fff09959':hue+'24'):'#ff50502a',stroke,3);
+ const {x,y,error,link,lane,targets}=fordIntent(g,me,k,pt);
+ const tone=error?'#f35449':link?'#ffbe28':card.spell?'#28a783':hue;
+ const t=prefs.reduce?0:visual;
+ c.save();
+ oval(c,x,y,card.range,card.range,tone+'26',tone,6);
+ c.setLineDash([22,10]);c.lineDashOffset=-t*34;
+ oval(c,x,y,card.range,card.range,'','#fffbdc',2.7);
+ c.setLineDash([]);
  if(!card.spell){
-   c.globalAlpha=.75;Art.paint(c,fordIconKey(card),x,y-33,102);c.globalAlpha=1;
+   if(!error&&!card.post){
+     const right=Math.max(720,Math.min(x+265,1160));
+     c.save();c.setLineDash([9,13]);c.lineDashOffset=-t*71;
+     line(c,[[x,y],[right,FORD.lanes[lane]]],tone,5);c.restore();
+     routeArrow(c,right,FORD.lanes[lane],0,tone,1.6);
+   }
+   c.globalAlpha=.78;Art.paint(c,fordIconKey(card),x,y-51,104);c.globalAlpha=1;
+ }else for(const a of targets){
+   const rx=g.radius(a)+20;
+   oval(c,a.x,a.y+25,rx,rx*.31,tone+'50','#fffce6',6);
+   oval(c,a.x,a.y+25,rx,rx*.31,'',tone,3.7);
  }
- oval(c,x,y,11,11,'#fffadab3',ok?hue:'#be2828',4);
+ oval(c,x,y,15,15,'#fffadab3',tone,4);
+ for(const s of [-1,1]){
+   line(c,[[x+s*12,y],[x+s*26,y]],tone,4);
+   line(c,[[x,y+s*12],[x,y+s*26]],tone,4);
+ }
+ c.restore();
 }
 function fordDraw(now=performance.now()){
  if(!game?.ford||game.play==='pick')return;
  const c=$('fordWorld').getContext('2d'),g=game,time=prefs.reduce?0:visual;
  c.clearRect(-outer,0,W+2*outer,H);
- if(!prefs.reduce){
-   for(let j=0;j<12;j++){
-     const y=90+(time*21+44*j)%540;
-     if(FORD.lanes.some(z=>Math.abs(y-z)<80))continue;
-     const x=fordWaterX(y)+36*sin(j*81)+2*sin(time+j);
-     oval(c,x,y,5+2*sin(time*3+j),1.65,'#e8fff4be');
-     if(j%4===1)oval(c,x+9,y+4,2,1.25,'#fff8dd');
-   }
-   for(let i=0;i<11;i++){
-     const x=(119*i+time*27)%(W+220)-110,y=116+(73*i+time*17)%500;
-     oval(c,x,y,5.7,2.6,['#ffe980be','#ffccdfee','#ffdf74c9','#fffdf8dd'][g.theme],'',0,sin(time+i)*1.4);
-   }
+ const t=cap((now-fordTime)/fordInterval,0,1);
+ if(!fordEconomy)fairBreeze(c,g,time);
+ const roll=festivalPath(g);
+ if(roll&&fordPrevRoll&&!prefs.reduce){
+   roll.x=lerp(fordPrevRoll.x,roll.x,t);roll.y=lerp(fordPrevRoll.y,roll.y,t);
  }
+ fairSweep(c,g,time,roll);
  for(const t of g.towers)fordTowerInk(c,t,g,time);
  for(const [i,bond] of g.bonds.entries()){
-   const x=719,y=FORD.lanes[i]+86;
+   const x=719,y=FORD.lanes[i]+(i?-88:85);
    const link=bond.left>0&&bond.owner===1-me;
    if(!g.boss&&g.finalLane===i&&g.wave>=5&&(g.wave===6||g.left<9)){
      const st=1+.05*sin(time*7);
@@ -180,10 +210,11 @@ function fordDraw(now=performance.now()){
    if(link||bond.rally>0){
      const color=link?'#76502a':'#126e65';
      fordBox(c,x-92,y-18,184,36,14,color,'#fff4c9',2);
+     const span=link?bond.left/FORD.link:bond.rally/4.5;
+     fordBox(c,x-79,y+13,158*span,4,2,'#ffe881');
      inkText(c,link?'接力 '+Math.ceil(bond.left)+' 秒':'同心 '+Math.ceil(bond.rally)+' 秒',x,y,23,'#fff5be');
    }
  }
- const t=cap((now-fordTime)/fordInterval,0,1);
  const actors=g.units.map(u=>{
    const v=fordPrevious?.get(u.id);if(!v||t>=1||prefs.reduce||!near(v,u,110))return u;
    return {...u,x:lerp(v.x,u.x,t),y:lerp(v.y,u.y,t),march:lerp(v.march,u.march,t)};
@@ -195,6 +226,8 @@ function fordDraw(now=performance.now()){
      crowd+=Math.max(0,1-dist2(u,v)/9409);
    fordUnit(c,{...u,crowd:u.king?0:.14*softStep(clamp01((crowd-.48)/1.89))},time);
  }
+ if(roll)fairPumpkin(c,roll,time);
  for(const e of fordBursts)fordExplosion(c,e);
+ if(g.dragon)fairDragon(c,g.dragon,prefs.reduce?0:(fordPrevDragon-g.dragon.age)*(1-t));
  fordFocus(c,g);
 }
