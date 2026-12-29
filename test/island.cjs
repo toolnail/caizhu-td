@@ -9,7 +9,7 @@ function field(k){
  g.play='wave';g.prep=0;g.wave=1;g.queue=[];return g;
 }
 const advance=(g,s)=>{for(let i=0;i<Math.round(s/STEP);i++)g.step()};
-const pull=(g,i)=>g.act(i,{op:'pull'});
+const pull=(g,i)=>g.act(i,g.isle.lead===-1?{op:'aimEgg',lane:0}:{op:'pull',lane:0,payload:0});
 function mid(g,seat,lane=0){
  const p=g.players[seat],target={x:ISLANDS[g.theme].x,y:lane?412:344};
  const q=fordIntent(g,seat,p.deck[0],target);assert.equal(q.error,'');
@@ -23,7 +23,7 @@ test('each theme has a real approach and two exits; drops on the island spawn on
    paths.add([...map.west,...map.east].join('/'));
    for(const lane of [0,1]){
      const g=field(k),v=mid(g,0,lane);
-     assert.equal(v.x,map.west[lane]);assert.ok(v.x<FORD.edge);
+     assert.equal(v.x,map.x-118);assert.ok(v.x<map.x);
      assert.equal(midPlan(g,9,{x:map.x,y:350}),null);
      assert.equal(midPlan(g,8,{x:map.x,y:412}),null);
      advance(g,9);assert.equal(g.isle.side,0);assert.ok(v.x>map.x);
@@ -54,13 +54,13 @@ test('contest freezes capture. An enemy below the island can travel the branch a
  const h=field(1),v=h.spawn(0,1,1);v.path=1;advance(h,16);
  assert.equal(h.isle.side,2);assert.ok(v.x<ISLANDS[1].x);
 });
-test('each ring needs a different seat; expiry, partial capture and cooling cannot duplicate rewards',()=>{
+test('aim and release need different seats; expiry, partial capture and cooling cannot duplicate rewards',()=>{
  const g=field(2);assert.ok(pull(g,0));g.isle.side=0;g.isle.meter=1;
  assert.equal(pull(g,0),'');assert.ok(pull(g,0));advance(g,6.12);
  assert.equal(g.isle.lead,-1);assert.equal(g.isle.uses,0);g.players[0].nectar=1;
  assert.equal(pull(g,1),'');assert.equal(pull(g,0),'');
  assert.equal(g.players[0].nectar,4);assert.equal(g.players[1].nectar,10);
- assert.ok(pull(g,1));assert.equal(g.isle.uses,1);advance(g,22);
+ assert.ok(pull(g,1));assert.equal(g.isle.uses,1);advance(g,25.1);
  assert.equal(pull(g,0),'');assert.equal(pull(g,1),'');assert.equal(g.isle.uses,2);
 });
 test('all five mechanisms have distinct effects with no allied damage',()=>{
@@ -87,7 +87,7 @@ test('scouts come out of the existing schedule and never replace a king',()=>{
    assert.equal(waves.flatMap(w=>w.rows).filter(q=>q.mid&&q.skin===8).length,0);
  }
 });
-test('disconnect freezes the ring and its timer. Practice can answer via the same public command',()=>{
+test('disconnect freezes the aim and its timer. Practice can answer via the same public command',()=>{
  const r=new Room(()=>.47,false,true);r.enter(0);r.enter(1);const g=r.game;
  for(const i of [0,1])assert.equal(g.act(i,readyFord(g,i)),'');
  r.advance(7);g.isle.side=0;g.isle.meter=1;assert.equal(pull(g,0),'');r.advance(1);

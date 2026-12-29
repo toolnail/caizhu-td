@@ -10,10 +10,10 @@ function fordDrop(n){
  '<path d="M23 3Q25 1 27 5C32 13 45 24 45 33A21 19 0 1 1 3 33C3 22 16 12 23 3Z" fill="#55d5eb" stroke="#254450" stroke-width="3"/>'+
  '<path d="M6 32Q17 48 41 31Q39 47 24 48Q9 47 6 32" fill="#239fc5"/><path d="M10 28Q12 23 18 17" stroke="white" stroke-width="4" stroke-linecap="round"/></svg><b>'+n+'</b></span>';
 }
-function fordPrint(k,role=true){
+function fordPrint(k,role=true,rank=1){
  const a=FORD_CARDS[k],cls=a.spell?' fc-magic':a.post?' fc-post':a.hp>315?' fc-tank':'';
  return '<span class="fc-face'+cls+'" data-kind="'+a.id+'">'+Art.tag(fordIconKey(a),'fc-portrait')+fordDrop(a.cost)+
-   (role?'<small>'+a.role+'</small>':'')+'<strong>'+a.name+'</strong></span>';
+   (role?'<small>'+a.role+'</small>':'') +rankBadge(rank)+'<strong>'+a.name+'</strong></span>';
 }
 function fordTitle(k){const c=FORD_CARDS[k];return c.name+'，'+c.cost+' 甘露，'+c.tip}
 // Keep card nodes stable while either player taps. Live teammate progress must
@@ -77,7 +77,7 @@ function fordSetup(g){
    card?[card.name+' · '+card.role,card.tip]:
    full?['已选好 10 张','点已选牌可以移除。点下方「调整顺序」安排首发。']:
    ['先选 4 张首发','点牌加入，再点移除。后 6 张按选牌顺序补上。'];
- $('fcHint').innerHTML='<b>'+info[0]+'</b><p>'+info[1]+'</p>';
+ $('fcHint').innerHTML='<header><b>'+info[0]+'</b>'+btn('fordBookOpen:'+(card?.k??fordDraft[0]??p.offer[0]),'★ 升星图鉴','study-link','查看本局 15 张牌的星级、技能与配合技巧')+'</header><p>'+info[1]+'</p>';
  if(noLead&&!p.ready)setText('fcCost','首发缺行军牌');
 }
 let fordDraftKey='',fordWaiting=false;
@@ -93,7 +93,7 @@ function fordOrder(){
 }
 function fordOrderRows(){
  const p=game.players[me],pick=game.play==='pick',locked=!pick||p.ready||fordWaiting||net.bad;
- const list=pick?fordDraft:p.deck,key=[list.join(),fordEdit,locked].join('/');
+ const list=pick?fordDraft:p.deck,key=[list.join(),fordEdit,locked,p.ranks.join('')].join('/');
  if(fordOrderKey===key)return;
  fordOrderKey=key;
  const rule=pick?'前 4 张首发，后 6 张按序补牌。打出的牌回到队尾。':'前 4 张是手牌。每打出一张，就从后 6 张中按顺序补一张。';
@@ -102,7 +102,7 @@ function fordOrderRows(){
    const place=pick?fordPosition(i):first?'手牌 '+(i+1):i===FORD.hand?'下一张':fordPosition(i);
    if(k==null)return '<div class="fc-empty">'+place+'</div>';
    const cls='fc-tile in-deck'+(first?' lead':'')+(fordEdit===i?' chosen':'');
-   const face=fordPrint(k,false)+'<em>'+place+'</em>';
+   const face=fordPrint(k,false,p.ranks[k])+'<em>'+place+'</em>';
    return locked?'<div class="'+cls+'">'+face+'</div>':btn('fordShift:'+i,face,cls,place+'，'+fordTitle(k));
  }).join('')+'</div>';
  setText('fcOrderTip',!pick?(net.practice?'练习已暂停。':'联机战斗继续进行。'):net.bad?'正在重连…':
@@ -118,14 +118,14 @@ function fordTeam(){
  fordTeamRows();
 }
 function fordTeamRows(){
- const a=game.players[1-me],key=a.deck.join()+a.ready;
+ const a=game.players[1-me],key=a.deck.join()+a.ready+a.ranks.join('');
  if(fordTeamKey===key)return;
  fordTeamKey=key;
  const herd=game.schedule.visitors;
  const status=game.play!=='pick'?'当前手牌':a.ready?'已就绪':'选牌中 · '+a.deck.length+' / '+FORD.deck;
  $('fcPartner').innerHTML='<h3>'+status+'　·　前 4 张在手，后 6 张依次补上</h3>'+
    '<section class="fc-lineup">'+Array.from({length:FORD.deck},(_,i)=>a.deck[i]==null?'<div class="fc-empty">'+(i+1)+'</div>':
-     '<div class="fc-tile'+(i>=FORD.hand?' reserve':'')+'">'+fordPrint(a.deck[i],false)+'</div>').join('')+
+     '<div class="fc-tile'+(i>=FORD.hand?' reserve':'')+'">'+fordPrint(a.deck[i],false,a.ranks[a.deck[i]])+'</div>').join('')+
    '</section><div class="fc-intel"><b>本局特勤</b>'+
    herd.map(k=>'<span>'+Art.tag('e'+k+'_0')+CAST[k].name+'</span>').join('')+
    '</div><div class="fc-intel"><b>守城援军</b>'+Art.tag('e8_0')+
@@ -135,13 +135,15 @@ function fordRules(){
  const prior=modal;
  dialog('fordRules','双桥攻城 · 两人同队','book',
  '<div class="fc-rule-list">'+[
-   ['egg0','破堡才算赢','守住左侧蛋堡。拆一座敌哨就能进攻右侧堡垒，拆两座解除全部护甲。击退猪王只会装满两门炮。'],
-   ['p55','拖牌出兵','拖到草地或先点牌再点战场。两人各自回甘露，第 5 波起翻倍。空手点地标呼叫，点旗标回应。'],
-   ['b10','中岛包抄','行军牌拖到中岛上半或下半，夺岛后从对应桥头包抄。占领前点求援可让自己的夺岛队改道。'],
-   ['b9',ISLANDS[game.theme].name+' · 合作机关','夺下中岛后，6 秒内各点自己的拉环。'+ISLANDS[game.theme].tip+'。超时可再拉，岛上有敌人时先清场。'],
-   ['comet','蛋黄炮 · 双人连炮','把左下的炮拖到目标，搭档在 4.5 秒内瞄同一圈可连炮。红圈出现时，炮击或用薄荷霜打断敌堡。'],
-   ['p'+TYPES.train,'护送攻城车','拆哨后双方各得 2 甘露，能到对岸出兵。车旁有同路宝宝才会走，两人一起送更快。撞门能让堡垒停火。'],
-   ['e6_0','同路接力','一人出牌，搭档 3.6 秒内接同路可加速减伤、点灯。滚瓜来时同路接力或放灯龙拦截，各回 1 甘露。'],
+   ['egg0','破堡才算赢','保护左侧蛋堡。拆一座敌哨就能攻右侧堡垒，拆两座破甲。击退猪王能装满两门炮。'],
+   ['p55','拖牌出兵','拖到草地，或点牌再点落点。第 5 波甘露翻倍，第 6 波双方建筑多受 45% 伤害。'],
+   ['b10','弹弓岛 · 拖行军牌进圈','拖到上半或下半，夺岛后从对应桥头出击。菜猪抢下会倒数投弹，派人登岛能暂停倒数。'],
+   ['b9','一人选路，另一人选蛋','占岛后瞄准，搭档 6 秒内选蛋。本图额外效果为'+ISLANDS[game.theme].tip+'。'],
+   ['b1','破城蛋 / 救援蛋','破城蛋让敌哨停火，8 秒内可在金圈空降。救援蛋修复哨塔和蛋堡，为同路宝宝回血加速。'],
+   ['b6','本局升星','首次同心、击退每 5 只猪、发射都各得 1 星。左上角花自己的星，三星解锁新招。'],
+   ['comet','蛋黄炮 · 双人连炮','左下角拖炮瞄准，搭档 4.5 秒内击中同一圈可连炮。炮击或用薄荷霜可打断敌堡反击。'],
+   ['p'+TYPES.train,'护送攻城车','拆哨后各得 2 甘露，能在对岸出兵。车旁有同路宝宝才会走，一起送更快。撞门可停火。'],
+   ['e6_0','同路接力','两人 3.6 秒内接同路牌可加速减伤、点灯。接力或放灯龙拦下滚瓜，各回 1 甘露。'],
    ['e8_0','四灯合击','同心四次，点右下放灯选路，搭档 5.5 秒内回应。选同路强攻，分选两路能一起守。超时不扣灯。']
  ].map(([key,label,tip])=>'<section>'+Art.tag(key)+'<div><b>'+label+'</b><p>'+tip+'</p></div></section>').join('')+'</div>'+
  '<div class="row menu-foot"><span class="note">'+(game.play==='pick'?'各自 15 选 10，前 4 张首发，后 6 张依次补位。':net.practice?'陪练可在菜单中暂停。':'联机对局继续进行。')+'</span><i class="grow"></i>'+btn('back','知道了','btn primary')+'</div>','fc-guide');
@@ -162,8 +164,9 @@ function fordPause(){
 function fordResult(){
  const g=game,win=g.play==='win',practice=net.practice;
  const tips=!g.salvos?'把蛋黄炮拖向搭档的金圈，完成双人连炮。':
-   !g.isle.uses?'把行军牌拖到中岛，抢下机关后一起拉环。':
+   !g.isle.uses?'行军牌拖到岛上。一人选路，另一人选蛋。':
    siegeArmor(g)>0?'先集中火力拆一路哨塔，沿这一路过河出牌。':
+   !g.players[me].ranks.includes(3)?'试试把常用宝宝升到三星，解锁新技能。':
    !g.rams?'派宝宝到车旁。双方一起护送，车跑得更快。':
    !g.interrupts?'出现红圈时，向敌堡开炮打断反击。':'派盾手守住蛋堡，再派纸飞机去拆城。';
  const hint=win?(practice&&!fairPhotoData(g.theme)?.practice?'游记中保留了你和朋友的通关合照':'可在首页「双桥游记」保存合照'):tips;
@@ -174,7 +177,7 @@ function fordResult(){
    '<p class="note">'+(g.spicy?'加辣挑战':'普通挑战')+'　·　'+fairClock(g.time)+'　·　蛋堡 '+g.hp+' / '+FORD.egg+'</p>'+
    fairTotals({kills:g.kills,links:g.players[0].links,duets:g.duets,stops:g.stops,salvos:g.salvos,rams:g.rams,uses:g.isle.uses,interrupts:g.interrupts})+
    '<div class="fair-seals">'+fairStampRow(marks,fairEarned)+'</div></section></div>'+
-  '<div class="fair-scores">'+g.players.map((p,i)=>'<div>'+Art.tag('b'+p.look)+'<b>'+(i+1)+'P · '+(me===i?'我':practice?'陪练':'同伴')+'</b><span>出牌<b>'+p.played+'</b></span><span>伤害<b>'+p.damage+'</b></span><span>破城<b>'+p.siege+'</b></span><span>治疗<b>'+p.healed+'</b></span></div>').join('')+'</div>'+
+  '<div class="fair-scores">'+g.players.map((p,i)=>'<div>'+Art.tag('b'+p.look)+'<b>'+(i+1)+'P · '+(me===i?'我':practice?'陪练':'同伴')+'</b><span>出牌<b>'+p.played+'</b></span><span>伤害<b>'+p.damage+'</b></span><span>破城<b>'+p.siege+'</b></span><span>治疗<b>'+p.healed+'</b></span><span>三星<b>'+p.ranks.filter(r=>r===3).length+'</b></span></div>').join('')+'</div>'+
   '<div class="row menu-foot">'+btn('leaveNow','返回首页','btn')+
   '<p class="note">'+hint+(practice?'':'<small id="voteText"></small>')+'</p><i class="grow"></i>'+
   btn(practice?'fordRestart':'again',ico('shuffle',26)+'换图再战','btn primary')+'</div>','fair-finish',fairEarned?'<span class="badge">获得新印章</span>':'','');
@@ -196,25 +199,25 @@ function fordHUD(){
  btn('fordOrder','<small>下一张'+ico('next',18)+'</small><span id="fcNext"></span>','fc-next','查看本局 10 张牌及补牌顺序')+
  '<div class="fc-center"><div class="fc-hand" id="fcHand"></div><div class="fc-bar">'+fordDrop('')+'<b id="fcEnergy"></b>'+fordMeter('fcFill')+'<strong id="fcRate"></strong></div></div>'+
  '<div class="fc-ask" id="fcCommand"></div>'+
- '</div></div>'+siegeButtons()+fairBoard()+'<div id="fcRead" hidden></div><div id="fcOffline" hidden></div>';
- fordHand=fordPartnerHand=fordBar='';fordUpdate();
+ '</div></div>'+siegeButtons()+studyButtons()+fairBoard()+'<div id="fcRead" hidden></div><div id="fcOffline" hidden></div>';
+ studyClear();fordHand=fordPartnerHand=fordBar='';fordUpdate();
 }
 function fordUpdate(){
  const g=game;if(!g?.ford)return;
  if(g.play==='pick'){fordSetup(g);return}
- const p=g.players[me],mate=g.players[1-me],hand=p.deck.slice(0,5).join(),buddy=mate.deck.slice(0,4).join();
+ const p=g.players[me],mate=g.players[1-me],hand=p.deck.slice(0,5).map(k=>k+'-'+p.ranks[k]).join(),buddy=mate.deck.slice(0,4).join();
  if(hand!==fordHand){
    fordHand=hand;
    const root=$('fcHand');
    for(let s=0;s<4;s++){
      const k=p.deck[s],el=root.children[s];
-     if(el&&+el.dataset.k===k)continue;
+     if(el&&+el.dataset.k===k&&+el.dataset.rank===p.ranks[k])continue;
      const temp=document.createElement('template');
-     temp.innerHTML=btn('fordCard:'+s,fordPrint(k,false),'fc-tile',fordTitle(k));
-     const node=temp.content.firstChild;node.dataset.k=k;
+     temp.innerHTML=btn('fordCard:'+s,fordPrint(k,false,p.ranks[k]),'fc-tile',fordTitle(k)+'，'+p.ranks[k]+' 星');
+     const node=temp.content.firstChild;node.dataset.k=k;node.dataset.rank=p.ranks[k];
      if(el)el.replaceWith(node);else root.append(node);
    }
-   $('fcNext').innerHTML=fordPrint(p.deck[4],false);
+   $('fcNext').innerHTML=fordPrint(p.deck[4],false,p.ranks[p.deck[4]]);
  }
  if(fordPartnerHand!==buddy){
    fordPartnerHand=buddy;
@@ -223,7 +226,7 @@ function fordUpdate(){
  setText('fcHP',g.hp);
  const life=$('fcHP').parentNode;
  life.style.setProperty('--health',String(g.hp/FORD.egg));life.classList.toggle('hurt',g.hp<=FORD.egg*.42);
- siegeHUD(g,p,mate);
+ studyUpdate(g,p);siegeHUD(g,p,mate);
  setText('fcEnergy',Math.floor(p.nectar));
  setText('fcRate',g.rapid?'双倍甘露':'甘露');
  $('fcRate').classList.toggle('double',g.rapid);

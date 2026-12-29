@@ -42,11 +42,13 @@ function fordUnit(c,u,time){
  const action=quiet?0:sin(PI*cap(1-u.wind/.36,0,1)),reel=quiet?0:sin(PI*cap(u.hit/.17,0,1));
  const moving=!quiet&&u.walk&&u.ice<=0;
  const z=(u.king?1.31:u.mini?.56:pig&&u.k===10?.74:pig?.84:card.count?.78:.94)*(1-(u.crowd||0));
- const lift=quiet?0:9*sin(PI*cap(u.age/.32,0,1));
+ const glide=!quiet&&u.air&&u.age<.35?1-u.age/.35:0;
+ const lift=quiet?0:glide?glide*glide*107:!u.air?9*sin(PI*cap(u.age/.32,0,1)):0;
  const tx=x+u.dir*(action*7-reel*4),foot=base-lift;
  const height=pig?(CROWN[u.k]+TOE[u.k])*z:95*z;
  const top=foot-height-6;
  shadow(c,x,base,u.king?45:29);
+ if(glide)slingChute(c,x,top,glide);
  if(!pig){
    oval(c,x,base-1,30,8.3,team+'66','#ffffdeb8',3);
    oval(c,x,base-1,30,8.3,'',team,2.9);
@@ -80,13 +82,16 @@ function fordUnit(c,u,time){
    },.07*u.dir*(action-reel));
  }
  if(pig)fairMarker(c,u,x,Math.max(107,top),time);
- if(!pig&&u.runup===150&&!quiet){
+ const level=pig?0:game.players[u.owner].ranks[u.k];
+ if(!pig&&card.rush&&u.runup>=(level===3?95:150)&&!quiet){
    for(const j of [0,1])routeArrow(c,x-u.dir*(43+j*11),y+14,u.dir>0?0:PI,'#ff7416',.82);
  }
- if(u.king||u.hp<u.max||u.shield>0||u.post){
+ if(level>1||u.king||u.hp<u.max||u.shield>0||u.post){
    const hw=u.king?90:u.mini?31:50;
    fordHealth(c,x,Math.max(84,top),hw,u.hp/u.max,pig?'#ff7662':team);
    if(u.shield>0)fordHealth(c,x,Math.max(76,top-7),hw,u.shield/65,'#99f3ff');
+   if(level>1)inkText(c,'★'+level,x-37,Math.max(87,top-4),18,level===3?'#fff295':'#fffcec',level===3?'#a43b14':'#224e68',4);
+   if(!pig&&u.boost>0)routeArrow(c,x-32,y+9,0,'#4ffed3',.83);
  }
 }
 function fordExplosion(c,e){
@@ -149,7 +154,7 @@ function fordExplosion(c,e){
 function fordFocus(c,g){
  if(fordPick<0||g.finished)return;
  if(fordPick===SIEGE_SLOT){siegeScope(c,g,timeForSiege());return}
- const k=g.players[me].deck[fordPick],card=FORD_CARDS[k],pt=fordGuide;
+ const k=g.players[me].deck[fordPick],card=fordStats(g.players[me],k),pt=fordGuide;
  const hue=FORD_TEAM[me];
  if(!card.spell)for(let lane=0;lane<2;lane++){
    const zones=fordZones(g,k,lane),[,y,,h]=zones[0];
@@ -162,7 +167,7 @@ function fordFocus(c,g){
  }
  if(card.speed)islandZone(c,g);
  if(!pt||pt.y<90||pt.y>620)return;
- const {x,y,error,link,lane,targets}=fordIntent(g,me,k,pt);
+ const {x,y,error,link,lane,targets,via}=fordIntent(g,me,k,pt);
  const tone=error?'#f35449':link?'#ffbe28':card.spell?'#28a783':hue;
  const t=prefs.reduce?0:visual;
  c.save();
@@ -171,14 +176,14 @@ function fordFocus(c,g){
  oval(c,x,y,card.range,card.range,'','#fffbdc',2.7);
  c.setLineDash([]);
  if(!card.spell){
-   if(!error&&midPlan(g,k,pt)){islandPreview(c,g,pt,lane,tone,t)}
+   if(!error&&via){islandPreview(c,g,{x,y},lane,tone,t)}
    else if(!error&&!card.post){
      const right=Math.max(720,Math.min(x+265,1160));
      c.save();c.setLineDash([9,13]);c.lineDashOffset=-t*71;
      line(c,[[x,y],[right,FORD.lanes[lane]]],tone,5);c.restore();
      routeArrow(c,right,FORD.lanes[lane],0,tone,1.6);
    }
-   c.globalAlpha=.78;Art.paint(c,fordIconKey(card),x,y-51,104);c.globalAlpha=1;
+   c.globalAlpha=.78;Art.paint(c,fordIconKey(card),via?.x??x,(via?.y??y)-51,104);c.globalAlpha=1;
  }else for(const a of targets){
    const rx=g.radius(a)+20;
    oval(c,a.x,a.y+25,rx,rx*.31,tone+'50','#fffce6',6);
@@ -202,7 +207,7 @@ function fordDraw(now=performance.now()){
    roll.x=lerp(fordPrevRoll.x,roll.x,t);roll.y=lerp(fordPrevRoll.y,roll.y,t);
  }
  fairSweep(c,g,time,roll);
- siegeEscorts(c,g);siegeWarning(c,g,time);siegeChains(c,g,time);islandInk(c,g,time);
+ slingGround(c,g,time);siegeEscorts(c,g);siegeWarning(c,g,time);siegeChains(c,g,time);islandInk(c,g,time);
  for(const t of g.towers)fordTowerInk(c,t,g,time);
  siegeKeep(c,g,time);
  for(const [i,bond] of g.bonds.entries()){
@@ -236,5 +241,5 @@ function fordDraw(now=performance.now()){
  if(roll)fairPumpkin(c,roll,time);
  for(const e of fordBursts)fordExplosion(c,e);
  if(g.dragon)fairDragon(c,g.dragon,prefs.reduce?0:(fordPrevDragon-g.dragon.age)*(1-t));
- siegeAir(c,g,time,t);siegeFlag(c,g,time);fordFocus(c,g);
+ slingTitle(c,g);siegeAir(c,g,time,t);slingAir(c,g,time,t);siegeFlag(c,g,time);fordFocus(c,g);
 }

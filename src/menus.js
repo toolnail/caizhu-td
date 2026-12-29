@@ -97,7 +97,7 @@ function lobby(fill='',reason=''){
   <section class="coop-left">
    <div class="lobby-art${ford?' fair-poster':''}" ${ford?fairScenery(LANTERN.night):''}>${Art.tag(ford?'p55':'b9')}${Art.tag('egg0')}${Art.tag('e0_1')}</div>
    <h3>${ford?'双桥攻城 · 合力破堡':mobile?'一起守护咸鸭蛋':menuEscort?'合力护送蛋车回家':'两个人，守住一颗蛋'}</h3>
-   <p>${ford?'一起抢岛拉机关，拆哨塔开路。<br>护送攻城车，击溃菜猪堡垒！':mobile?'输入房间码加入房主的对局。<br>玩法和地图由房主的手机同步。':menuEscort?'击退抢蛋队，蛋车沿途分段前进。<br>第 1、3 站补盾，沿途照看前后两端。':'选好塔点加号放下，点障碍集火。<br>和队友相邻放不同塔，攻击 +12%。'}</p>
+   <p>${ford?'占岛发射巨蛋，升星解锁新招。<br>护送攻城车，击溃菜猪堡垒！':mobile?'输入房间码加入房主的对局。<br>玩法和地图由房主的手机同步。':menuEscort?'击退抢蛋队，蛋车沿途分段前进。<br>第 1、3 站补盾，沿途照看前后两端。':'选好塔点加号放下，点障碍集火。<br>和队友相邻放不同塔，攻击 +12%。'}</p>
     ${ford?btn('fordPractice',ico('play',26)+'先和电脑练一局','btn blue fc-practice'):mobile?'':'<small>全图或分区各半 · 每人抽 5 张 · '+PREP+' 秒开波</small>'}
   </section>
   <section class="coop-right">
@@ -152,7 +152,7 @@ function waitingRoom(){
  <div class="wait-right">${qr||Art.tag('e0_1','wait-pig')}<p>${nearby?'同一 Wi-Fi 或手机热点':qr?'同伴也可以扫码加入':'同伴打开同版游戏<br>选「双人联机」输入房间码'}</p></div>
  </div>
  ${links?.length?'<div class="lan-row"><span>局域网地址　'+esc(url.split('#')[0])+'</span>'+(links.length>1?btn('nextIP','切换网卡','btn xs'):'')+'</div>':''}
- <div class="net-note">${ico('shuffle',25)}  ${net.ford?'双桥攻城　·　两人同队　·　抢中岛，击溃菜猪堡垒':(net.escort?'护送蛋车':'经典守点')+'　·　随机 '+DUO_MAPS.length+' 张地图　·　困难地图优先　·　仅限两人'}</div>`,'waiting');
+ <div class="net-note">${ico('shuffle',25)}  ${net.ford?'双桥攻城　·　两人同队　·　抢弹弓岛，击溃菜猪堡垒':(net.escort?'护送蛋车':'经典守点')+'　·　随机 '+DUO_MAPS.length+' 张地图　·　困难地图优先　·　仅限两人'}</div>`,'waiting');
 }
 function leaveRoom(){
  if(net)net.close();net=null;game=null;me=0;showHome();

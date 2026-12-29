@@ -1425,24 +1425,18 @@ strong,b{font-weight:900}
 .egg-gun.armed small{color:#ffeda1}
 #ford .egg-gun.chosen,#ford .egg-gun.follow{border-color:#fffbd2;box-shadow:0 0 0 4px #ffac2f,0 0 25px 10px #ffd845b5}
 #ford .egg-gun.chosen{background:linear-gradient(#27ab91,#17655a)}
-#siegeLevers{position:absolute;pointer-events:none;left:calc(50% + var(--isle));top:379px}
-#ford .isle-ring{position:absolute;top:-48px;left:-198px;width:105px;height:94px;display:grid;justify-items:center;
-   align-content:center;background:none;border:0;padding:0;isolation:isolate;line-height:1.1;
-   font-size:24px;color:#fff;text-shadow:1px 2px #381f13;touch-action:none;
-   --dye:#106e71;--rim:#a0fff6;--gloss:#20c4bf}
-#ford .isle-ring.seat1{left:93px;--dye:#ae441a;--rim:#ffdd94;--gloss:#ff9b32}
-.isle-ring b{display:grid;place-content:center;width:60px;height:55px;padding-top:2px;position:relative}
-.isle-ring i{position:absolute;top:-5px;left:21px;z-index:-1;
-   width:63px;height:63px;border:6px solid #fed55e;border-radius:50%;background:linear-gradient(var(--gloss),var(--dye));
-   box-shadow:inset 0 0 0 3px var(--dye),0 0 0 3px #4d2f20,0 4px 0 4px #692a15,0 0 17px 7px #ffdc5999}
-.isle-ring span{padding:3px 11px 4px;border-radius:16px;border:2px solid var(--rim);background:var(--dye);font-size:21px;color:white;box-shadow:0 3px 0 #432824b3;white-space:nowrap}
-#ford .isle-ring.peer{filter:saturate(.65) brightness(.85)}
-#ford .isle-ring.pulled{transform:translateY(9px);filter:none}
-#ford .isle-ring.pulled i{background:#146b56;box-shadow:inset 0 4px #123d34,0 1px 0 2px #472b20}
-#ford .isle-ring.reply.mine i{box-shadow:0 0 0 4px #fffddf,0 0 19px 12px #ffba29}
-#game:not(.less-motion) .isle-ring.mine:not(.pulled) i{animation:ring-bob .84s ease-in-out infinite alternate}
+#slingControls{position:absolute;pointer-events:none;left:calc(50% + var(--isle));top:379px}
+#ford .sling-choice{--dye:#9b4516;--glaze:#d4641a;--rim:#ffdf80;position:absolute;top:-41px;left:-260px;width:161px;height:83px;
+ border:4px solid var(--rim);border-radius:26px;box-shadow:inset 0 4px #fff6bb55,0 0 0 3px #5c3727,0 6px #63351f,0 7px 12px #60291d55;display:flex;align-items:center;justify-content:center;gap:4px;
+ color:#fffbe5;font-size:29px;background:linear-gradient(var(--glaze),var(--dye));text-shadow:0 2px #471d23;white-space:nowrap}
+#ford .sling-choice.path1{left:99px;--dye:#096859;--glaze:#179c80;--rim:#b7ffdb}
+#ford .sling-choice i{font-size:39px;color:var(--rim);font-style:normal;line-height:1}
+#ford .sling-choice.ammo{flex-direction:column;gap:2px;line-height:1.1}
+#ford .sling-choice small{font-size:21px;color:#fff6ca}
+#game:not(.less-motion) #slingControls.answer .sling-choice{animation:sling-glow .6s ease-in-out infinite alternate}
+@keyframes sling-glow{to{box-shadow:inset 0 4px #ffffa055,0 0 0 3px #994b16,0 6px #63351f,0 0 26px 9px #ffeb6fcf}}
 @keyframes ring-bob{to{transform:translateY(-5px)}}
-#ford .isle-ring.mine:active{transform:translateY(9px)}
+#ford .sling-choice:active{transform:translateY(6px)}
 #game.less-motion #fcTicks .fc-juice i{transition:none}
 
 .siege-device canvas{width:88px;height:82px;flex-shrink:0}
@@ -1465,11 +1459,87 @@ strong,b{font-weight:900}
 #veil .stamp-book .fair-award{font-size:23px;padding:2px}
 #veil .stamp-book .fair-award .fair-seal{width:42px;height:42px}
 #veil .stamp-book .fair-book{margin:10px 0}
-#veil .fair-scores>div{display:grid;grid-template-columns:60px 1.4fr repeat(4,1fr);justify-items:center;text-align:center;white-space:nowrap;padding:8px 14px;font-size:23px;gap:8px}
+#veil .fair-scores>div{display:grid;grid-template-columns:53px 1.56fr repeat(5,1fr);justify-items:center;text-align:center;white-space:nowrap;padding:8px 14px;font-size:23px;gap:8px}
 #veil .fair-scores span b{display:block;font-size:24px}
-#veil .fair-scores span:nth-last-child(2){border-radius:14px;min-width:90px;background:#fff6c7a3}
-#ford .isle-ring.mine[style*="--pull"]{transform:translateY(var(--pull))}
-#ford .isle-ring.mine[style*="--pull"] i{animation:none}
+#veil .fair-scores span:nth-last-child(3){border-radius:14px;min-width:90px;background:#fff6c7a3}
+
+/* In-battle shelf. The field stays visible. Stars never touch the nectar bar. */
+#ford .study-open{position:absolute;left:calc(50% - 687px);top:127px;width:146px;height:107px;border-radius:29px;border:4px solid #ffe0a2;
+ color:#fff5cf;background:linear-gradient(#3a607a,#19374c);box-shadow:inset 0 4px #ffeebe66,0 0 0 3px #49332d,0 5px #552e21;
+ text-shadow:0 2px #3e1c26;display:grid;justify-items:center;align-content:end;padding-bottom:14px;line-height:1;white-space:nowrap}
+.study-open svg{position:absolute;top:-13px;left:10px;width:71px;transform:rotate(-10deg)}
+.study-open b{position:absolute;right:15px;top:9px;font-size:33px;min-width:43px}
+.study-open span{font-size:25px;padding-bottom:7px}
+.study-open em{position:absolute;left:144px;top:23px;color:#ffed75;background:#774021;border:2px solid #fff1aa;padding:5px 12px;border-radius:25px;font-style:normal;font-size:27px}
+#game:not(.less-motion) .study-open em{animation:star-receipt 1.18s ease-out forwards}
+@keyframes star-receipt{0%{opacity:0;transform:translateY(24px) scale(.6)}22%,71%{opacity:1;transform:translateY(-3px)}100%{opacity:0;transform:translateY(-35px)}}
+.study-open i{position:absolute;width:94px;height:9px;bottom:6px;left:22px;background:linear-gradient(to right,#fff280 var(--fill),#56221870 var(--fill));border-radius:8px;box-shadow:inset 0 1px #3018107d}
+#ford .study-open.bright{border-color:#fff7b2;background:linear-gradient(#e57818,#b83b12);box-shadow:inset 0 5px #fff0ab63,0 4px #813414,0 0 0 3px #763017,0 0 20px 7px #ffd93296}
+#game:not(.less-motion) .study-open.bright svg{animation:ring-bob .7s ease-in-out infinite alternate}
+.fc-face .rank-badge{position:absolute;top:1px;right:1px;font-size:23px;background:#165877;color:#ffe06a;line-height:1;padding:5px 7px;border-radius:12px;box-shadow:0 2px #543024}
+.fc-face .rank-badge.rank3{background:#a73c28;color:#fff099}
+#fcNext .rank-badge,.fc-lineup .rank-badge,.fc-sequence .rank-badge{font-size:20px;padding:4px 5px;top:0;right:0}
+#studyShelf{position:absolute;left:0;right:0;height:193px;bottom:0;background:linear-gradient(#244763,#152e42);border-top:5px solid #ffdb79;box-shadow:0 -4px #4c3022,0 -9px 20px #40211f4a}
+.study-tray{width:calc(100% - 44px);max-width:1640px;margin:auto;display:flex;gap:22px;height:100%;align-items:center;color:#fffaec;font-size:24px;font-weight:700;white-space:nowrap}
+.study-panel{flex:1;min-width:0;display:grid;grid-template-rows:38px 34px 106px}
+.study-info,.study-line{display:flex;align-items:center;gap:18px;line-height:1.13}
+.study-info b{font-size:27px;color:#ffdc73}
+.study-info em{margin-left:auto;font-size:21px;color:#aaddec;font-style:normal}
+.study-line{font-size:23px;color:#fff8d7}
+.study-line b{padding:2px 9px;background:#794225;border-radius:10px;color:#ffe07a}
+#studyCards{display:grid;grid-template-columns:repeat(10,1fr);align-items:end;gap:10px;padding-bottom:3px}
+#ford .study-tile{position:relative;height:93px;border-radius:17px;border:3px solid #ffecba;
+ background:radial-gradient(circle at 45% 27%,#fffce2,#f1c17e);color:#533220;box-shadow:0 3px #071a2b;overflow:hidden}
+.study-tile img{position:absolute;left:50%;top:-2px;height:73px;width:86%;object-fit:contain;transform:translateX(-50%)}
+.study-tile b{position:absolute;right:0;top:0;border-bottom-left-radius:12px;font-size:20px;color:#ffdc74;background:#203e56;padding:0 4px}
+.study-tile span{position:absolute;bottom:0;left:0;right:0;font-size:21px;line-height:26px;background:#fff5dc}
+#ford .study-tile.master b{background:#ab3115;color:#fff690}
+#ford .study-tile.focus{border-color:#fff690;box-shadow:0 0 0 3px #f58a20,0 0 14px 3px #ffd641}
+.study-tile.focus span{background:#ffda55}
+.study-actions{width:178px;display:grid;grid-template-rows:91px 60px;gap:13px}
+#ford .study-actions button{display:flex;flex-flow:column;align-items:center;justify-content:center;line-height:1.3;white-space:nowrap;font-size:26px;border-radius:21px;border:3px solid #ffedac;color:#5b300f;box-shadow:inset 0 4px #fff6bf66,0 4px #081b2e;background:linear-gradient(#fff097,#f5a337)}
+#ford .study-actions .study-back{color:#fffbe3;background:#347986;border-color:#acede1}
+.study-actions small{font-size:21px}
+#ford .study-actions button:disabled{filter:grayscale(.86);opacity:.85}
+#veil .fc-guide{width:1322px;padding:18px 27px 21px}
+#veil .fc-guide .panel-head{margin-bottom:10px}
+#veil .fc-rule-list{gap:8px}
+#veil .fc-rule-list section{padding:6px 10px;gap:10px;align-items:center}
+#veil .fc-rule-list img{width:76px;height:78px}
+#veil .fc-rule-list b{font-size:26px}
+#veil .fc-rule-list p{font-size:22px;line-height:1.22;margin-top:2px}
+#veil .fc-rule-list+.menu-foot{margin-top:10px}
+#veil .fc-guide .menu-foot button{height:60px;min-height:60px;font-size:25px}
+#ford .fc-hand .fc-tile.islander{box-shadow:0 0 0 5px #fffeb6,0 0 29px 10px #ffc127,0 6px #794122}
+#fcHint header{display:flex;align-items:center;justify-content:space-between;gap:3px;line-height:1.1}
+#fcHint header b{white-space:nowrap;font-size:25px}
+#fcHint .study-link{border-radius:14px;padding:3px 9px 4px;font-size:22px;line-height:1.2;white-space:nowrap;box-shadow:0 3px #753a1a,inset 0 2px #ffed9a;border:2px solid #8f4a21;background:#ffc530;color:#633212}
+#veil .talent-book{width:1325px;padding:23px 31px 29px}
+.talent-book .panel-head{margin-bottom:17px}
+.talent-row{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:9px;margin-bottom:18px}
+.talent-row button{position:relative;background:linear-gradient(#fffbe9,#eec98b);border-radius:16px;border:3px solid #986439;height:81px;display:grid;place-items:center}
+.talent-row img{width:67px;height:67px;object-fit:contain}
+.talent-row button i{position:absolute;right:-2px;top:-5px;background:#168774;color:#fff8ae;border:2px solid #fffbdc;font-size:21px;font-style:normal;line-height:25px;width:29px;border-radius:50%}
+.talent-row button.focus{background:#ffce63;box-shadow:0 0 0 4px #ff9e15}
+.talent-sheet{display:grid;grid-template-columns:282px 1fr;gap:24px;align-items:stretch}
+.talent-hero{display:grid;align-content:center;justify-items:center;background:radial-gradient(ellipse at 45% 23%,#fffff2,#baf5e7 55%,#85d7bf);border-radius:32px;border:4px solid #337b66;color:#184d40;gap:5px}
+.talent-hero img{width:232px;height:220px;object-fit:contain}
+.talent-hero b{font-size:34px}
+.talent-hero span{font-size:24px;font-weight:700}
+.talent-notes{display:grid;align-content:space-between;gap:12px;font-size:26px}
+.talent-notes table{width:100%;border-radius:19px;overflow:hidden;border-collapse:collapse;color:#583b25;font-weight:700;font-size:27px;text-align:center;background:#fffbe0}
+.talent-notes th,.talent-notes td{padding:7px;line-height:1.23}
+.talent-notes tbody th{color:#ce6910}
+.talent-notes th:first-child{width:173px}
+.talent-notes thead{background:#276b62;color:#fffad3;font-size:23px}
+.talent-notes tbody tr:nth-child(2){background:#f9e9c4}
+.talent-notes tbody tr:last-child{background:#ffdc74}
+.talent-notes section,.talent-tip{padding:13px 18px;line-height:1.34;border-radius:19px}
+.talent-notes section{background:#8a431e;color:#fffbed}
+.talent-notes section b{color:#fff385}
+.talent-tip{font-size:25px;margin-top:17px;color:#533c23;background:#fff8dc;border:2px solid #c0975d}
+.talent-tip strong{margin-right:20px;color:#087564}
+.talent-book .menu-foot{margin-top:21px}
 </style>
 </head>
 <body>
@@ -3924,7 +3994,7 @@ const INVENTIONS=[
 
 'use strict';
 // Shared by the browser, the P2P host and the small LAN server. Distances are in board pixels.
-const W=1440,H=810,STEP=1/30,MAXHP=12,VERSION='3.3.0',PROTOCOL=37;
+const W=1440,H=810,STEP=1/30,MAXHP=12,VERSION='3.4.0',PROTOCOL=38;
 const cap=(v,a,b)=>Math.max(a,Math.min(b,v));
 const dist2=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -7218,32 +7288,32 @@ Object.assign(Battle.prototype,{
 const FORD={
   lanes:[245,514],river:720,divider:379,edge:616,far:932,
   ready:6,interval:26,waves:6,rapid:104,regen:2.15,link:3.6,
-  egg:1350,post:780,camp:1540,initial:7,hand:4,offer:15,deck:10,
+  egg:1350,post:780,camp:2350,initial:7,hand:4,offer:15,deck:10,
   themes:[['风车溪谷',0],['樱花浅滩',1],['蜂蜜河湾',13],['雪松湖畔',11],['星灯夜市',12]]
 };
 function fordLane(y){return +(y>=FORD.divider)}
 const FORD_CARDS=[
  // costume, label, cost, class, health, speed, reach, impact, interval, unique rule
- ['glove','弹簧拳',3,'前排',300,83,60,46,.86,'每第三拳击退菜猪并造成双倍伤害。',{punch:true}],
- ['pea','豌豆队',2,'双人',68,65,163,18,.89,'两只宝宝结伴出发，在前排身后连射。',{count:2}],
- ['pumpkin','南瓜盾',4,'守护',620,48,59,37,1.16,'落地给附近宝宝各加 65 点护盾。',{shield:65}],
- ['melon','西瓜投手',4,'群攻',137,52,202,70,1.74,'抛出西瓜，砸伤半径 90 内的菜猪。',{splash:90}],
- ['aloe','芦荟医师',3,'治疗',129,56,162,22,1.08,'优先治疗同路受伤的宝宝，也会救队友的宝宝。',{heal:48}],
- ['plane','纸飞机',3,'突袭',164,122,136,37,.76,'对哨塔和菜猪堡垒造成双倍伤害，跟紧盾手。',{siege:2}],
- ['book','魔法书',5,'连锁',178,55,185,68,1.32,'闪电在目标附近弹射，最多命中三只菜猪。',{arc:true}],
+ ['glove','弹簧拳',3,'前排',366,83,60,46,.86,'每第三拳击退菜猪并造成双倍伤害。',{punch:true}],
+ ['pea','豌豆队',2,'双人',82,65,163,18,.89,'两只宝宝结伴出发，在前排身后连射。',{count:2}],
+ ['pumpkin','南瓜盾',4,'守护',754,48,59,37,1.16,'落地给附近宝宝各加 65 点护盾。',{shield:65}],
+ ['melon','西瓜投手',4,'群攻',159,52,202,70,1.74,'抛出西瓜，砸伤半径 90 内的菜猪。',{splash:90}],
+ ['aloe','芦荟医师',3,'治疗',161,56,162,22,1.08,'优先治疗同路受伤的宝宝，也会救队友的宝宝。',{heal:48}],
+ ['plane','纸飞机',3,'突袭',189,122,136,37,.76,'对哨塔和菜猪堡垒造成双倍伤害，跟紧盾手。',{siege:2}],
+ ['book','魔法书',5,'连锁',204,55,185,68,1.32,'闪电在目标附近弹射，最多命中三只菜猪。',{arc:true}],
  ['mint','薄荷霜',3,'法术',0,0,129,48,0,'冻结圈内的菜猪 3.2 秒。猪王只短暂受冻。',{spell:'ice'}],
  ['rocket','焰火弹',4,'法术',0,0,116,208,0,'重创圈内菜猪，对哨塔和解锁的堡垒伤害减半。',{spell:'fire'}],
- ['chime','风铃台',3,'驻守',330,0,227,37,.79,'原地守 24 秒，铃音能减缓菜猪的脚步。',{post:true,slow:true}],
- ['bamboo','竹剑客',4,'前排',391,73,73,56,1.06,'剑气横扫近处，适合堵在桥口挡住猪群。',{splash:72}],
- ['carrot','萝卜枪',4,'远射',128,55,243,96,1.57,'远距离单体重击，无视骑士猪的护甲。',{pierce:true}],
- ['bee','采蜜队',3,'小队',69,104,54,24,.79,'三位轻巧的宝宝一同快跑，包围单个敌人。',{count:3}],
+ ['chime','风铃台',3,'驻守',382,0,227,37,.79,'原地守 24 秒，铃音能减缓菜猪的脚步。',{post:true,slow:true}],
+ ['bamboo','竹剑客',4,'前排',477,73,73,56,1.06,'剑气横扫近处，适合堵在桥口挡住猪群。',{splash:72}],
+ ['carrot','萝卜枪',4,'远射',151,55,243,96,1.57,'远距离单体重击，无视骑士猪的护甲。',{pierce:true}],
+ ['bee','采蜜队',3,'小队',79,104,54,24,.79,'三位轻巧的宝宝一同快跑，包围单个敌人。',{count:3}],
  ['tea','回春茶',2,'法术',0,0,147,145,0,'为圈内所有宝宝回血，也能修复 75 点堡垒耐久。',{spell:'tea'}],
- ['water','泡泡枪',3,'减速',157,62,172,31,.85,'水珠能减速，给后排队友留出反击时间。',{slow:true}],
- ['forge','熔炉屋',5,'驻守',490,0,202,84,1.68,'原地守 28 秒，喷出的火球能炸开一片。',{post:true,splash:87}],
- ['train','咚咚列车',4,'冲阵',337,93,63,49,1.02,'每跑 150 步蓄满冲劲，下次攻击撞退小猪并造成范围伤害。',{rush:true}],
- ['camera','小摄影师',3,'标记',134,59,193,31,.94,'拍照标记 2.6 秒，你的搭档打中被标记的菜猪会多造成 32% 伤害。',{expose:true}],
+ ['water','泡泡枪',3,'减速',184,62,172,31,.85,'水珠能减速，给后排队友留出反击时间。',{slow:true}],
+ ['forge','熔炉屋',5,'驻守',556,0,202,84,1.68,'原地守 28 秒，喷出的火球能炸开一片。',{post:true,splash:87}],
+ ['train','咚咚列车',4,'冲阵',405,93,63,49,1.02,'每跑 150 步蓄满冲劲，下次攻击撞退小猪并造成范围伤害。',{rush:true}],
+ ['camera','小摄影师',3,'标记',154,59,193,31,.94,'拍照标记 2.6 秒，你的搭档打中被标记的菜猪会多造成 32% 伤害。',{expose:true}],
  ['fan','呼呼风',2,'法术',0,0,136,29,0,'吹退圈内菜猪并短暂减速，猪王只会后退一小步。',{spell:'wind'}],
- ['lantern','提灯使',3,'送礼',196,70,148,34,.89,'第一次到达河心时，送给搭档 1 点甘露，给周围宝宝 26 点护盾。',{gift:true}]
+ ['lantern','提灯使',3,'送礼',241,70,148,34,.89,'第一次到达河心时，送给搭档 1 点甘露，给周围宝宝 26 点护盾。',{gift:true}]
 ].map(([id,name,cost,role,hp,speed,range,power,delay,tip,props],k)=>({
  k,id,name,cost,role,hp,speed,range,power,delay,tip,skin:id==='bee'?10:TYPES[id],lead:id==='bee',...props
 }));
@@ -7342,16 +7412,131 @@ function fordWaves(seed){
  return {visitors,waves};
 }
 
+// The two players earn stars together, but spend them on independent copies
+// of their own ten cards. Levels are always reset by a new FordBattle.
+const GROW={start:1,step:5,cost:[0,2,3],max:3};
+const TALENTS=[
+ ['震地拳','第三拳震晕附近的普通菜猪 1.1 秒。'],
+ ['三人行','每次出牌派出 3 位豌豆射手。'],
+ ['守护圈','每 5 秒为附近宝宝补到 44 点护盾。'],
+ ['西瓜冰沙','爆炸范围内的菜猪减速 2 秒。'],
+ ['双份药箱','治疗时，再为一名同路伤员恢复七成。'],
+ ['破城俯冲','首次命中建筑追加 120 伤害，命中敌堡可打断反击。'],
+ ['雷云接力','闪电最多命中 5 个目标，跳得更远。'],
+ ['寒潮','范围扩大，普通菜猪冻结 4.6 秒。'],
+ ['攻城焰火','对哨塔和已开门堡垒的基础伤害不再减半。'],
+ ['摇篮曲','每 4 击令菜猪昏睡 1.5 秒，猪王短暂受控。'],
+ ['回风斩','每 3 刀造成额外伤害并击退附近菜猪。'],
+ ['一箭双猪','子弹会穿透目标，再击中后方一只菜猪。'],
+ ['蜂蜜盔甲','采蜜宝宝登场时自带 26 点护盾。'],
+ ['热茶护体','治疗后为圈内宝宝补到 48 点护盾。'],
+ ['大泡泡','每 3 发冰封一小群菜猪 1.1 秒。'],
+ ['熔岩飞溅','火球爆炸半径扩大到 124，命中时击退。'],
+ ['满速发车','出场已蓄满，之后每 95 步就能冲阵。'],
+ ['大合照','给目标附近的菜猪一起做标记，搭档增伤。'],
+ ['大风车','吹得更远，减速时间延长到 3 秒。'],
+ ['满城灯火','首次过河给双方各 1 甘露，并点亮一盏灯。']
+];
+const BATTLE_CARDS=FORD_CARDS.map((base,k)=>[1,2,3].map(level=>{
+ const top=level===GROW.max;
+ const c={...base,level,top,skill:TALENTS[k][0],text:TALENTS[k][1]};
+ // One source of truth for the battle, bot and preview. Preserve base stats
+ // on the collection cards; tempo affects attack intervals, not walk speed.
+ c.hp=num(base.hp*[1,1.18,1.35][level-1]);
+ c.power=num(base.power*[1,1.12,1.24][level-1]);
+ if(base.heal)c.heal=num(base.heal*[1,1.12,1.24][level-1]);
+ c.delay=base.delay/[1,1.08,1.16][level-1];
+ if(top)switch(c.id){
+   case 'pea':c.count=3;break;
+   case 'mint':c.range+=32;break;
+   case 'forge':c.splash=124;break;
+ }
+ return c;
+}));
+function fordStats(p,k){return BATTLE_CARDS[k][p.ranks[k]-1]}
+function upgradeCost(p,k){return GROW.cost[p.ranks[k]]||0}
+function starGrant(g){
+ for(const p of g.players)p.stars++;
+}
+function fordUpgrade(g,who,k){
+ const p=g.players[who];
+ if(!Number.isInteger(k)||!p.deck.includes(k))return '只能升级本局选中的牌';
+ const cost=upgradeCost(p,k);
+ if(!cost)return '已经升到 3 星';
+ if(p.stars<cost)return '星星还不够，合力发射或击退 5 只各得 1 星';
+ const old=fordStats(p,k);
+ p.stars-=cost;p.ranks[k]++;
+ const c=fordStats(p,k);
+ for(const u of g.units)if(u.hp&&u.owner===who&&u.k===k&&!u.ram){
+   // Gain only the new hit points. An upgrade never erases prior damage.
+   u.hp+=c.hp-u.max;u.max=c.hp;
+   u.cd*=c.delay/old.delay;
+   if(c.top&&c.rush)u.runup=150;
+   if(c.top&&c.shield)u.ability=0;
+   if(c.top&&c.id==='bee')u.shield=Math.max(u.shield,26);
+   g.show(FORD_FX.spark,u,{style:c.level,owner:who});
+ }
+ g.show(FORD_FX.rank,g.towers[0],{owner:who,kid:k,style:c.level});
+ return '';
+}
+function guardPulse(g,u){
+ if(u.ability>0)return;
+ u.ability=5;
+ for(const t of g.units)if(t.hp&&t.owner!==2&&near(t,u,158))t.shield=Math.max(t.shield,44);
+ g.show(FORD_FX.shield,u,{r:158,owner:u.owner});
+}
+function secondAid(g,u,patient,c){
+ const other=g.units.filter(t=>t!==patient&&t.owner!==2&&t.hp>0&&t.hp<t.max&&t.lane===u.lane&&near(t,u,c.range))
+   .sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
+ if(other){g.mend(other,c.heal*.7,u.owner);g.fire(u,other,2)}
+}
+function starStrike(g,a,t,c,dmg){
+ const pulse=(r,apply)=>{
+   for(const v of g.units)if(v.hp&&v.owner===2&&near(v,t,r))apply(v);
+ };
+ const chill=(v,seconds)=>{v.ice=Math.max(v.ice,v.king?.27:seconds)};
+ const shove=(v,dx)=>{if(!v.king)v.x=Math.min(1384,v.x+dx)};
+ switch(c.id){
+ case 'glove':
+   if(a.shots%3===0){pulse(101,v=>{if(!v.king)chill(v,1.1)});g.show(FORD_FX.boom,t,{r:101,owner:a.owner})}
+   break;
+ case 'melon':pulse(c.splash,v=>v.slow=Math.max(v.slow,v.king?.64:2));break;
+ case 'plane':
+   if(t.tower&&!a.delivered){
+     a.delivered=1;dmg+=120;
+     if(t.keep)siegeInterrupt(g);
+     g.show(FORD_FX.fire,t,{r:94,owner:a.owner});
+   }
+   break;
+ case 'chime':if(a.shots%4===0&&!t.tower)chill(t,1.5);break;
+ case 'bamboo':
+   if(a.shots%3===0){dmg*=1.48;pulse(c.splash,v=>shove(v,46));g.show(FORD_FX.rush,t,{owner:a.owner})}
+   break;
+ case 'carrot':{
+   const z=g.units.filter(v=>v.hp&&v.owner===2&&v!==t&&v.lane===a.lane&&v.x>=t.x&&v.x<=t.x+155&&Math.abs(v.y-t.y)<72)
+     .sort((u,v)=>u.x-v.x)[0];
+   if(z){g.fire(a,z);g.hurt(z,dmg*.72,a.owner,true,true)}
+   break;
+ }
+ case 'water':
+   if(a.shots%3===0){pulse(86,v=>chill(v,1.1));g.show(FORD_FX.snow,t,{r:86,owner:a.owner})}
+   break;
+ case 'forge':pulse(c.splash,v=>shove(v,26));break;
+ case 'camera':pulse(117,v=>v.marks[1-a.owner]=2.6);break;
+ }
+ return dmg;
+}
+
 // Both players have a cannon. All timers, impacts and objectives are on the
 // room clock. A client submits only a point, never a damage or a hit list.
 const SIEGE={
- x:1338,y:381,hp:4750,oneGuard:.43,load:22,flight:.72,reply:4.5,blast:109,
+ x:1338,y:381,hp:7220,oneGuard:.43,load:22,flight:.72,reply:4.5,blast:109,
  charge:4.4,burst:123,ram:755,reach:235,reinforce:156
 };
 function startSiege(g){
  g.keep={...fordTower(5,SIEGE.x,SIEGE.y,SIEGE.hp),lane:-1,keep:true};
  g.pin=null;g.shells=[];g.mark=null;g.salvos=0;g.rams=0;g.interrupts=0;g.frost=0;
- g.volley=null;g.fuse=8;g.reinforcements=0;
+ g.volley=null;g.fuse=3;g.reinforcements=0;
 }
 function siegeArmor(g){return Number(!!g.towers[3].hp)+Number(!!g.towers[4].hp)}
 function siegeAim(g,who,point){
@@ -7441,7 +7626,7 @@ function ramStep(g,u,pace){
    const share=Math.floor((hp-g.keep.hp)/2);
    g.players[u.owner].damage-=share;g.players[1-u.owner].damage+=share;
    g.players[u.owner].siege-=share;g.players[1-u.owner].siege+=share;
-   g.rams++;u.hp=0;siegeInterrupt(g);g.frost=Math.max(g.frost,4);
+   g.rams++;u.hp=0;siegeInterrupt(g);g.frost=Math.max(g.frost,2.4);
    g.show(FORD_FX.ram,g.keep,{value:hp-g.keep.hp,owner:u.owner});return;
  }
  const step=(escort===3?84:53)*STEP*pace;
@@ -7502,7 +7687,7 @@ function siegeStep(g){
    }
    if(target){
      keep.cd=keep.hp<keep.max*.5?.72:.91;
-     g.fire(keep,target);g.hurt(target,g.spicy?88:76,2);
+     g.fire(keep,target);g.hurt(target,g.spicy?116:101,2);
    }
  }
 }
@@ -7529,7 +7714,7 @@ function siegeCall(g,who,k){
 }
 
 // Five fork layouts. Entry and exit distances also change travel times.
-// Both roads meet on the central island. Hold it, then pull one ring per seat.
+// March onto the painted patch. One seat sights a lane, the other picks a payload.
 const ISLANDS=[
  {name:'风车阵',tip:'吹退两路菜猪，宝宝冲刺 7 秒',x:708,west:[418,538],east:[978,893],color:'#5aa865'},
  {name:'樱花泉',tip:'修复蛋堡和哨塔，全队回血加盾',x:684,west:[505,412],east:[921,1020],color:'#e17a93'},
@@ -7537,31 +7722,40 @@ const ISLANDS=[
  {name:'冰晶钟',tip:'冻结菜猪与哨塔，打断堡垒反击',x:730,west:[536,500],east:[1012,951],color:'#5da5d4'},
  {name:'星火台',tip:'烟花扫过两路，轰击哨塔或堡垒',x:720,west:[470,470],east:[963,963],color:'#8567c1'}
 ];
-const PULL={window:6,cool:21,radius:108,y:379};
+const PULL={window:6,cool:25,radius:108,y:379,rx:136,ry:61};
+function islandBounds(g){return [ISLANDS[g.theme].x-PULL.rx,PULL.y-PULL.ry,2*PULL.rx,2*PULL.ry]}
 function startIsland(g){
- g.isle={side:-1,meter:0,lead:-1,left:0,cool:0,uses:0,active:0,has:0};
+ g.isle={side:-1,meter:0,lead:-1,aim:-1,left:0,cool:0,uses:0,active:0,has:0,
+   flight:null,openLane:-1,openLeft:0,raid:-1,warn:0};
 }
 function midPlan(g,k,point){
  const card=FORD_CARDS[k];
- if(!card.speed||point.x<345||point.x>824||point.y<317||point.y>441)return null;
+ const [x,y,w,h]=islandBounds(g);
+ if(!card.speed||point.x<x||point.x>x+w||point.y<y||point.y>y+h)return null;
  const lane=fordLane(point.y),map=ISLANDS[g.theme];
- return {lane,x:map.west[lane],y:PULL.y+(lane?36:-36)};
+ return {lane,x:map.x-118,y:PULL.y+(lane?31:-31)};
 }
 function isleContested(g){return g.isle.has===3}
-function islandPull(g,who){
+function clearSight(a){a.lead=-1;a.aim=-1;a.left=0}
+function islandPull(g,who,c){
  const a=g.isle;
- if(g.play!=='wave'||a.side!==0)return '行军牌拖到中岛，先夺回机关';
- if(a.cool>0)return '机关恢复中';
+ if(g.play!=='wave'||a.side!==0)return '把行军牌拖到弹弓岛，先占领发射台';
+ if(a.cool>0||a.flight)return '弹弓装填中';
  if(a.has&2)return '先赶走岛上的菜猪';
- if(a.lead===who)return '等待同伴拉动另一环';
- if(a.lead===-1){
-   a.lead=who;a.left=PULL.window;
-   g.show(FORD_FX.pull,{x:ISLANDS[g.theme].x,y:PULL.y},{owner:who});return '';
+ if(![0,1].includes(c.lane))return '请选择一路';
+ if(c.op==='aimEgg'){
+   if(a.lead!==-1)return '已瞄准，请搭档选蛋';
+   a.lead=who;a.left=PULL.window;a.aim=c.lane;
+   g.show(FORD_FX.pull,{x:ISLANDS[g.theme].x,y:PULL.y},{owner:who,lane:c.lane});return '';
  }
- a.lead=-1;a.left=0;a.uses++;a.cool=PULL.cool;
+ if(a.lead!==1-who||c.lane!==a.aim)return '先由搭档选路，另一人发射';
+ if(![0,1].includes(c.payload))return '请选择破城蛋或救援蛋';
+ a.flight={lane:a.aim,payload:c.payload,age:0};
+ clearSight(a);a.uses++;a.cool=PULL.cool;
+ starGrant(g);
  a.active=[7,2.4,6,5,2][g.theme];
  const origin={x:ISLANDS[g.theme].x,y:PULL.y};
- g.show(FORD_FX.device,origin,{style:g.theme});
+ g.show(FORD_FX.device,origin,{style:g.theme,lane:c.lane,value:c.payload});
  if(g.theme===1){
    for(const t of g.towers.slice(0,3))g.mend(t,165,-1);
    for(const u of g.units)if(u.owner!==2&&u.hp){
@@ -7599,18 +7793,31 @@ function islandStrike(g,t,power){
 function islandStep(g){
  const a=g.isle,center={x:ISLANDS[g.theme].x,y:PULL.y},men=[0,0];
  a.cool=Math.max(0,a.cool-STEP);a.active=Math.max(0,a.active-STEP);
- if(a.lead!==-1&&(a.left=Math.max(0,a.left-STEP))<=0)a.lead=-1;
+ if(a.lead!==-1&&(a.left=Math.max(0,a.left-STEP))<=0)clearSight(a);
+ slingStep(g);
  for(const u of g.units)if(u.hp&&u.path&&near(u,center,PULL.radius)){
    men[+(u.owner===2)]++;
  }
  a.has=+!!men[0]+2*!!men[1];
+ if(a.side===2&&!(a.has&1)&&!a.flight){
+   a.warn=Math.max(0,a.warn-STEP);
+   if(!a.warn){
+     a.flight={lane:a.raid,payload:2,age:0};
+     a.warn=SLING.reload;
+     g.show(FORD_FX.raid,center,{lane:a.raid});
+   }
+ }
  if(!a.has||isleContested(g))return;
  const foe=+!!men[1],dir=foe?-1:1,prev=a.side;
  a.meter=cap(a.meter+dir*STEP*(men[foe]>1?.68:.48),-1,1);
  if(Math.abs(a.meter)===1)a.side=foe?2:0;
  else if(prev===2&&a.meter>=0||prev===0&&a.meter<=0)a.side=-1;
  if(prev!==a.side){
-   if(a.side!==0){a.lead=-1;a.left=0}
+   if(a.side!==0)clearSight(a);
+   if(a.side===2){
+     a.raid=g.units.find(u=>u.hp&&u.owner===2&&u.path&&near(u,center,PULL.radius)).lane;
+     a.warn=SLING.warning;
+   }else{a.raid=-1;a.warn=0}
    if(a.side!==-1)g.show(FORD_FX.island,center,{owner:a.side});
  }
 }
@@ -7637,11 +7844,87 @@ function islandGoal(g,u){
 }
 // The fourth, map-specific stamp is always a bonus. The castle and the egg
 // alone decide the winner. Keep the three original bits intact for old saves.
-const SIEGE_BADGES=['撞门一次','守住双哨','连炮三次','打断反击','拉环两次'];
+const SIEGE_BADGES=['撞门一次','守住双哨','连炮三次','打断反击','发射两次'];
 function siegeBadge(g){
  if(g.play!=='win')return 0;
  const done=[g.rams>=1,!!(g.towers[1].hp&&g.towers[2].hp),g.salvos>=3,g.interrupts>=1,g.isle.uses>=2];
  return done[g.theme]?8:0;
+}
+
+// The egg travels along the same three arcs in the renderer and on the host.
+// Only the room clock can cause landings. Clients choose a lane and a recipe,
+// never a coordinate, target, damage, healing amount or instant effect.
+const SLING={hop:.8,front:1036,open:8,camp:435,keep:620,aid:230,warning:13,reload:32,bomb:231};
+function slingChoice(g,who,choice){
+ const a=g.isle;
+ if(![0,1].includes(choice)||a.lead===who)return null;
+ return a.lead<0?{op:'aimEgg',lane:choice}:{op:'pull',lane:a.aim,payload:choice};
+}
+function slingTarget(g,lane,payload){
+ if(payload===2&&g.towers[lane+1].hp)return g.towers[lane+1];
+ if(payload)return g.towers[0];
+ const tower=g.towers[3+lane];
+ return tower.hp?tower:g.keep;
+}
+function slingPoint(g,f,i){
+ if(!i)return {x:ISLANDS[g.theme].x,y:PULL.y};
+ if(i===3)return slingTarget(g,f.lane,f.payload);
+ if(f.payload===2&&g.towers[1+f.lane].hp)return {x:i===1?559:433,y:FORD.lanes[f.lane]};
+ return {x:f.payload?(i===1?528:308):(i===1?853:1023),y:FORD.lanes[f.lane]};
+}
+function slingPose(g,f,age=f.age){
+ const pos=cap(age/SLING.hop,0,3),i=Math.min(2,Math.floor(pos)),t=pos-i;
+ const a=slingPoint(g,f,i),b=slingPoint(g,f,i+1);
+ const h=[112,84,114][i]*4*t*(1-t);
+ return {x:lerp(a.x,b.x,t),y:lerp(a.y,b.y,t),h,t,i};
+}
+function slingStep(g){
+ const a=g.isle,f=a.flight;
+ if(a.openLane!==-1&&(a.openLeft=Math.max(0,a.openLeft-STEP))<=0)a.openLane=-1;
+ if(!f)return;
+ const prev=Math.floor((f.age+1e-6)/SLING.hop);
+ f.age+=STEP;
+ const index=Math.floor((f.age+1e-6)/SLING.hop);
+ if(index===prev)return;
+ const t=slingPoint(g,f,index),last=index===3,aid=!!f.payload;
+ const r=last?165:127;
+ if(f.payload===2){
+   if(last){
+     g.hurt(t,SLING.bomb,2);
+     for(const u of g.units)if(u.hp&&u.owner!==2&&near(u,t,r))g.hurt(u,91,2);
+     a.flight=null;g.clean();
+   }
+   g.show(FORD_FX.bounce,t,{lane:f.lane,style:2,r,value:index});
+   return;
+ }
+ // A sweep can hit several groups, but only once per pig. A rescue wave
+ // never heals the opposing army or resurrects an already destroyed ward.
+ for(const u of g.units){
+   if(!u.hp||u.lane!==f.lane||!near(u,t,r+g.radius(u))||u.eggHit===a.uses)continue;
+   u.eggHit=a.uses;
+   if(u.owner===2){
+     islandStrike(g,u,aid?140:167);
+     u.ice=Math.max(u.ice,u.king?.52:1.8);
+     if(!u.king)u.x=Math.min(1384,u.x+(aid?156:63));
+   }
+ }
+ if(aid){
+   if(index===2)g.mend(g.towers[1+f.lane],SLING.aid,-1);
+   if(last){
+     g.mend(g.towers[0],SLING.aid,-1);
+     for(const u of g.units)if(u.hp&&u.owner!==2&&u.lane===f.lane){
+       g.mend(u,150,-1);u.shield=Math.max(u.shield,60);
+       u.boost=Math.max(u.boost,SLING.open);
+     }
+   }
+ }else if(last){
+   if(t.keep)siegeInterrupt(g);
+   islandStrike(g,t,t.keep?SLING.keep:SLING.camp);
+   a.openLane=f.lane;a.openLeft=SLING.open;
+ }
+ g.show(FORD_FX.bounce,t,{lane:f.lane,style:f.payload,r,value:index});
+ if(last)a.flight=null;
+ g.clean();
 }
 
 // Shared team resource, independent of the personal card queue. Gameplay
@@ -7766,9 +8049,9 @@ function festivalTrophies(g){
 
 // Authoritative cooperative battle. Both seats are allies on the west bank.
 // Mobile figures belong to a lane. Projectile and spell circles can cross it.
-const FORD_FX={drop:0,shot:1,hit:2,snow:3,fire:4,heal:5,shield:6,bond:7,flag:8,break:9,down:10,arc:11,alarm:12,crown:13,boom:14,invite:15,dragon:16,block:17,crash:18,react:19,gust:20,photo:21,gift:22,rush:23,launch:24,blast:25,ram:26,charge:27,cancel:28,shell:29,freed:30,island:31,pull:32,device:33,fall:34,call:35};
+const FORD_FX={drop:0,shot:1,hit:2,snow:3,fire:4,heal:5,shield:6,bond:7,flag:8,break:9,down:10,arc:11,alarm:12,crown:13,boom:14,invite:15,dragon:16,block:17,crash:18,react:19,gust:20,photo:21,gift:22,rush:23,launch:24,blast:25,ram:26,charge:27,cancel:28,shell:29,freed:30,island:31,pull:32,device:33,fall:34,call:35,rank:36,spark:37,bounce:38,finish:39,raid:40};
 function fordPlayer(i,offer){
- return {look:i,offer,deck:[],ready:false,nectar:FORD.initial,played:0,damage:0,healed:0,links:0,ping:0,lock:0,emote:0,asked:0,load:0,shots:0,siege:0};
+ return {look:i,offer,deck:[],stars:GROW.start,ranks:FORD_CARDS.map(()=>1),ready:false,nectar:FORD.initial,played:0,damage:0,healed:0,links:0,ping:0,lock:0,emote:0,asked:0,load:0,shots:0,siege:0};
 }
 function fordTower(k,x,y,max){
  return {id:k+1,x,y,k,lane:(k-1)%2,hp:max,max,cd:0,hit:0,owner:k<3?-1:2,tower:true};
@@ -7777,13 +8060,20 @@ function fordZones(g,k,lane){
  const card=FORD_CARDS[k],y=lane?FORD.divider:97,h=lane?620-y:FORD.divider-y;
  if(card.spell)return [[30,y,1380,h]];
  const zones=[[154,y,FORD.edge-154,h]];
- if(!g.towers[3+lane].hp){
-   zones.push([824,y,FORD.far-824,h]);
-   if(!card.post)zones.push([FORD.edge,FORD.lanes[lane]-49,824-FORD.edge,98]);
+ const landing=!!card.speed&&g.isle.openLane===lane&&g.isle.openLeft>0;
+ if(!g.towers[3+lane].hp||landing){
+   // Keep forward landings completely clear of both halves of the island,
+   // even on the map where its centre is farthest to the east.
+   const from=card.speed&&lane?PULL.y+PULL.ry+1:y;
+   const to=card.speed&&!lane?PULL.y-PULL.ry-1:y+h;
+   zones.push([824,from,(landing?SLING.front:FORD.far)-824,to-from]);
+   if(!card.post&&!g.towers[3+lane].hp)zones.push([FORD.edge,FORD.lanes[lane]-49,824-FORD.edge,98]);
  }
  return zones;
 }
 function fordEnvelope(g,k,pt){
+ // Match the same integer coordinates sent by mouse, touch and the wire.
+ pt={x:num(pt.x),y:num(pt.y)};
  const lane=fordLane(pt.y);
  const ok=Number.isFinite(pt.x)&&Number.isFinite(pt.y)&&(!!midPlan(g,k,pt)||fordZones(g,k,lane)
    .some(([x,y,w,h])=>pt.x>=x&&pt.x<=x+w&&pt.y>=y&&pt.y<=y+h));
@@ -7791,14 +8081,14 @@ function fordEnvelope(g,k,pt){
 }
 // A drag preview and the authoritative cast use identical target rules.
 function fordIntent(g,who,k,point){
- const card=FORD_CARDS[k],p=g.players[who],x=num(point.x),y=num(point.y);
+ const p=g.players[who],card=fordStats(p,k),x=num(point.x),y=num(point.y);
  const {lane,ok}=fordEnvelope(g,k,{x,y});
  const plan={x,y,lane,via:midPlan(g,k,{x,y}),targets:[],error:'',link:g.bonds[lane].owner===1-who&&g.bonds[lane].left>0};
  if(!ok)plan.error=card.spell?'请把法术放在战场内':'沿亮起的草地出兵，拆掉猪哨塔就能过河';
  else if(card.spell){
    const allies=card.spell==='tea';
    plan.targets=g.units.concat(g.towers).filter(t=>t.hp>0&&(t.owner!==2)===allies&&
-     near(t,plan,card.range+g.radius(t))&&(allies?t.hp<t.max:card.spell==='fire'||!t.tower));
+     near(t,plan,card.range+g.radius(t))&&(allies?t.hp<t.max||card.top&&!t.tower&&t.shield<48:card.spell==='fire'||!t.tower));
    if(siegeArmor(g)<2&&g.keep.hp&&near(g.keep,plan,card.range+42)&&
        (card.spell==='fire'||card.spell==='ice'&&g.volley))plan.targets.push(g.keep);
    if(!plan.targets.length)plan.error=allies?'圈内没有受伤的宝宝或堡垒':'对准菜猪再施放';
@@ -7848,7 +8138,12 @@ class FordBattle{
    if(['scenery','spicy','react','withdraw','light'].includes(c.op))return festivalAct(this,who,c);
    if(this.play==='pick')return '先选好卡组再准备';
    if(c.op==='cannon')return siegeFire(this,who,c);
-   if(c.op==='pull')return islandPull(this,who);
+   if(c.op==='upgrade'){
+     if(!Number.isInteger(c.k))return '请选择本局的一张牌';
+     if(c.rank!==undefined&&p.ranks[c.k]!==c.rank)return '星级已更新';
+     return fordUpgrade(this,who,c.k);
+   }
+   if(c.op==='aimEgg'||c.op==='pull')return islandPull(this,who,c);
    if(c.op==='target')return siegeCall(this,who,c.k);
    if(c.op==='ping'){
      if(![0,1].includes(c.lane))return '请选择上桥或下桥';
@@ -7857,8 +8152,9 @@ class FordBattle{
      p.ping=2.5;this.show(FORD_FX.flag,{x:721,y:FORD.lanes[c.lane]},{owner:who,lane:c.lane});return '';
    }
    if(c.op!=='deploy')return '请从手牌中选择';
-   const slot=c.slot,k=c.k,card=FORD_CARDS[k];
-   if(!Number.isInteger(slot)||slot<0||slot>=FORD.hand||p.deck[slot]!==k||!card)return '这张牌已经轮换';
+   const slot=c.slot,k=c.k;
+   if(!Number.isInteger(slot)||slot<0||slot>=FORD.hand||!Number.isInteger(k)||p.deck[slot]!==k||!FORD_CARDS[k])return '这张牌已经轮换';
+   const card=fordStats(p,k);
    if(p.lock>0)return '稍等一下再出牌';
    if(p.nectar+1e-6<card.cost)return '甘露不足';
    if(!Number.isFinite(c.x)||!Number.isFinite(c.y))return '请选择战场内的位置';
@@ -7868,14 +8164,17 @@ class FordBattle{
      const allies=card.spell==='tea',range=card.range;
      this.show(allies?FORD_FX.heal:card.spell==='ice'?FORD_FX.snow:card.spell==='wind'?FORD_FX.gust:FORD_FX.fire,{x,y},{owner:who,r:range});
      for(const t of targets){
-       if(allies)this.mend(t,t.tower?75:card.power,who);
+       if(allies){
+         this.mend(t,t.tower?75:card.power,who);
+         if(card.top&&!t.tower)t.shield=Math.max(t.shield,48);
+       }
        else{
          if(t.keep&&card.spell==='ice'){siegeInterrupt(this);continue}
-         if(card.spell==='ice')t.ice=Math.max(t.ice,t.king?.82:3.2);
+         if(card.spell==='ice')t.ice=Math.max(t.ice,t.king?.82:card.top?4.6:3.2);
          if(card.spell==='wind'){
-           t.x=Math.min(1384,t.x+(t.king?24:143));t.slow=Math.max(t.slow,1.7);
+           t.x=Math.min(1384,t.x+(t.king?24:card.top?211:143));t.slow=Math.max(t.slow,card.top?3:1.7);
          }
-         this.hurt(t,card.power*(t.tower?.5:1),who,true,true);
+         this.hurt(t,card.power*(t.tower&&!card.top?.5:1),who,true,true);
        }
      }
    }else{
@@ -7884,6 +8183,7 @@ class FordBattle{
      for(let i=0;i<count;i++){
        const offset=(i-(count-1)/2)*43,dy=cap(y+offset,FORD.lanes[lane]-108,FORD.lanes[lane]+106);
        const a=this.actor(k,who,lane,(via?.x??x)-(i%2)*29,via?via.y+offset*.65:dy,card);
+       if(!via&&card.speed&&x>=824&&this.isle.openLane===lane&&this.isle.openLeft>0)a.air=1;
        if(via)a.path=2;
        if(card.shield){
          for(const u of this.units)if(u.owner!==2&&u.hp>0&&near(u,a,150))u.shield=Math.max(u.shield,card.shield);
@@ -7896,6 +8196,7 @@ class FordBattle{
    if(b.left>0&&b.owner===1-who){
      b.owner=-1;b.left=0;b.rally=4.5;
      for(const s of this.players)s.links++;
+     if(p.links===1)starGrant(this);
      this.show(FORD_FX.bond,{x:715,y:FORD.lanes[lane]},{lane});
      festivalLink(this,lane);
    }else if(b.rally<=0){b.owner=who;b.left=FORD.link}
@@ -7905,11 +8206,15 @@ class FordBattle{
  }
  actor(k,owner,lane,x,y,stats,track=null){
    const pig=owner===2,id=++this.serial;
-   const max=num(stats.hp*(pig&&k!==8?1.10+.078*(this.wave-1):1)*(pig?(this.spicy?1.32:1.07):1));
+   const max=num(stats.hp*(pig&&k!==8?1.10+.078*(this.wave-1):1)*(pig?(this.spicy?1.545:1.19):1));
    const post=!!stats.post;
    const u={id,k,owner,lane,x,y,max,hp:max,cd:0,hit:0,age:0,march:0,wind:0,ice:0,slow:0,shield:0,boost:0,
      dir:pig?-1:1,track:track??cap(num((y-FORD.lanes[lane])/39),-1,1),
-     post,king:pig&&k===8,shots:0,turn:0,ability:1.3,walk:0,marks:[0,0],runup:0,delivered:0,path:0,ram:0};
+     post,king:pig&&k===8,shots:0,turn:0,ability:1.3,walk:0,marks:[0,0],runup:0,delivered:0,path:0,ram:0,air:0};
+   if(stats.top&&!pig){
+     if(stats.id==='bee')u.shield=26;
+     if(stats.rush)u.runup=150;
+   }
    this.units.push(u);return u;
  }
  spawn(skin,lane,track,x=1380,small=false){
@@ -7928,6 +8233,7 @@ class FordBattle{
  hurt(t,amount,who,ignore=false,marked=false){
    if(t.hp<=0||(who===2)===(t.owner===2))return;
    let n=Math.max(1,num(amount*(marked&&t.marks?.[who]>0?1.32:1)));
+   if(t.tower&&this.wave===FORD.waves)n=num(n*1.45);
    if(t.keep){
      const armor=siegeArmor(this);
      if(armor===2)return;
@@ -7945,7 +8251,10 @@ class FordBattle{
      if(t.keep)this.players[who].siege+=n;
    }
    if(!t.hp){
-     if(t.owner===2&&!t.tower)this.kills++;
+     if(t.owner===2&&!t.tower){
+       this.kills++;
+       if(this.kills%GROW.step===0)starGrant(this);
+     }
      if(t.keep){this.show(FORD_FX.fall,t);return}
      if(t.tower&&t.owner===2)siegeBreach(this,t,who);
      this.show(t.tower?FORD_FX.break:FORD_FX.down,t,{owner:t.owner,lane:t.lane});
@@ -7981,7 +8290,7 @@ class FordBattle{
    if(stats.expose&&t.owner===2&&!t.tower){
      t.marks[1-owner]=2.6;this.show(FORD_FX.photo,t,{owner});
    }
-   const rush=stats.rush&&a.runup>=150;
+   const rush=stats.rush&&a.runup>=(stats.top?95:150);
    if(rush){
      a.runup=0;dmg*=1.62;
      this.show(FORD_FX.rush,t,{owner});
@@ -7990,7 +8299,8 @@ class FordBattle{
      dmg*=2;if(!t.tower&&!t.king)t.x=Math.min(1388,t.x+42);
    }
    if((skill==='charge'||skill==='dash')&&a.shots===1)dmg*=1.65;
-   if((stats.slow||skill==='snare')&&!t.tower)t.slow=t.king?.52:1.46;
+   if((stats.slow||skill==='snare')&&!t.tower)t.slow=Math.max(t.slow,t.king?.52:1.46);
+   if(!pig&&stats.top)dmg=starStrike(this,a,t,stats,dmg);
    if(stats.range>100||stats.arc)this.fire(a,t,stats.arc?1:0);
    else this.show(FORD_FX.hit,t,{owner});
    const splash=rush?83:stats.splash||(a.king?92:skill==='stomp'?80:0);
@@ -8005,9 +8315,9 @@ class FordBattle{
    if(stats.arc){
      let z=t;
      const others=this.units.filter(v=>v.owner===2&&v.hp>0&&v!==t);
-     for(let i=0;i<2;i++){
+     for(let i=0;i<(stats.top?4:2);i++){
        others.sort((u,v)=>dist2(z,u)-dist2(z,v));
-       const next=others.shift();if(!next||!near(z,next,121))break;
+       const next=others.shift();if(!next||!near(z,next,stats.top?156:121))break;
        this.fire(z,next,1);this.hurt(next,dmg*.74,owner,true,true);z=next;
      }
    }
@@ -8018,14 +8328,14 @@ class FordBattle{
    a.hit=Math.max(0,a.hit-STEP);a.cd=Math.max(0,a.cd-STEP);
    if(a.cd)return;
    const pig=a.owner===2;
-   if(pig&&this.frost>0)return;
+   if(pig&&(this.frost>0||this.isle.openLane===a.lane&&this.isle.openLeft>0))return;
    let t,best=(a.k===0?233:pig?247:228)**2;
    for(const u of this.units){
      if(u.hp<=0||pig===(u.owner===2)||a.k>0&&u.lane!==a.lane)continue;
      const d=dist2(u,a);if(d<=best){best=d;t=u}
    }
    if(!t)return;
-   a.cd=pig?.75:.95;this.fire(a,t);this.hurt(t,pig?76:a.k===0?34:25,a.owner);
+   a.cd=pig?.75:.95;this.fire(a,t);this.hurt(t,pig?90:a.k===0?34:25,a.owner);
  }
  pigSkill(u,skill){
    if(u.ability>0||!['medic','shield','drum','king'].includes(skill))return;
@@ -8048,13 +8358,18 @@ class FordBattle{
  }
  tickUnit(u){
    if(u.hp<=0||!this.hp)return;
-   u.age+=STEP;const pig=u.owner===2,stats=pig?FORD_PIGS[u.k]:FORD_CARDS[u.k];
+   u.age+=STEP;const pig=u.owner===2,stats=pig?FORD_PIGS[u.k]:u.ram?FORD_CARDS[u.k]:fordStats(this.players[u.owner],u.k);
    const lane=u.lane,line=FORD.lanes[lane],dir=pig?-1:1;
    u.walk=0;
    for(const key of ['hit','wind','ice','slow','boost','ability'])u[key]=Math.max(0,u[key]-STEP);
    if(pig)for(let i=0;i<2;i++)u.marks[i]=Math.max(0,u.marks[i]-STEP);
    if(u.ice>0||u.age<.29)return;
+   if(stats.top&&stats.shield)guardPulse(this,u);
    if(stats.gift&&!u.delivered&&u.x>=FORD.river){
+     if(stats.top){
+       const p=this.players[u.owner];p.nectar=Math.min(10,p.nectar+1);
+       this.lights=Math.min(LANTERN.need,this.lights+1);
+     }
      u.delivered=1;
      const recipient=this.players[1-u.owner];
      recipient.nectar=Math.min(10,recipient.nectar+1);
@@ -8063,7 +8378,7 @@ class FordBattle{
    }
    if(u.post&&u.age>=(stats.id==='forge'?28:24)){u.hp=0;this.show(FORD_FX.down,u);return}
    if(pig)this.pigSkill(u,stats.trait);
-   const pace=(u.slow>0?.57:1)*(u.boost>0?1.26:!pig&&this.bonds[lane].rally>0?1.35:1);
+   const pace=(u.slow>0?.57:1)*Math.max(u.boost>0?1.26:1,!pig&&this.bonds[lane].rally>0?1.35:1);
    if(u.ram){ramStep(this,u,pace);return}
    const waypoint=u.path?islandGoal(this,u):null;
    u.cd=Math.max(0,u.cd-STEP*pace);
@@ -8083,6 +8398,7 @@ class FordBattle{
    }
    if(patient&&!u.cd){
      u.wind=.38;u.dir=patient.x<u.x?-1:1;u.cd=stats.delay;this.mend(patient,stats.heal,u.owner);this.fire(u,patient,2);
+     if(stats.top)secondAid(this,u,patient,stats);
      return;
    }
    if(target&&score<=stats.range){
@@ -8152,13 +8468,16 @@ class FordBattle{
      this.play='wave';
    }
    this.elapsed++;this.time=this.elapsed*STEP;
+   const before=this.wave;
    this.wave=Math.min(FORD.waves,1+Math.floor(this.time/FORD.interval));
+   if(before!==this.wave&&this.wave===FORD.waves)this.show(FORD_FX.finish,this.keep);
    while(this.pointer<this.queue.length&&this.queue[this.pointer].time<=this.time){
      const q=this.queue[this.pointer++];
      if(q.skin===8&&this.boss)continue;
      const u=this.spawn(q.skin,q.lane,q.track);if(q.mid)u.path=1;
    }
-   islandStep(this);siegeStep(this);
+   islandStep(this);if(this.finished)return;
+   siegeStep(this);
    if(!this.hp||!this.keep.hp){this.clean();return}
    festivalStep(this);
    for(const t of this.towers)this.attackTower(t);
@@ -8181,6 +8500,7 @@ class FordPartner{
    const pressure=[0,1].map(l=>{
      const ward=g.towers[l+1],camp=g.towers[l+3],b=g.bonds[l];
      let danger=(l===who?28:0)+(!ward.hp?78:0)+(camp.hp?30:0);
+     if(g.isle.openLane===l&&g.isle.openLeft>0)danger+=310;
      if(allies.some(v=>v.ram&&v.lane===l&&!ramEscort(g,v)))danger+=330;
      if(this.call===l&&this.until>g.time)danger+=365;
      if(roll?.lane===l&&(!b.left||b.owner!==who))danger+=620;
@@ -8193,12 +8513,13 @@ class FordPartner{
    const threat=pigs.filter(t=>t.lane===lane).sort((a,b)=>a.x-b.x);
    const friends=allies.filter(u=>u.lane===lane);
    const front=friends.some(u=>!u.post&&u.hp>=160&&u.x>325);
-   const right=g.towers[3+lane].hp?FORD.edge:FORD.far;
+   const drop=g.isle.openLane===lane&&g.isle.openLeft>0;
+   const right=drop?SLING.front:g.towers[3+lane].hp?FORD.edge:FORD.far;
    const y=FORD.lanes[lane],x=threat[0]?.x??1410;
-   if(p.nectar<4&&!roll&&!threat.some(u=>u.x<620)&&!g.bonds[lane].left&&g.prep<1)return null;
+   if(p.nectar<4&&!drop&&!roll&&!threat.some(u=>u.x<620)&&!g.bonds[lane].left&&g.prep<1)return null;
    let best=0,order=null;
    for(let slot=0;slot<4;slot++){
-     const k=p.deck[slot],card=FORD_CARDS[k];
+     const k=p.deck[slot],card=fordStats(p,k);
      if(card.cost>p.nectar+.000001)continue;
      let score=34,cx=cap(x-150,204,right-16),cy=y+(slot%3-1)*36;
      if(card.spell){
@@ -8232,6 +8553,8 @@ class FordPartner{
        if(card.pierce&&threat.some(v=>[2,8,11,14].includes(v.k)))score+=16;
      }
      if(!card.spell&&cx>FORD.edge&&cx<824)cx=cx<720?FORD.edge:824;
+     if(card.speed&&drop&&x>805)cx=cap(cx,849,SLING.front);
+     score+=(card.level-1)*7;
      if(score>best){best=score;order={op:'deploy',slot,k,x:cap(cx,166,1395),y:cap(cy,139,613)}}
    }
    if(order&&FORD_CARDS[order.k].speed&&(this.islandOrder>g.time||x>583&&g.isle.side!==0&&
@@ -8256,9 +8579,30 @@ class FordPartner{
      return {op:'target',k:pin.k};
    }
    if(a.side===0&&!a.cool&&!(a.has&2)&&a.lead!==who){
-     if(a.lead>=0&&a.left<PULL.window-.82)return {op:'pull'};
+     if(a.lead>=0&&a.left<PULL.window-.82){
+       const help=g.units.some(u=>u.owner===2&&u.hp&&u.lane===a.aim&&u.x<470)&&
+         (g.hp<g.towers[0].max*.75||g.towers[1+a.aim].hp<290);
+       return slingChoice(g,who,+help);
+     }
      if(a.lead<0&&g.time>=(this.nextPull||0)&&(who===0||g.time>5)){
-       this.nextPull=g.time+10;return {op:'pull'};
+       this.nextPull=g.time+10;
+       const urgent=g.units.find(u=>u.owner===2&&u.hp&&u.x<400);
+       const lane=urgent?.lane??(g.towers[3].hp===g.towers[4].hp?who:+(g.towers[4].hp<g.towers[3].hp));
+       return slingChoice(g,who,lane);
+     }
+   }
+   if(!this.skipStudy&&p.stars>=GROW.cost[1]&&g.time>=(this.studyAt||0)){
+     const options=p.deck.filter(k=>upgradeCost(p,k)>0);
+     const weight=k=>{
+       const c=fordStats(p,k);
+       return (c.level-1)*46+(c.speed?16:0)+(c.hp>300?18:0)+
+         g.units.filter(v=>v.owner===who&&v.k===k&&!v.ram).length*13+
+         (p.deck.indexOf(k)<FORD.hand?14:0)+(c.siege?9:0);
+     };
+     const k=options.sort((a,b)=>weight(b)-weight(a))[0];
+     if(k!=null&&upgradeCost(p,k)<=p.stars){
+       this.studyAt=g.time+1.8;
+       return {op:'upgrade',k};
      }
    }
    if(p.load||g.time<3.5)return null;
@@ -8503,7 +8847,7 @@ class Room{
 
 // Use the same authoritative snapshots for PeerJS, Android nearby, LAN
 // and practice. Only the host needs targeting decisions and action timers.
-const FORD_UNIT_FIELDS='id k owner lane x y max hp hit age march wind ice slow shield boost dir walk runup delivered path ram'.split(' ');
+const FORD_UNIT_FIELDS='id k owner lane x y max hp hit age march wind ice slow shield boost dir walk runup delivered path ram air'.split(' ');
 const FORD_STATS='look nectar played damage healed links ping lock emote asked load shots siege'.split(' ');
 function fordPlayerRow(p){
  const a=row(p,FORD_STATS);
@@ -8519,6 +8863,9 @@ function fordFrame(g){
    pin:g.pin?[g.pin.k,g.pin.owner,+g.pin.ack,compact(g.pin.left)]:[],
    siege:[g.keep.hp,compact(g.keep.hit),g.salvos,g.rams,g.interrupts,compact(g.frost)],
    isle:row(g.isle,['side','meter','lead','left','cool','uses','active','has']),
+   sling:[g.isle.aim,g.isle.openLane,compact(g.isle.openLeft),g.isle.flight?.lane??-1,
+          g.isle.flight?.payload??-1,compact(g.isle.flight?.age),g.isle.raid,compact(g.isle.warn)],
+   growth:g.players.map(p=>[p.stars,...p.ranks]),
    volley:g.volley?row(g.volley,['x','y','left']):[],
    mark:g.mark?row(g.mark,['x','y','owner','left']):[],
    shells:g.shells.map(s=>[s.x,s.y,s.owner,compact(s.left),+s.pair,s.wall]),
@@ -8554,7 +8901,17 @@ function fordUnpack(v,old){
  if(![-1,0,2].includes(side)||Math.abs(meter)>1||![-1,0,1].includes(lead)||
     remain<0||remain>PULL.window||cool<0||cool>PULL.cool||!countValue(uses)||active<0||active>7||
     ![0,1,2,3].includes(has)||(lead===-1?remain!==0:side!==0||cool>0))invalid();
- g.isle={side,meter,lead,left:remain,cool,uses,active,has};
+ if(!rowsOK([v.sling],1,8)||!rowsOK(v.growth,2,1+FORD_CARDS.length)||v.growth.length!==2)invalid();
+ const [aim,openLane,openLeft,path,payload,flightAge,raid,warn]=v.sling;
+ if(side===2?![0,1].includes(raid)||warn<0||warn>SLING.reload:raid!==-1||warn!==0)invalid();
+ if((lead===-1?aim!==-1:![0,1].includes(aim))||openLeft<0||openLeft>SLING.open||
+    (openLane===-1?openLeft!==0:![0,1].includes(openLane)||!uses||!cool)||
+    (path===-1?payload!==-1||flightAge!==0:
+      ![0,1].includes(path)||![0,1,2].includes(payload)||openLane!==-1||
+      flightAge<0||flightAge>3*SLING.hop||
+      payload!==2&&(!uses||!cool||Math.abs(cool+flightAge-PULL.cool)>.02)))invalid();
+ const flight=path===-1?null:{lane:path,payload,age:flightAge};
+ g.isle={side,meter,lead,left:remain,cool,uses,active,has,aim,openLane,openLeft,flight,raid,warn};
  g.keep={...prev.keep,hp,hit};Object.assign(g,{salvos,rams,interrupts,frost});
  const point=(a,max,i)=>a[0]>=15&&a[0]<=1425&&a[1]>=97&&a[1]<=620&&a[i]>=0&&a[i]<=max;
  if(v.volley.length&&!point(v.volley,SIEGE.charge,2)||
@@ -8577,6 +8934,11 @@ function fordUnpack(v,old){
      !Number.isInteger(p.look)||!HERO[p.look]||
      p.nectar<0||p.nectar>10||p.lock<0||p.ping<0||p.emote<0||p.emote>2.4||p.asked<0||p.asked>1.1||p.load<0||p.load>SIEGE.load||p.siege>p.damage||
      ![p.played,p.damage,p.healed,p.links,p.shots,p.siege].every(countValue))invalid();
+   p.stars=v.growth[i][0];p.ranks=v.growth[i].slice(1);
+   if(!countValue(p.stars)||p.ranks.some((rank,k)=>![1,2,3].includes(rank)||
+       rank!==1&&(g.play==='pick'||!p.deck.includes(k))))invalid();
+   const spent=p.ranks.reduce((s,r)=>s+GROW.cost.slice(1,r).reduce((a,b)=>a+b,0),0);
+   if(spent+p.stars!==GROW.start+Math.floor(g.kills/GROW.step)+uses+Number(p.links>0))invalid();
    return p;
  });
  if(g.play==='pick'&&g.players.every(p=>p.ready))invalid();
@@ -8597,6 +8959,7 @@ function fordUnpack(v,old){
    if(![0,1,2].includes(u.owner)||!countValue(u.id)||ids.has(u.id)||!Number.isInteger(u.k)||!spec||spec.spell||
       ![0,1].includes(u.lane)||!countValue(u.hp)||u.hp>u.max||u.max<1||u.max>10000||
       !a.slice(-3,-1).every(x=>x>=0&&x<=2.6)||u.runup<0||u.runup>150||![0,1].includes(u.delivered)||
+      ![0,1].includes(u.air)||u.air&&(pig||u.ram||u.path||!spec.speed)||
       ![0,1,2,3].includes(u.path)||![0,1].includes(u.ram)||u.ram&&(pig||u.k!==16||u.path)||
       u.x<0||u.x>W||u.y<0||u.y>H||![-1,1].includes(u.dir)||![0,1].includes(a.at(-1))||
       ![0,1].includes(u.walk)||u.shield<0||u.shield>70)invalid();
@@ -8613,7 +8976,7 @@ function fordUnpack(v,old){
  return g;
 }
 function validFordEvent(e){
- return countValue(e.k)&&e.k<=FORD_FX.call&&e.x>=0&&e.x<=W&&e.y>=0&&e.y<=H&&
+ return countValue(e.k)&&e.k<=FORD_FX.raid&&e.x>=0&&e.x<=W&&e.y>=0&&e.y<=H&&
    (e.owner==null||[-1,0,1,2].includes(e.owner))&&
    (![FORD_FX.shot,FORD_FX.arc].includes(e.k)||(frameValue(e.tx)&&frameValue(e.ty)&&Number.isInteger(e.kid)&&e.kid>=-1&&e.kid<Math.max(FORD_PIGS.length,FORD_CARDS.length)))&&
    (![FORD_FX.flag,FORD_FX.invite].includes(e.k)||[0,1].includes(e.lane)&&[0,1].includes(e.owner))&&
@@ -8622,9 +8985,13 @@ function validFordEvent(e){
    (![FORD_FX.gust,FORD_FX.photo,FORD_FX.gift,FORD_FX.rush].includes(e.k)||[0,1].includes(e.owner))&&
    (![FORD_FX.blast,FORD_FX.launch].includes(e.k)||[0,1].includes(e.style)&&[0,1].includes(e.owner))&&
    (![FORD_FX.ram,FORD_FX.blast].includes(e.k)||countValue(e.value))&&
-   (e.k!==FORD_FX.island||[0,2].includes(e.owner))&&(e.k!==FORD_FX.pull||[0,1].includes(e.owner))&&
+   (e.k!==FORD_FX.island||[0,2].includes(e.owner))&&(e.k!==FORD_FX.pull||[0,1].includes(e.owner)&&[0,1].includes(e.lane))&&
    (e.k!==FORD_FX.call||countValue(e.style)&&!!SIEGE_CALLS[e.style]&&[0,1].includes(e.owner)&&typeof e.ack==='boolean')&&
-   (e.k!==FORD_FX.device||countValue(e.style)&&!!ISLANDS[e.style])&&
+   (e.k!==FORD_FX.device||countValue(e.style)&&!!ISLANDS[e.style]&&[0,1].includes(e.lane)&&[0,1].includes(e.value))&&
+   (e.k!==FORD_FX.raid||[0,1].includes(e.lane))&&
+   (e.k!==FORD_FX.bounce||[0,1].includes(e.lane)&&[0,1,2].includes(e.style)&&[1,2,3].includes(e.value))&&
+   (![FORD_FX.rank,FORD_FX.spark].includes(e.k)||[0,1].includes(e.owner)&&[2,3].includes(e.style))&&
+   (e.k!==FORD_FX.rank||countValue(e.kid)&&!!FORD_CARDS[e.kid])&&
    (e.k!==FORD_FX.dragon||[1,2,3].includes(e.style));
 }
 
@@ -16630,7 +16997,7 @@ function lobby(fill='',reason=''){
   <section class="coop-left">
    <div class="lobby-art${ford?' fair-poster':''}" ${ford?fairScenery(LANTERN.night):''}>${Art.tag(ford?'p55':'b9')}${Art.tag('egg0')}${Art.tag('e0_1')}</div>
    <h3>${ford?'双桥攻城 · 合力破堡':mobile?'一起守护咸鸭蛋':menuEscort?'合力护送蛋车回家':'两个人，守住一颗蛋'}</h3>
-   <p>${ford?'一起抢岛拉机关，拆哨塔开路。<br>护送攻城车，击溃菜猪堡垒！':mobile?'输入房间码加入房主的对局。<br>玩法和地图由房主的手机同步。':menuEscort?'击退抢蛋队，蛋车沿途分段前进。<br>第 1、3 站补盾，沿途照看前后两端。':'选好塔点加号放下，点障碍集火。<br>和队友相邻放不同塔，攻击 +12%。'}</p>
+   <p>${ford?'占岛发射巨蛋，升星解锁新招。<br>护送攻城车，击溃菜猪堡垒！':mobile?'输入房间码加入房主的对局。<br>玩法和地图由房主的手机同步。':menuEscort?'击退抢蛋队，蛋车沿途分段前进。<br>第 1、3 站补盾，沿途照看前后两端。':'选好塔点加号放下，点障碍集火。<br>和队友相邻放不同塔，攻击 +12%。'}</p>
     ${ford?btn('fordPractice',ico('play',26)+'先和电脑练一局','btn blue fc-practice'):mobile?'':'<small>全图或分区各半 · 每人抽 5 张 · '+PREP+' 秒开波</small>'}
   </section>
   <section class="coop-right">
@@ -16685,7 +17052,7 @@ function waitingRoom(){
  <div class="wait-right">${qr||Art.tag('e0_1','wait-pig')}<p>${nearby?'同一 Wi-Fi 或手机热点':qr?'同伴也可以扫码加入':'同伴打开同版游戏<br>选「双人联机」输入房间码'}</p></div>
  </div>
  ${links?.length?'<div class="lan-row"><span>局域网地址　'+esc(url.split('#')[0])+'</span>'+(links.length>1?btn('nextIP','切换网卡','btn xs'):'')+'</div>':''}
- <div class="net-note">${ico('shuffle',25)}  ${net.ford?'双桥攻城　·　两人同队　·　抢中岛，击溃菜猪堡垒':(net.escort?'护送蛋车':'经典守点')+'　·　随机 '+DUO_MAPS.length+' 张地图　·　困难地图优先　·　仅限两人'}</div>`,'waiting');
+ <div class="net-note">${ico('shuffle',25)}  ${net.ford?'双桥攻城　·　两人同队　·　抢弹弓岛，击溃菜猪堡垒':(net.escort?'护送蛋车':'经典守点')+'　·　随机 '+DUO_MAPS.length+' 张地图　·　困难地图优先　·　仅限两人'}</div>`,'waiting');
 }
 function leaveRoom(){
  if(net)net.close();net=null;game=null;me=0;showHome();
@@ -17890,16 +18257,7 @@ function islandInk(c,g,t){
  localDraw(c,x,y,1,()=>{
    if(a.active)fairGlow(c,0,-3,129,'#fff69fce','#ffb84800');
    if(a.side!==-1)oval(c,0,-3,81,45,'',a.side===0?'#93ffde':'#ff8561',5);
-   localDraw(c,0,-5,1,()=>islandEmblem(c,g.theme,t,a.active));
-   const busy=isleContested(g)||a.side===0&&(a.has&2);
-   const name=busy?'争夺中':a.active?map.name+'！':a.cool?'恢复 '+Math.ceil(a.cool)+'秒':
-      a.side===2?'夺回中岛':a.lead>=0?'拉环 '+Math.ceil(a.left)+'秒':a.side===0?'双人拉环':map.name;
-   fordBox(c,-63,13,126,34,14,busy?'#a33717':col,'#ffe6a0',2.6);
-   inkText(c,name,0,30,22,'#fff9da');
-   if(a.side===-1||busy||Math.abs(a.meter)<.999){
-     fordBox(c,-52,48,104,10,5,'#4a312a','#fff6d8',1.8);
-     fordBox(c,-50,50,Math.abs(a.meter)*100,6,3,a.meter>=0?'#61f8cf':'#ff6541');
-   }
+   slingFrame(c,g,t);
  });
  if(!prefs.reduce&&!fordEconomy&&a.active){
    for(let i=0;i<13;i++){
@@ -18058,23 +18416,198 @@ function siegeCart(c,u,time){
  });
 }
 
+// The launcher and the flying egg are built from inked shapes at canvas
+// resolution. The character riding it uses the existing costume renderer.
+const SLING_TONE=['#ffbb2b','#4ceac4','#ff5943'];
+function slingYolk(c,mode,s,flap=0){
+ const ink='#492826',gold='#ffb216',aid=mode===1,pig=mode===2;
+ const trim=aid?'#128970':pig?'#b42d25':'#d14320';
+ localDraw(c,0,0,s,()=>{
+   for(const d of [-1,1]){
+     c.save();c.scale(d,1);c.rotate(flap);
+     line(c,[[30,-9],[70,-22],[66,-9],[53,1],[62,1],[52,12],[33,16]],ink,7);
+     c.beginPath();c.moveTo(30,-9);c.lineTo(70,-22);c.quadraticCurveTo(67,-9,53,1);
+     c.lineTo(62,1);c.quadraticCurveTo(53,15,32,16);c.fillStyle=pig?'#ef7771':'#fffceb';c.fill();
+     line(c,[[37,1],[50,-5]],pig?'#ae2f2c':'#e6ae5d',3.5);
+     c.restore();
+   }
+   oval(c,0,-3,40,39,pig?'#573952':'#fffce4',ink,4.5);
+   oval(c,0,-2,30,29,pig?'#ea6455':aid?'#18c38f':gold,ink,3.4);
+   oval(c,-10,-17,9,5,'#fff8c4bf','',0,-.6);
+   if(pig){
+     oval(c,0,-2,19,12,'#ff9581',ink,3);
+     for(const d of [-1,1])oval(c,d*7,-2,3.6,5,ink);
+   }else if(aid){
+     line(c,[[0,-17],[0,11]],'#fffbed',11);line(c,[[-14,-3],[14,-3]],'#fffbed',11);
+   }else{
+     c.beginPath();
+     for(let i=0;i<10;i++){
+       const r=i%2?9:20,phi=TAU*i/10-PI/2;
+       c.lineTo(cos(phi)*r,-3+sin(phi)*r);
+     }
+     c.closePath();c.fillStyle='#fff5a2';c.fill();c.strokeStyle='#994414';c.lineWidth=2.7;c.stroke();
+   }
+   fordBox(c,-31,20,62,15,7,trim,ink,3.7);
+   for(const d of [-1,0,1])oval(c,d*20,27,3,3,'#ffdf71');
+ });
+}
+function slingFrame(c,g,t){
+ const a=g.isle,foe=a.side===2,ready=a.side===0&&!a.cool,hold=a.lead!==-1;
+ const ink='#502822',tone=foe?'#ffa198':ready?'#7bffde':'#ffe584';
+ const lean=hold?(a.aim?1:-1)*8:0;
+ if(ready&&!fordEconomy)fairGlow(c,0,-23,98,'#ffef87b8','#ffbe1000');
+ oval(c,0,5,63,21,'#67442caa');
+ fordBox(c,-44,-7,88,23,9,'#974e28',ink,4);
+ fordBox(c,-47,-12,94,15,7,'#ffc45a',ink,3);
+ for(const d of [-1,1]){
+   const arm=[[d*17,0],[d*47,-27],[d*52,-58]];
+   line(c,arm,ink,26);line(c,arm,'#d78031',18);line(c,arm,'#ffba4b',9);
+   for(let j=0;j<3;j++)line(c,[[d*41,-54+j*6],[d*61,-52+j*6]],'#8d391f',4);
+   oval(c,d*52,-58,13,12,tone,ink,3.4);
+   oval(c,d*52-3,-62,5,3,'#fffbe3');
+ }
+ const pull=hold?24:0;
+ const band=[[-50,-49],[-pull,-19+lean],[50,-49]];
+ line(c,band,ink,9);line(c,band,foe?'#bb4242':'#f6a934',4);
+ if(!a.flight){
+   if(a.cool&&a.side===0)localDraw(c,0,-15,.77,()=>islandEmblem(c,g.theme,t,a.active));
+   else localDraw(c,-pull,-36+lean+(hold?0:sin(t*3)*2),1,()=>slingYolk(c,foe?2:0,.73,sin(t*6)*.08));
+ }
+}
+function slingTitle(c,g){
+ const a=g.isle;
+ if(fordPick>=0&&fordPick<FORD.hand&&FORD_CARDS[g.players[me].deck[fordPick]].speed)return;
+ const busy=isleContested(g)||a.side===0&&(a.has&2);
+ const hostile=a.side===2,our=a.side===0;
+ const name=busy?'争夺中':a.flight?'发射！':hostile?(a.has&1?'夺回中':'炸'+slingRoad(a.raid)+' '+Math.ceil(a.warn)+'秒'):
+   a.lead>=0?slingRoad(a.aim)+' '+Math.ceil(a.left)+'秒':
+   our?a.cool?'装填 '+Math.ceil(a.cool)+'秒':'点两侧选路':a.has&1?'占领中':'拖行军牌夺岛';
+ const fill=busy||hostile?'#a93825':our?'#006c61':'#6a381e';
+ const wide=Math.max(124,name.length*23+21),x=ISLANDS[g.theme].x,y=PULL.y+31;
+ fordBox(c,x-wide/2,y-18,wide,36,14,fill,'#ffe6a0',2.7);
+ inkText(c,name,x,y,22,'#fff9da');
+ const capture=a.side===-1||busy||Math.abs(a.meter)<.999;
+ const frac=a.flight?0:capture?Math.abs(a.meter):a.lead>=0?a.left/PULL.window:hostile?Math.min(1,a.warn/SLING.warning):a.cool?1-a.cool/PULL.cool:0;
+ if(frac||capture){
+   fordBox(c,x-58,y+19,116,10,5,'#4a312a','#fff6d8',1.8);
+   if(frac)fordBox(c,x-56,y+21,frac*112,6,3,a.meter<0?'#ff6541':capture?'#61f8cf':'#ffc939');
+ }
+}
+function slingGround(c,g,t){
+ const a=g.isle;
+ if(a.openLeft>0){
+   const lane=a.openLane,y=FORD.lanes[lane],x=(824+SLING.front)*.5;
+   const [l,b,w,h]=fordZones(g,0,lane)[1];
+   c.save();
+   fordBox(c,l,b+4,w,h-8,25,'#ffdf442d','#a95814',7);
+   c.setLineDash([18,9]);c.lineDashOffset=-t*42;
+   fordBox(c,l,b+4,w,h-8,25,'','#fff4a9',5);c.setLineDash([]);
+   for(const d of [-1,1])routeArrow(c,x+69*d,y,0,'#fff9a4',1.55);
+   c.restore();
+ }
+ if(a.lead>=0||a.flight||a.raid>=0&&a.warn<=SLING.warning){
+   const lane=a.flight?.lane??(a.lead>=0?a.aim:a.raid),f=a.flight||{lane,payload:a.lead<0?2:0};
+   const to=slingTarget(g,lane,f.payload),hue=SLING_TONE[f.payload];
+   c.save();
+   const route=[0,1,2,3].map(i=>{const q=slingPoint(g,f,i);return [q.x,q.y]});
+   c.setLineDash([12,16]);c.lineDashOffset=-t*54;
+   line(c,route,'#492826a1',8);line(c,route,hue,4);c.setLineDash([]);
+   const size=62+sin(t*7)*5;
+   oval(c,to.x,to.y,size,size*.50,hue+'25',hue,4);
+   c.restore();
+ }
+}
+function slingAir(c,g,t,alpha){
+ const a=g.isle,f=a.flight;
+ if(a.openLeft>0){
+   const y=a.openLane?579:157,x=(824+SLING.front)*.5;
+   const tag='空降 '+Math.ceil(a.openLeft)+' 秒';
+   fordBox(c,x-86,y-20,172,40,16,'#91420f','#fff7a0',3);
+   inkText(c,tag,x,y,25,'#fffbc7');
+ }
+ if(!f)return;
+ const age=prefs.reduce?f.age:lerp(fordPrevEgg,f.age,alpha);
+ const q=slingPose(g,f,age),color=SLING_TONE[f.payload],dir=f.payload?-1:1;
+ const lift=v=>prefs.reduce?v.y-41:Math.max(198,v.y-30-v.h*(v.y<281?.54:1));
+ const height=lift(q);
+ oval(c,q.x,q.y,39-q.h*.15,10-q.h*.04,'#49202261');
+ if(!prefs.reduce&&!fordEconomy){
+   for(let j=7;j>0;j--){
+     const p=slingPose(g,f,Math.max(0,age-j*.04)),r=14-1.5*j;
+     oval(c,p.x,lift(p),r,r,color+'ab');
+     if(j%2)fairSpark(c,p.x,lift(p)+21*sin(12*t+j*2),r*.84);
+   }
+   fairGlow(c,q.x,height,89,color+'a3',color+'00');
+ }
+ localDraw(c,q.x,height,1,()=>{
+   c.scale(dir,1);
+   const squash=prefs.reduce?0:Math.max(0,1-Math.min(q.t,1-q.t)*9);
+   c.scale(1+squash*.18,1-squash*.22);
+   if(f.payload===2)Art.paint(c,'e0_0',0,-64,88);
+   else{
+     localDraw(c,0,-70,1,()=>{
+       c.scale(-1,1);
+       dressedBaby(c,f.payload===1?TYPES.aloe:TYPES.plane,
+         {small:true,clock:t,phase:2,kick:0,still:prefs.reduce,load:0,stride:null,jam:false});
+     });
+   }
+   slingYolk(c,f.payload,1.02,sin(t*15)*.21);
+ },prefs.reduce?0:dir*(q.t-.5)*.5);
+}
+function slingBurst(c,e,t,fade){
+ const f=FORD_FX,x=e.x,y=e.y;
+ if(e.k===f.spark){
+   if(!prefs.reduce){
+     siegePulse(c,x,y,'#fff689',t,false);
+     for(let i=0;i<6;i++)fairSpark(c,x+sin(i*4.2)*(30+t*24),y+cos(i*4.2)*24-83*t,10*(1-t));
+   }
+   inkText(c,'★'+e.style,x,y-54-36*t,26,'#fff988','#7d3814',5);
+ }else if(e.k===f.bounce){
+   const col=SLING_TONE[e.style];
+   siegePulse(c,x,y,col,t,e.value===3);
+   if(e.value===3){
+     const label=['破城 · 前线空降！','救援 · 全路反攻！','菜猪投弹！'][e.style];
+     siegeLabel(c,x,y+71,label,['#a24417','#057160','#a42d24'][e.style],fade);
+   }
+ }
+}
+// The first third of a second is the ordinary deployment windup. Floating
+// the figure down during that interval does not change combat timing.
+function slingChute(c,x,y,fraction){
+ localDraw(c,x,y+12,Math.min(1,fraction*3),()=>{
+   for(const d of [-1,1]){
+     line(c,[[d*39,-23],[d*16,23]],'#854025',3);
+     line(c,[[d*39,-23],[d*16,23]],'#fff5cc',1.4);
+   }
+   c.beginPath();c.moveTo(-44,-22);
+   c.bezierCurveTo(-38,-68,38,-68,44,-22);
+   c.quadraticCurveTo(31,-31,18,-22);c.quadraticCurveTo(0,-32,-18,-22);
+   c.quadraticCurveTo(-31,-31,-44,-22);
+   c.fillStyle='#ffbd3a';c.fill();c.strokeStyle='#63301a';c.lineWidth=3;c.stroke();
+   c.beginPath();c.moveTo(-17,-25);c.quadraticCurveTo(-14,-51,0,-55);
+   c.quadraticCurveTo(14,-51,17,-25);c.quadraticCurveTo(0,-34,-17,-25);
+   c.fillStyle='#fff9dd';c.fill();
+ },.12*sin(fraction*7));
+}
+
 function timeForSiege(){return prefs.reduce?0:visual}
 function islandZone(c,g){
- const x=ISLANDS[g.theme].x;
+ const [x,y,w,h]=islandBounds(g);
  c.save();
- fordBox(c,345,317,479,124,24,'#006a5c48','#fff695',3);
- c.setLineDash([10,9]);line(c,[[347,PULL.y],[821,PULL.y]],'#fff9c2',3);c.setLineDash([]);
+ fordBox(c,x,y,w,h,18,'#006a5cab','#fff695',3);
+ c.setLineDash([10,9]);line(c,[[x,PULL.y],[x+w,PULL.y]],'#fff9c2',3);c.setLineDash([]);
  for(const [side,dy] of [[0,-30],[1,30]]){
    const cy=PULL.y+dy;
-   fordBox(c,380,cy-21,191,42,18,'#115851ee','#fdf9d1',2);
-   inkText(c,'夺岛 → '+(side?'下桥':'上桥'),475,cy,25,'#fff7ce');
-   routeArrow(c,x+63,cy,side?.7:-.7,'#fff08a',1.6);
+   fordBox(c,x+32,cy-21,191,42,18,'#115851ee','#fdf9d1',2);
+   inkText(c,'夺岛 → '+(side?'下路':'上路'),x+127,cy,25,'#fff7ce');
+   routeArrow(c,x+w-26,cy,side?.7:-.7,'#fff08a',1.6);
  }
  c.restore();
 }
 function islandPreview(c,g,pt,lane,tone,t){
  const m=ISLANDS[g.theme],y=FORD.lanes[lane];
- const start=[m.west[lane],PULL.y+(lane?36:-36)];
+ const plan=midPlan(g,g.players[me].deck[fordPick],pt);
+ const start=[plan.x,plan.y];
  const route=[start,[m.x,PULL.y],[m.east[lane],y],[1194,y]];
  c.save();
  line(c,route,'#fff3b484',17);
@@ -18177,6 +18710,18 @@ function siegeAir(c,g,t,alpha){
 function siegeEvent(e){
  const f=FORD_FX;
  switch(e.k){
+ case f.rank:{
+   const c=FORD_CARDS[e.kid],mine=e.owner===me;
+   if(mine){
+     message(c.name+' ★'+e.style+(e.style===3?' · 解锁「'+TALENTS[e.kid][0]+'」':' · 已强化'),1.36);
+     sound(e.style===3?'bell':'get');
+   }
+   return .12;
+ }
+ case f.spark:return .8;
+ case f.finish:message('决战！双方建筑受到的伤害 +45%',2.4);sound('wave');return .12;
+ case f.raid:sound('boss');return .12;
+ case f.bounce:sound(e.style===2?'ouch':e.style===1?'get':e.value===3?'meteor':'pop');return e.value===3?1.3:.55;
  case f.call:sound(e.ack?'get':'friend');return .18;
  case f.launch:
    note(118,.32,.23,0,'triangle',38);note(316,.39,.105,.055,'sine',762);
@@ -18248,12 +18793,13 @@ function siegeDeviceSpark(c,e,t){
 function siegeExplosion(c,e,t){
  const f=FORD_FX,k=e.k,x=e.x,y=e.y,fade=cap(3*(1-t),0,1);
  c.save();
- if(k===f.device){
+ if(k>=f.rank)slingBurst(c,e,t,fade);
+ else if(k===f.device){
    siegeDeviceSpark(c,e,t);
-   if(t>.15)siegeLabel(c,x,171,ISLANDS[e.style].name+' · 合力启动','#166057',fade);
+   if(t>.15)siegeLabel(c,x,171,(e.value?'救援蛋':'破城蛋')+' · '+ISLANDS[e.style].name+' +1★','#166057',fade);
  }else if(k===f.island){
    const pig=e.owner===2;
-   siegeLabel(c,x,y-90-22*t,pig?'中岛失守':'夺下中岛',pig?'#ae302a':'#04786a',fade);
+   siegeLabel(c,x,y-90-22*t,pig?'菜猪占岛':'弹弓就绪',pig?'#ae302a':'#04786a',fade);
  }else if(k===f.launch){
    siegePulse(c,145,337,'#ffd739',t,false);
  }else if([f.blast,f.shell,f.ram].includes(k)){
@@ -18363,11 +18909,13 @@ function fordUnit(c,u,time){
  const action=quiet?0:sin(PI*cap(1-u.wind/.36,0,1)),reel=quiet?0:sin(PI*cap(u.hit/.17,0,1));
  const moving=!quiet&&u.walk&&u.ice<=0;
  const z=(u.king?1.31:u.mini?.56:pig&&u.k===10?.74:pig?.84:card.count?.78:.94)*(1-(u.crowd||0));
- const lift=quiet?0:9*sin(PI*cap(u.age/.32,0,1));
+ const glide=!quiet&&u.air&&u.age<.35?1-u.age/.35:0;
+ const lift=quiet?0:glide?glide*glide*107:!u.air?9*sin(PI*cap(u.age/.32,0,1)):0;
  const tx=x+u.dir*(action*7-reel*4),foot=base-lift;
  const height=pig?(CROWN[u.k]+TOE[u.k])*z:95*z;
  const top=foot-height-6;
  shadow(c,x,base,u.king?45:29);
+ if(glide)slingChute(c,x,top,glide);
  if(!pig){
    oval(c,x,base-1,30,8.3,team+'66','#ffffdeb8',3);
    oval(c,x,base-1,30,8.3,'',team,2.9);
@@ -18401,13 +18949,16 @@ function fordUnit(c,u,time){
    },.07*u.dir*(action-reel));
  }
  if(pig)fairMarker(c,u,x,Math.max(107,top),time);
- if(!pig&&u.runup===150&&!quiet){
+ const level=pig?0:game.players[u.owner].ranks[u.k];
+ if(!pig&&card.rush&&u.runup>=(level===3?95:150)&&!quiet){
    for(const j of [0,1])routeArrow(c,x-u.dir*(43+j*11),y+14,u.dir>0?0:PI,'#ff7416',.82);
  }
- if(u.king||u.hp<u.max||u.shield>0||u.post){
+ if(level>1||u.king||u.hp<u.max||u.shield>0||u.post){
    const hw=u.king?90:u.mini?31:50;
    fordHealth(c,x,Math.max(84,top),hw,u.hp/u.max,pig?'#ff7662':team);
    if(u.shield>0)fordHealth(c,x,Math.max(76,top-7),hw,u.shield/65,'#99f3ff');
+   if(level>1)inkText(c,'★'+level,x-37,Math.max(87,top-4),18,level===3?'#fff295':'#fffcec',level===3?'#a43b14':'#224e68',4);
+   if(!pig&&u.boost>0)routeArrow(c,x-32,y+9,0,'#4ffed3',.83);
  }
 }
 function fordExplosion(c,e){
@@ -18470,7 +19021,7 @@ function fordExplosion(c,e){
 function fordFocus(c,g){
  if(fordPick<0||g.finished)return;
  if(fordPick===SIEGE_SLOT){siegeScope(c,g,timeForSiege());return}
- const k=g.players[me].deck[fordPick],card=FORD_CARDS[k],pt=fordGuide;
+ const k=g.players[me].deck[fordPick],card=fordStats(g.players[me],k),pt=fordGuide;
  const hue=FORD_TEAM[me];
  if(!card.spell)for(let lane=0;lane<2;lane++){
    const zones=fordZones(g,k,lane),[,y,,h]=zones[0];
@@ -18483,7 +19034,7 @@ function fordFocus(c,g){
  }
  if(card.speed)islandZone(c,g);
  if(!pt||pt.y<90||pt.y>620)return;
- const {x,y,error,link,lane,targets}=fordIntent(g,me,k,pt);
+ const {x,y,error,link,lane,targets,via}=fordIntent(g,me,k,pt);
  const tone=error?'#f35449':link?'#ffbe28':card.spell?'#28a783':hue;
  const t=prefs.reduce?0:visual;
  c.save();
@@ -18492,14 +19043,14 @@ function fordFocus(c,g){
  oval(c,x,y,card.range,card.range,'','#fffbdc',2.7);
  c.setLineDash([]);
  if(!card.spell){
-   if(!error&&midPlan(g,k,pt)){islandPreview(c,g,pt,lane,tone,t)}
+   if(!error&&via){islandPreview(c,g,{x,y},lane,tone,t)}
    else if(!error&&!card.post){
      const right=Math.max(720,Math.min(x+265,1160));
      c.save();c.setLineDash([9,13]);c.lineDashOffset=-t*71;
      line(c,[[x,y],[right,FORD.lanes[lane]]],tone,5);c.restore();
      routeArrow(c,right,FORD.lanes[lane],0,tone,1.6);
    }
-   c.globalAlpha=.78;Art.paint(c,fordIconKey(card),x,y-51,104);c.globalAlpha=1;
+   c.globalAlpha=.78;Art.paint(c,fordIconKey(card),via?.x??x,(via?.y??y)-51,104);c.globalAlpha=1;
  }else for(const a of targets){
    const rx=g.radius(a)+20;
    oval(c,a.x,a.y+25,rx,rx*.31,tone+'50','#fffce6',6);
@@ -18523,7 +19074,7 @@ function fordDraw(now=performance.now()){
    roll.x=lerp(fordPrevRoll.x,roll.x,t);roll.y=lerp(fordPrevRoll.y,roll.y,t);
  }
  fairSweep(c,g,time,roll);
- siegeEscorts(c,g);siegeWarning(c,g,time);siegeChains(c,g,time);islandInk(c,g,time);
+ slingGround(c,g,time);siegeEscorts(c,g);siegeWarning(c,g,time);siegeChains(c,g,time);islandInk(c,g,time);
  for(const t of g.towers)fordTowerInk(c,t,g,time);
  siegeKeep(c,g,time);
  for(const [i,bond] of g.bonds.entries()){
@@ -18557,7 +19108,7 @@ function fordDraw(now=performance.now()){
  if(roll)fairPumpkin(c,roll,time);
  for(const e of fordBursts)fordExplosion(c,e);
  if(g.dragon)fairDragon(c,g.dragon,prefs.reduce?0:(fordPrevDragon-g.dragon.age)*(1-t));
- siegeAir(c,g,time,t);siegeFlag(c,g,time);fordFocus(c,g);
+ slingTitle(c,g);siegeAir(c,g,time,t);slingAir(c,g,time,t);siegeFlag(c,g,time);fordFocus(c,g);
 }
 
 // Ink seals are earned locally. They never change stats or affect matchmaking.
@@ -18647,7 +19198,7 @@ function fairSetPiece(g){
    '<span class="fair-pips">'+FORD.themes.map((_,n)=>'<i class="'+(n===k?'now':'')+'"></i>').join('')+'</span></div>'+
    '<div class="fair-mode"><b>'+(g.spicy?'加辣挑战':'普通挑战')+'</b>'+
    (can?btn('fordSpicy',g.spicy?'回普通':'试试加辣','plain switch-heat'):('<small>'+(me?'房主选图':'已锁定')+'</small>'))+'</div>'+
-   '<div class="fair-foe siege-device"><canvas id="isleIcon" width="195" height="180" aria-hidden="true"></canvas><div><b>中岛 · '+ISLANDS[k].name+'</b><span>'+ISLANDS[k].tip+'</span></div></div>'+
+   '<div class="fair-foe siege-device"><canvas id="isleIcon" width="195" height="180" aria-hidden="true"></canvas><div><b>弹弓岛 · '+ISLANDS[k].name+'</b><span>'+ISLANDS[k].tip+'</span></div></div>'+
    '<div class="fair-tip siege-task">'+fairSeal(3)+'<p>合作章 · '+SIEGE_BADGES[k]+'<br><b>完成目标并攻破堡垒</b></p></div></aside>';
 }
 function fairBoard(){
@@ -18698,7 +19249,7 @@ function fairControls(g,p){
     siege?siege:link>=0&&p.links===0?'队友已出牌，跟上'+fairRoad(link)+'触发同心':
     !g.duets&&full?'四灯齐了，点右下角「放灯合击」':'';
  const show=!!line&&fordPick<0&&!g.finished;
- if(show){setText('fcSignal',line);band.classList.toggle('hazard',!!roll&&!respond&&!fairMode)}
+ if(show){setText('fcSignal',line);band.classList.toggle('hazard',(!!roll||g.isle.raid!==-1&&g.isle.warn<7)&&!respond&&!fairMode)}
  band.hidden=!show;
  $('fcTalk').hidden=!fairTalk;
 }
@@ -18713,19 +19264,19 @@ function fairAction(a,n){
  }
  if(g.play==='pick')return;
  if(a==='fordTalk'){
-   if(fordPick>=0)fordCancel();
+   if(fordPick>=0||studyOpen)fordCancel();
    fairTalk=!fairTalk;fairMode='';fordUpdate();return;
  }
  if(a==='fordLight'){
    if(g.lights<LANTERN.need){message('两人 3.6 秒内在同一路出牌，点亮一盏灯。集满四盏可合击。',2);return}
-   if(fordPick>=0)fordCancel();
+   if(fordPick>=0||studyOpen)fordCancel();
    fairTalk=false;fairMode=fairMode?'':'pick';fordUpdate();return;
  }
  if(a==='fordSignal'){message('点下方两个按钮之一，选择集中强攻或分守两路。',1.8);return}
  fairHide();
  if(a==='fordReact')net.send({op:'react',k:n});
  if(a==='fordLaunch'){
-   if(fordPick>=0)fordCancel();
+   if(fordPick>=0||studyOpen)fordCancel();
    net.send({op:'light',lane:n});
  }
  if(a==='fordWithdraw')net.send({op:'withdraw'});
@@ -18735,14 +19286,14 @@ function fairAction(a,n){
 function fairAimRead(){
  if(fordPick<0||!game?.ford||!$('fcRead'))return;
  if(fordPick===SIEGE_SLOT){siegeRead();return}
- const k=game.players[me].deck[fordPick],c=FORD_CARDS[k],pt=fordGuide;
+ const k=game.players[me].deck[fordPick],c=fordStats(game.players[me],k),pt=fordGuide;
  if(!pt||pt.y<97||pt.y>620){
    $('fcRead').classList.remove('bad','lit');
-   setText('fcRead',c.name+' · '+(c.spell?'全场施放':c.post?'原地驻守':'亮区出兵')+'　'+c.tip);return;
+   setText('fcRead',c.name+' · '+(c.spell?'全场施放':c.post?'原地驻守':'亮区出兵')+'　'+(c.top?c.skill+' · '+c.text:c.tip));return;
  }
  const intent=fordIntent(game,me,k,pt);
  const verbs={wind:'吹退',tea:'治疗',fire:'轰击',ice:'冻结'};
- const head=c.spell?verbs[c.spell]+' '+intent.targets.length+' 个目标':c.post?'就地驻守':intent.via?'经中岛包抄':'向前推进';
+ const head=c.spell?verbs[c.spell]+' '+intent.targets.length+' 个目标':c.post?'就地驻守':intent.via?'登岛夺弹弓':game.isle.openLane===intent.lane&&pt.x>823?'空降前线':'向前推进';
  const suffix=intent.link?festivalPath(game)?.lane===intent.lane?' · 同心拦瓜！':' · 触发同心！':'';
  setText('fcRead',intent.error||fairRoad(intent.lane)+' · '+head+suffix);
  $('fcRead').classList.toggle('bad',!!intent.error);
@@ -18771,7 +19322,7 @@ function fairClock(seconds){
 }
 function fairTotals(stats){
  const siege=countValue(stats.salvos);
- const labels=siege?['击退','连炮','撞门','机关']:['击退','同心','合击','拦瓜'];
+ const labels=siege?['击退','连炮','撞门','发射']:['击退','同心','合击','拦瓜'];
  const counts=siege?[stats.kills,stats.salvos,stats.rams,stats.uses]:[stats.kills,stats.links,stats.duets,stats.stops];
  return '<div class="fair-totals">'+labels.map((label,i)=>
    '<span>'+label+'<b>'+counts[i]+(i?' 次':' 只')+'</b></span>').join('')+'</div>'+
@@ -18840,7 +19391,7 @@ function fairPrint(k,pic,scene){
  line(c,[[583,740],[583,900]],'#c99657',3);
  const siege=countValue(pic.salvos);
  const stats=siege?[pic.kills,pic.salvos,pic.rams,pic.uses]:[pic.kills,pic.links,pic.duets,pic.stops];
- const labels=siege?['击退菜猪','双人连炮','撞破城门','岛上机关']:['击退菜猪','同心接力','放灯合击','拦住滚瓜'];
+ const labels=siege?['击退菜猪','双人连炮','撞破城门','弹弓发射']:['击退菜猪','同心接力','放灯合击','拦住滚瓜'];
  labels.forEach((label,i)=>{
    const x=714+i*232;
    inkText(c,String(stats[i]),x,775,70,i%2?red:teal);
@@ -18877,12 +19428,14 @@ if(ANDROID)window.gardenTakePostcard=()=>{
  fairPrintData='';return data;
 };
 
-// Seat-specific handles and cooldowns stay anchored to world coordinates
+// Lane choices and cooldowns stay anchored to world coordinates
 // even when the Android viewport has side insets or extra painted margins.
 const SIEGE_SLOT=4;
 function siegeButtons(){
- const rings=[0,1].map(i=>
-    btn('fordPull:'+i,'<i></i><b>'+(i+1)+'P</b><span></span>','isle-ring seat'+i+(i===me?' mine':' peer'),(i+1)+'P 拉环')).join('');
+ const controls=[0,1].map(i=>
+   btn('fordAimEgg:'+i,'<i>'+(i?'↓':'↑')+'</i><b>瞄'+(i?'下':'上')+'路</b>','sling-choice path'+i,'让搭档向'+(i?'下':'上')+'路发射')).join('')+
+   [0,1].map(i=>btn('fordPull:'+i,'<b>'+(i?'救援蛋':'破城蛋')+'</b><small>'+(i?'修复 · 加速':'砸塔 · 空降')+'</small>',
+     'sling-choice ammo path'+i,i?'修己方建筑并治疗同路宝宝':'打击对方建筑并开辟空降区')).join('');
  const cannon='<svg aria-hidden="true" viewBox="0 0 105 78" stroke="#412b27" stroke-width="4" stroke-linejoin="round">'+
  '<g transform="translate(42,43) rotate(-24)"><path fill="#316483" d="M-5-20H43V18H-5A20 20 0 1 1-5-20Z"/>'+
  '<path d="M4-14H32V-7H4Z" stroke="none" fill="#98e0f0"/><rect x="28" y="-24" width="16" height="46" rx="5" fill="#ffa72b"/>'+
@@ -18890,14 +19443,14 @@ function siegeButtons(){
  '<path fill="#e58b38" d="M15 67Q14 55 23 54H78L88 68Z"/><circle cx="44" cy="55" r="20" fill="#e37527"/>'+
  '<circle cx="44" cy="55" r="14" fill="#ffdc65" stroke-width="2"/><path fill="white" stroke-width="2" d="M44 44L47 51L55 52L50 58L51 65L44 61L37 65L38 58L33 52L41 51Z"/>'+
  '<path fill="#fff29a" stroke-width="2" d="M90 1L93 10L104 12L94 16L91 25L88 16L79 13L87 10Z"/></svg>';
- return '<div id="siegeLevers" hidden>'+rings+'</div>'+
+ return '<div id="slingControls" hidden>'+controls+'</div>'+
    btn('fordCannon',cannon+'<span id="gunLabel">蛋黄炮</span><small id="gunCD"></small>','egg-gun','蛋黄炮，按住拖动或点选瞄准');
 }
 function siegeHUD(g,p,mate){
  const a=g.isle,armor=siegeArmor(g),boss=g.keep;
  const waiting=g.play==='ready',cover=armor===2?'拆一座哨塔':armor===1?'半甲':'破甲';
  const step=waiting?'布阵 '+Math.max(1,Math.ceil(g.prep))+' 秒':g.finished?g.play==='win'?'攻城成功':'蛋堡失守':
-    g.time>=SIEGE.reinforce?'援军来袭':g.wave<6?'第 '+g.wave+' 波 · '+Math.ceil(g.left)+'秒':'第 6 波';
+    g.time>=SIEGE.reinforce?'援军来袭':g.wave<6?'第 '+g.wave+' 波 · '+Math.ceil(g.left)+'秒':'决战 · 6 波';
  setText('fcTime',step);
  setText('fcWave',g.volley?'打断反击！':armor===2?'先拆哨塔':'菜猪堡垒');
  setText('castleLife',armor===2?'城门紧锁':cover+' · '+Math.ceil(100*boss.hp/boss.max)+'%');
@@ -18913,30 +19466,34 @@ function siegeHUD(g,p,mate){
  gun.style.setProperty('--loaded',waiting?'0%':(100-p.load/SIEGE.load*100).toFixed(1)+'%');
  gun.setAttribute('aria-pressed',String(picked));
  gun.hidden=g.finished;
- const box=$('siegeLevers'),ready=a.side===0&&!a.cool&&!g.finished&&!(a.has&2);
- box.hidden=!ready||fordPick>=0||!!fairMode;
+ const box=$('slingControls'),ready=g.combat&&a.side===0&&!a.cool&&!a.flight&&!(a.has&2);
+ box.hidden=!ready||a.lead===me||fordPick>=0||!!fairMode||studyOpen;
  if(!box.hidden){
    box.style.setProperty('--isle',(ISLANDS[g.theme].x-720)+'px');
-   for(const [i,el] of [...box.children].entries()){
-     const pulled=a.lead===i;
-     el.classList.toggle('pulled',pulled);el.classList.toggle('reply',a.lead===1-i);
-     const label=pulled?'已拉':me===i?'我来拉':'队友';
-     const span=el.lastElementChild;if(span.textContent!==label)span.textContent=label;
-   }
+   box.classList.toggle('answer',a.lead!==-1);
+   for(const [i,el] of [...box.children].entries())el.hidden=i<2?a.lead!==-1:a.lead===-1;
  }
 }
+function slingRoad(i){return i?'下路':'上路'}
 function siegeTip(g,p){
  const a=g.isle;
+ if(a.lead!==-1){
+   if(a.has&2)return '岛上有菜猪，先清场！';
+   return (a.lead===me?'已瞄准'+slingRoad(a.aim)+'，等搭档选蛋':'搭档瞄准'+slingRoad(a.aim)+'，你来选蛋')+' · '+Math.ceil(a.left)+' 秒';
+ }
+ if(a.raid!==-1&&a.warn<=SLING.warning&&!a.flight)return (a.has&1?'压制中，夺回弹弓！':'菜猪要炸'+slingRoad(a.raid)+'，派宝宝上岛！')+' '+Math.ceil(a.warn)+' 秒';
+ if(a.flight)return a.flight.payload===2?'菜猪投弹，注意防守！':a.flight.payload===1?'救援蛋回弹 · 准备反攻':'破城蛋出发 · 准备空降';
+ if(a.openLeft>0&&a.openLeft>SLING.open-4)return slingRoad(a.openLane)+(g.towers[3+a.openLane].hp?'敌哨停火！':'突破！')+'把行军牌拖到对岸金圈里';
  if(g.pin?.owner===1-me&&!g.pin.ack)return '队友标了「'+SIEGE_CALLS[g.pin.k]+'」 · 点旗标回应';
- if(a.lead!==-1)return a.lead===me?'拉住啦，等搭档！':'点自己的拉环 · '+Math.ceil(a.left)+' 秒';
  if(g.volley&&p.load<SIEGE.charge&&p.load<g.volley.left-SIEGE.flight)return '蛋黄炮瞄准右侧堡垒，打断反击！';
  if(g.mark?.owner===1-me&&!p.load)return '瞄准队友的金圈 · '+siegeSeconds(g.mark.left)+' 秒内接炮';
  if(!p.played)return '拖牌出兵　拆哨塔 → 击溃菜猪堡垒';
- if(g.play==='ready')return '行军牌拖向中岛可夺取机关';
- if(a.side===0&&!a.cool&&!a.uses&&!(a.has&2))return '一起拉环 · '+ISLANDS[g.theme].tip;
+ if(g.play==='ready')return '行军牌拖到弹弓岛，选上半或下半出击';
+ if(a.side===0&&!a.cool&&!a.uses&&!(a.has&2))return '点岛边选一路 · 搭档选蛋发射';
+ if(!p.ranks.some(r=>r>1)&&p.stars>=2&&g.time<29)return '左上角升星 · 场上宝宝一起变强';
  if(g.time<14&&!p.shots)return '把蛋黄炮拖到右侧哨塔，和同伴接炮';
  if(g.time>13&&g.time<17&&!g.pin&&!net.practice)return '空手点中岛、哨塔或城堡，标给队友看';
- if(g.time>17&&g.time<24&&!a.uses&&a.side!==0)return '拖行军牌到中岛，夺取'+ISLANDS[g.theme].name;
+ if(g.time>17&&g.time<24&&!a.uses&&a.side!==0)return '拖行军牌上岛，抢下弹弓';
  if(g.units.some(u=>u.ram&&!ramEscort(g,u)&&u.age<10))return '攻城车在等护送，把宝宝派到车旁！';
  return '';
 }
@@ -18963,10 +19520,11 @@ function siegePlace(point){
  if(net.bad||!net.online[1-me])return;
  fordCancel();net.send({op:'cannon',x:num(point.x),y:num(point.y)});
 }
-function siegePull(i){
- if(i!==me){message('你是 '+(me+1)+'P，拉'+(me?'右侧橙色':'左侧青色')+'的环',1.4);return}
- if(game.isle.lead===me)return;
- fordCancel();net.send({op:'pull'});
+function siegePull(action,choice){
+ if(net.bad||modal||game.finished||!net.online[1-me]||studyOpen)return;
+ const cmd=slingChoice(game,me,choice);
+ if(!cmd||cmd.op!==(action==='fordAimEgg'?'aimEgg':'pull'))return;
+ fordCancel();net.send(cmd);
 }
 function siegePingPoint(pt){
  if(net.bad||game.finished||!net.online[1-me]||modal)return;
@@ -18979,13 +19537,24 @@ function siegePingPoint(pt){
      if(Math.abs(flag.x-pt.x)<=95&&Math.abs(flag.y-pt.y)<=36)k=pin.k;
    }
  }
- if(k<0)for(const i of [7,8,6,5,0,1,2,3,4]){
+ const [x,y,w,h]=islandBounds(game);
+ if(k<0&&pt.x>=x&&pt.x<=x+w&&pt.y>=y&&pt.y<=y+h)k=6;
+ if(k<0)for(const i of [7,8,5,0,1,2,3,4]){
    const t=siegeTarget(game,i);if(!t)continue;
-   const wide=i===5||i===6||!i;
-   const delta=((t.x-pt.x)/(wide?93:71))**2+((t.y-pt.y-(i===6?0:24))/(wide?86:78))**2;
+   const wide=i===5||!i;
+   const delta=((t.x-pt.x)/(wide?93:71))**2+((t.y-pt.y-24)/(wide?86:78))**2;
    if(delta<d){d=delta;k=i}
  }
  if(k<0)return;
+ if(k===6&&game.isle.side!==0){
+   const p=game.players[me],hand=p.deck.slice(0,4).map(k=>FORD_CARDS[k]);
+   const choices=hand.filter(v=>v.speed&&v.cost<=p.nectar+.000001);
+   for(const [i,el] of [...$('fcHand').children].entries())if(choices.includes(hand[i])){
+     el.classList.add('islander');setTimeout(()=>el.classList.remove('islander'),2000);
+   }
+   message(choices.length?'把发亮的行军牌拖上岛 · 上半走上桥，下半走下桥':
+     hand.some(c=>c.speed)?'等甘露回复，再把行军牌拖上岛':'法术和驻守牌不能夺岛，先轮换手牌',1.92);
+ }
  if(pin&&pin.k===k&&(pin.ack||pin.owner===me))return;
  net.send({op:'target',k});
 }
@@ -18995,13 +19564,143 @@ function siegePinAnchor(t,k){
  if(!k)y-=24;if(k===5)y-=16;if(k===6)y+=16;
  return {x,y:cap(y,134,542)};
 }
-function siegeDragRing(e,d){
- const el=d.handle;if(!el)return;
- const pt=toUI(e.clientX,e.clientY);
- d.pull=cap(pt.y-d.from.y,0,42);
- el.style.setProperty('--pull',num(d.pull)+'px');
-}
 function siegeSeconds(s){return s>=1?String(Math.ceil(s*10)/10):Math.max(.1,Math.ceil(s*10)/10).toFixed(1)}
+
+// This shelf occupies the hand area, leaving the battle, clock and other
+// seat's moves visible. Freeze the ten slots until the player closes it.
+let studyOpen=false,studyCard=-1,studyOrder=[],studyKey='',studyPocket='';
+// Contextual tips for this game's own draft. Reading a different card never
+// changes the line-up, and adding one uses the normal draft transaction.
+const STAR_TIPS=[
+ '让拳手先接住第一只猪。第三拳晕住猪群时，正好让搭档接上群攻。',
+ '等前排拉住火力再放。三星后每次多一位射手，记得给小队留出场人数。',
+ '让两人的宝宝在同一处集结，再把盾手放在队伍中间，护盾能罩住更多人。',
+ '让盾手把菜猪堵在桥口。爆炸会减速整群菜猪，给下一轮齐射留出时间。',
+ '跟在前排身后，避免医师先挨打。攻城车受伤时，医师也能修车。',
+ '破城蛋命中后再空降。飞行速度快，最好让搭档先放盾手吸引守军。',
+ '瞄着猪群最前面的小猪出兵，闪电会一路跳到后排的远程菜猪。',
+ '对准堡垒反击的红圈来源施放，能打断敌堡。猪王不会被长时间冻住。',
+ '贴着哨塔的边缘施放，可以同时炸到守军。城门上锁时仍要先拆哨。',
+ '放在己方桥头，照顾准备过桥的宝宝。它是驻守牌，不能去夺岛。',
+ '竹剑适合把挤成一团的菜猪推回桥上，队友在后排补群攻。',
+ '隔着前排狙击骑士猪。把队伍摆在同一直线上，第二只也会中招。',
+ '小队一起登岛，夺岛更快。遇到范围攻击时，先让盾手接敌。',
+ '圈住聚在一起的队伍，能同时照顾两个人的宝宝。三星还可在交战前套盾。',
+ '给攻速慢的炮手配泡泡枪，让菜猪在火力范围里多停一会儿。',
+ '在来敌多的桥头设下熔炉。哨塔拆掉后还能把它放在对岸的出兵区。',
+ '先留出冲刺距离。三星列车落地就能冲撞，危急时可以直接顶到前排。',
+ '让摄影师先标记，搭档再出手。同路的密集猪群是拍合照的好机会。',
+ '猪群快摸到蛋堡时吹回去。争夺弹弓岛时也能把敌人吹出占领圈。',
+ '把提灯使送过河，搭档马上能多用一点甘露。三星会同时为花灯充能。'
+];
+function growthBook(k){
+ const swapping=modal==='fordBook',p=game.players[me];
+ if(game.play!=='pick'||!p.offer.includes(k))return;
+ const c=FORD_CARDS[k],list=BATTLE_CARDS[k],has=fordDraft.includes(k);
+ const fields=c.spell?['星级',c.spell==='tea'?'治疗':'威力','范围']:['星级','生命','攻击','攻速 / 秒','射程',c.heal?'治疗':'人数'];
+ const rows=list.map(v=>{
+   const cells=c.spell?[v.power,v.range]:[v.hp,v.power,(1/v.delay).toFixed(2),v.range,v.heal||v.count||1];
+   return '<tr><th>'+'★'.repeat(v.level)+'</th>'+cells.map(x=>'<td>'+x+'</td>').join('')+'</tr>';
+ }).join('');
+ const edit=!p.ready&&!fordWaiting&&!net.bad&&(has||fordDraft.length<FORD.deck);
+ dialog('fordBook','升星图鉴 · 本局 15 张','book',
+   '<div class="talent-row">'+p.offer.map(n=>btn('fordBook:'+n,Art.tag(fordIconKey(FORD_CARDS[n]))+
+     (fordDraft.includes(n)?'<i>✓</i>':''),'talent-switch'+(n===k?' focus':''),FORD_CARDS[n].name)).join('')+'</div>'+
+   '<div class="talent-sheet"><div class="talent-hero">'+Art.tag(fordIconKey(c))+
+   '<b>'+c.name+'</b><span>'+c.role+' · '+c.cost+' 甘露</span></div>'+
+   '<div class="talent-notes"><p>'+c.tip+'</p><table><thead><tr>'+fields.map(v=>'<th>'+v+'</th>').join('')+
+   '</tr></thead><tbody>'+rows+'</tbody></table><section><b>三星 · '+list[2].skill+'</b>　'+list[2].text+'</section></div></div>'+
+   '<div class="talent-tip"><strong>配合技巧</strong>'+STAR_TIPS[k]+'</div>'+
+   '<div class="row menu-foot"><span class="note">升到二星花 2 ★，再花 3 ★ 解锁新招。每局重新培养。</span><i class="grow"></i>'+
+   (edit?btn('fordBookPick:'+k,has?'移出卡组':'加入卡组',has?'btn':'btn green'):'')+btn('back','回到选牌','btn primary')+'</div>',
+   'talent-book','<span class="badge">已选 '+fordDraft.length+' / '+FORD.deck+'</span>');
+ if(swapping)$('veil').firstElementChild.style.animation='none';
+}
+function goldStar(){
+ return '<svg viewBox="0 0 72 68" aria-hidden="true"><path d="M31 6Q36-1 41 6L49 21 65 24Q72 25 67 32L55 44 57 60Q58 67 51 64L36 56 21 64Q14 67 15 60L17 44 5 32Q0 25 7 24L23 21Z" fill="#ffbd24" stroke="#592e19" stroke-linejoin="round" stroke-width="4"/>'+
+ '<path d="M36 9L46 26 61 29 50 39 49 49 36 44 20 52 23 39 12 29 28 26Z" fill="#ffe952"/>'+
+ '<path d="M19 31L30 29 36 17" stroke="#fffbe0" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+function rankBadge(rank){
+ return rank>1?'<b class="rank-badge rank'+rank+'">★'+rank+'</b>':'';
+}
+function studyButtons(){
+ return btn('fordStudy',goldStar()+'<b id="starBank"></b><span id="starTitle">升星</span><i id="starMeter"></i>','study-open','本局升星，查看十张牌的三星专属技能')+
+   '<section id="studyShelf" hidden><div class="study-tray"><div class="study-panel">'+
+    '<div class="study-info"><b id="studyName"></b><span id="studyStats"></span><em id="studyFrom"></em></div>'+
+    '<div class="study-line"><b id="studySkill"></b><span id="studyText"></span></div>'+
+    '<div id="studyCards"></div></div><div class="study-actions">'+
+      btn('fordLearn','<b id="studyPay"></b><small id="studyPreview"></small>','study-learn','消耗自己的星星升级本局这张牌')+
+      btn('fordStudy','返回手牌','study-back')+'</div></div></section>';
+}
+function studyClear(){studyOpen=false;studyKey=studyPocket='';studyCard=-1;studyOrder=[]}
+function studyAct(a,n){
+ const g=game,p=g.players[me];
+ if(g.play==='pick'||g.finished||modal)return;
+ if(a==='fordStudy'){
+   if(studyOpen){fordCancel();return}
+   const chosen=fordPick>=0&&fordPick<FORD.hand?p.deck[fordPick]:-1;
+   fordCancel();studyOrder=p.deck.slice();studyOpen=true;
+   // Lead with an affordable card already on the field. Always let players
+   // inspect a chosen card even if they cannot afford it yet.
+   const live=new Set(g.units.filter(u=>u.owner===me&&!u.ram).map(u=>u.k));
+   const can=k=>upgradeCost(p,k)>0&&p.stars>=upgradeCost(p,k);
+   studyCard=chosen!==-1?chosen:studyOrder.find(k=>live.has(k)&&can(k))??
+     studyOrder.find(can)??studyOrder.find(k=>upgradeCost(p,k))??studyOrder[0];
+   $('studyCards').innerHTML=studyOrder.map(k=>{
+     const c=FORD_CARDS[k];
+     return btn('fordInspect:'+k,Art.tag(fordIconKey(c))+'<b></b><span>'+c.name+'</span>','study-tile',c.name+'，查看升星和技能');
+   }).join('');
+ }else if(studyOpen&&a==='fordInspect'&&studyOrder.includes(n))studyCard=n;
+ else if(studyOpen&&a==='fordLearn'&&p.deck.includes(studyCard)){
+   if(net.bad||!net.online[1-me])return;
+   const k=studyCard,cost=upgradeCost(p,k);
+   if(!cost||cost>p.stars)return;
+   fordCancel();net.send({op:'upgrade',k,rank:p.ranks[k]});return;
+ }else return;
+ sound('select');fordUpdate();
+}
+function studyUpdate(g,p){
+ const bank=$('starBank'),toggle=bank.parentNode,shelf=$('studyShelf');
+ const progress=g.kills%GROW.step,full=p.deck.every(k=>p.ranks[k]===3);
+ const pocket=[p.stars,progress,studyOpen,full,g.finished,p.ranks.join('')].join('/');
+ if(pocket!==studyPocket){
+   studyPocket=pocket;toggle.hidden=g.finished;
+   const can=p.deck.some(k=>upgradeCost(p,k)>0&&p.stars>=upgradeCost(p,k));
+   toggle.classList.toggle('bright',can&&!studyOpen);
+   toggle.setAttribute('aria-expanded',String(studyOpen));
+   setText('starBank',p.stars);
+   setText('starTitle',studyOpen?'收起':can?'可升星':full?'全满星':'升星');
+   $('starMeter').style.setProperty('--fill',progress*100/GROW.step+'%');
+   shelf.hidden=!studyOpen;$('fordHUD').querySelector('.fc-bottom').hidden=studyOpen;
+ }
+ if(!studyOpen)return;
+ const key=[pocket,studyCard,p.links>0].join('/');
+ if(key===studyKey)return;
+ studyKey=key;
+ for(const [i,el] of [...$('studyCards').children].entries()){
+   const k=studyOrder[i],level=p.ranks[k],picked=k===studyCard;
+   el.classList.toggle('focus',picked);el.classList.toggle('master',level===3);
+   el.setAttribute('aria-pressed',String(picked));
+   el.querySelector('b').textContent='★'+level;
+ }
+ const k=studyCard,from=fordStats(p,k),to=BATTLE_CARDS[k][Math.min(2,from.level)],cost=upgradeCost(p,k);
+ const delta=(v,w)=>v===w?v:v+'→'+w;
+ const pace=d=>(1/d).toFixed(2);
+ let stats=from.spell?'':('生命 '+delta(from.hp,to.hp)+'　');
+ stats+=(from.spell==='tea'?'治疗 ':'攻击 ')+delta(from.power,to.power);
+ if(from.delay)stats+='　攻速 '+delta(pace(from.delay),pace(to.delay))+'/秒';
+ if(from.heal)stats+='　治疗 '+delta(from.heal,to.heal);
+ if(from.spell)stats+='　范围 '+delta(from.range,to.range);
+ setText('studyName',from.name+' '+(from.top?'★3':'★'+from.level+' → '+to.level));
+ setText('studyStats',stats);
+ setText('studyFrom',(p.links?'':'首次同心 / ')+'发射或再击退 '+(GROW.step-progress)+' 只 +1★');
+ setText('studySkill',(from.top?'已解锁':'三星解锁')+' · '+from.skill);
+ setText('studyText',from.text);
+ setText('studyPay',from.top?'已满星':cost>p.stars?'还差 '+(cost-p.stars)+' ★':'花 '+cost+' ★ 升星');
+ setText('studyPreview',from.top?'本局有效':from.level===2?'解锁专属技能':from.spell?'提升威力':'场上同步强化');
+ $('studyPay').parentNode.disabled=from.top||cost>p.stars;
+}
 
 // Human teammates and practice use the same deal, draft and ready flow.
 let fordPick=-1,fordDrag=null,fordDraft=[],fordEdit=-1,fordPreview=-1,fordStamp='',fordBar='',fordHand='',fordPartnerHand='',fordLock=0;
@@ -19015,10 +19714,10 @@ function fordDrop(n){
  '<path d="M23 3Q25 1 27 5C32 13 45 24 45 33A21 19 0 1 1 3 33C3 22 16 12 23 3Z" fill="#55d5eb" stroke="#254450" stroke-width="3"/>'+
  '<path d="M6 32Q17 48 41 31Q39 47 24 48Q9 47 6 32" fill="#239fc5"/><path d="M10 28Q12 23 18 17" stroke="white" stroke-width="4" stroke-linecap="round"/></svg><b>'+n+'</b></span>';
 }
-function fordPrint(k,role=true){
+function fordPrint(k,role=true,rank=1){
  const a=FORD_CARDS[k],cls=a.spell?' fc-magic':a.post?' fc-post':a.hp>315?' fc-tank':'';
  return '<span class="fc-face'+cls+'" data-kind="'+a.id+'">'+Art.tag(fordIconKey(a),'fc-portrait')+fordDrop(a.cost)+
-   (role?'<small>'+a.role+'</small>':'')+'<strong>'+a.name+'</strong></span>';
+   (role?'<small>'+a.role+'</small>':'') +rankBadge(rank)+'<strong>'+a.name+'</strong></span>';
 }
 function fordTitle(k){const c=FORD_CARDS[k];return c.name+'，'+c.cost+' 甘露，'+c.tip}
 // Keep card nodes stable while either player taps. Live teammate progress must
@@ -19082,7 +19781,7 @@ function fordSetup(g){
    card?[card.name+' · '+card.role,card.tip]:
    full?['已选好 10 张','点已选牌可以移除。点下方「调整顺序」安排首发。']:
    ['先选 4 张首发','点牌加入，再点移除。后 6 张按选牌顺序补上。'];
- $('fcHint').innerHTML='<b>'+info[0]+'</b><p>'+info[1]+'</p>';
+ $('fcHint').innerHTML='<header><b>'+info[0]+'</b>'+btn('fordBookOpen:'+(card?.k??fordDraft[0]??p.offer[0]),'★ 升星图鉴','study-link','查看本局 15 张牌的星级、技能与配合技巧')+'</header><p>'+info[1]+'</p>';
  if(noLead&&!p.ready)setText('fcCost','首发缺行军牌');
 }
 let fordDraftKey='',fordWaiting=false;
@@ -19098,7 +19797,7 @@ function fordOrder(){
 }
 function fordOrderRows(){
  const p=game.players[me],pick=game.play==='pick',locked=!pick||p.ready||fordWaiting||net.bad;
- const list=pick?fordDraft:p.deck,key=[list.join(),fordEdit,locked].join('/');
+ const list=pick?fordDraft:p.deck,key=[list.join(),fordEdit,locked,p.ranks.join('')].join('/');
  if(fordOrderKey===key)return;
  fordOrderKey=key;
  const rule=pick?'前 4 张首发，后 6 张按序补牌。打出的牌回到队尾。':'前 4 张是手牌。每打出一张，就从后 6 张中按顺序补一张。';
@@ -19107,7 +19806,7 @@ function fordOrderRows(){
    const place=pick?fordPosition(i):first?'手牌 '+(i+1):i===FORD.hand?'下一张':fordPosition(i);
    if(k==null)return '<div class="fc-empty">'+place+'</div>';
    const cls='fc-tile in-deck'+(first?' lead':'')+(fordEdit===i?' chosen':'');
-   const face=fordPrint(k,false)+'<em>'+place+'</em>';
+   const face=fordPrint(k,false,p.ranks[k])+'<em>'+place+'</em>';
    return locked?'<div class="'+cls+'">'+face+'</div>':btn('fordShift:'+i,face,cls,place+'，'+fordTitle(k));
  }).join('')+'</div>';
  setText('fcOrderTip',!pick?(net.practice?'练习已暂停。':'联机战斗继续进行。'):net.bad?'正在重连…':
@@ -19123,14 +19822,14 @@ function fordTeam(){
  fordTeamRows();
 }
 function fordTeamRows(){
- const a=game.players[1-me],key=a.deck.join()+a.ready;
+ const a=game.players[1-me],key=a.deck.join()+a.ready+a.ranks.join('');
  if(fordTeamKey===key)return;
  fordTeamKey=key;
  const herd=game.schedule.visitors;
  const status=game.play!=='pick'?'当前手牌':a.ready?'已就绪':'选牌中 · '+a.deck.length+' / '+FORD.deck;
  $('fcPartner').innerHTML='<h3>'+status+'　·　前 4 张在手，后 6 张依次补上</h3>'+
    '<section class="fc-lineup">'+Array.from({length:FORD.deck},(_,i)=>a.deck[i]==null?'<div class="fc-empty">'+(i+1)+'</div>':
-     '<div class="fc-tile'+(i>=FORD.hand?' reserve':'')+'">'+fordPrint(a.deck[i],false)+'</div>').join('')+
+     '<div class="fc-tile'+(i>=FORD.hand?' reserve':'')+'">'+fordPrint(a.deck[i],false,a.ranks[a.deck[i]])+'</div>').join('')+
    '</section><div class="fc-intel"><b>本局特勤</b>'+
    herd.map(k=>'<span>'+Art.tag('e'+k+'_0')+CAST[k].name+'</span>').join('')+
    '</div><div class="fc-intel"><b>守城援军</b>'+Art.tag('e8_0')+
@@ -19140,13 +19839,15 @@ function fordRules(){
  const prior=modal;
  dialog('fordRules','双桥攻城 · 两人同队','book',
  '<div class="fc-rule-list">'+[
-   ['egg0','破堡才算赢','守住左侧蛋堡。拆一座敌哨就能进攻右侧堡垒，拆两座解除全部护甲。击退猪王只会装满两门炮。'],
-   ['p55','拖牌出兵','拖到草地或先点牌再点战场。两人各自回甘露，第 5 波起翻倍。空手点地标呼叫，点旗标回应。'],
-   ['b10','中岛包抄','行军牌拖到中岛上半或下半，夺岛后从对应桥头包抄。占领前点求援可让自己的夺岛队改道。'],
-   ['b9',ISLANDS[game.theme].name+' · 合作机关','夺下中岛后，6 秒内各点自己的拉环。'+ISLANDS[game.theme].tip+'。超时可再拉，岛上有敌人时先清场。'],
-   ['comet','蛋黄炮 · 双人连炮','把左下的炮拖到目标，搭档在 4.5 秒内瞄同一圈可连炮。红圈出现时，炮击或用薄荷霜打断敌堡。'],
-   ['p'+TYPES.train,'护送攻城车','拆哨后双方各得 2 甘露，能到对岸出兵。车旁有同路宝宝才会走，两人一起送更快。撞门能让堡垒停火。'],
-   ['e6_0','同路接力','一人出牌，搭档 3.6 秒内接同路可加速减伤、点灯。滚瓜来时同路接力或放灯龙拦截，各回 1 甘露。'],
+   ['egg0','破堡才算赢','保护左侧蛋堡。拆一座敌哨就能攻右侧堡垒，拆两座破甲。击退猪王能装满两门炮。'],
+   ['p55','拖牌出兵','拖到草地，或点牌再点落点。第 5 波甘露翻倍，第 6 波双方建筑多受 45% 伤害。'],
+   ['b10','弹弓岛 · 拖行军牌进圈','拖到上半或下半，夺岛后从对应桥头出击。菜猪抢下会倒数投弹，派人登岛能暂停倒数。'],
+   ['b9','一人选路，另一人选蛋','占岛后瞄准，搭档 6 秒内选蛋。本图额外效果为'+ISLANDS[game.theme].tip+'。'],
+   ['b1','破城蛋 / 救援蛋','破城蛋让敌哨停火，8 秒内可在金圈空降。救援蛋修复哨塔和蛋堡，为同路宝宝回血加速。'],
+   ['b6','本局升星','首次同心、击退每 5 只猪、发射都各得 1 星。左上角花自己的星，三星解锁新招。'],
+   ['comet','蛋黄炮 · 双人连炮','左下角拖炮瞄准，搭档 4.5 秒内击中同一圈可连炮。炮击或用薄荷霜可打断敌堡反击。'],
+   ['p'+TYPES.train,'护送攻城车','拆哨后各得 2 甘露，能在对岸出兵。车旁有同路宝宝才会走，一起送更快。撞门可停火。'],
+   ['e6_0','同路接力','两人 3.6 秒内接同路牌可加速减伤、点灯。接力或放灯龙拦下滚瓜，各回 1 甘露。'],
    ['e8_0','四灯合击','同心四次，点右下放灯选路，搭档 5.5 秒内回应。选同路强攻，分选两路能一起守。超时不扣灯。']
  ].map(([key,label,tip])=>'<section>'+Art.tag(key)+'<div><b>'+label+'</b><p>'+tip+'</p></div></section>').join('')+'</div>'+
  '<div class="row menu-foot"><span class="note">'+(game.play==='pick'?'各自 15 选 10，前 4 张首发，后 6 张依次补位。':net.practice?'陪练可在菜单中暂停。':'联机对局继续进行。')+'</span><i class="grow"></i>'+btn('back','知道了','btn primary')+'</div>','fc-guide');
@@ -19167,8 +19868,9 @@ function fordPause(){
 function fordResult(){
  const g=game,win=g.play==='win',practice=net.practice;
  const tips=!g.salvos?'把蛋黄炮拖向搭档的金圈，完成双人连炮。':
-   !g.isle.uses?'把行军牌拖到中岛，抢下机关后一起拉环。':
+   !g.isle.uses?'行军牌拖到岛上。一人选路，另一人选蛋。':
    siegeArmor(g)>0?'先集中火力拆一路哨塔，沿这一路过河出牌。':
+   !g.players[me].ranks.includes(3)?'试试把常用宝宝升到三星，解锁新技能。':
    !g.rams?'派宝宝到车旁。双方一起护送，车跑得更快。':
    !g.interrupts?'出现红圈时，向敌堡开炮打断反击。':'派盾手守住蛋堡，再派纸飞机去拆城。';
  const hint=win?(practice&&!fairPhotoData(g.theme)?.practice?'游记中保留了你和朋友的通关合照':'可在首页「双桥游记」保存合照'):tips;
@@ -19179,7 +19881,7 @@ function fordResult(){
    '<p class="note">'+(g.spicy?'加辣挑战':'普通挑战')+'　·　'+fairClock(g.time)+'　·　蛋堡 '+g.hp+' / '+FORD.egg+'</p>'+
    fairTotals({kills:g.kills,links:g.players[0].links,duets:g.duets,stops:g.stops,salvos:g.salvos,rams:g.rams,uses:g.isle.uses,interrupts:g.interrupts})+
    '<div class="fair-seals">'+fairStampRow(marks,fairEarned)+'</div></section></div>'+
-  '<div class="fair-scores">'+g.players.map((p,i)=>'<div>'+Art.tag('b'+p.look)+'<b>'+(i+1)+'P · '+(me===i?'我':practice?'陪练':'同伴')+'</b><span>出牌<b>'+p.played+'</b></span><span>伤害<b>'+p.damage+'</b></span><span>破城<b>'+p.siege+'</b></span><span>治疗<b>'+p.healed+'</b></span></div>').join('')+'</div>'+
+  '<div class="fair-scores">'+g.players.map((p,i)=>'<div>'+Art.tag('b'+p.look)+'<b>'+(i+1)+'P · '+(me===i?'我':practice?'陪练':'同伴')+'</b><span>出牌<b>'+p.played+'</b></span><span>伤害<b>'+p.damage+'</b></span><span>破城<b>'+p.siege+'</b></span><span>治疗<b>'+p.healed+'</b></span><span>三星<b>'+p.ranks.filter(r=>r===3).length+'</b></span></div>').join('')+'</div>'+
   '<div class="row menu-foot">'+btn('leaveNow','返回首页','btn')+
   '<p class="note">'+hint+(practice?'':'<small id="voteText"></small>')+'</p><i class="grow"></i>'+
   btn(practice?'fordRestart':'again',ico('shuffle',26)+'换图再战','btn primary')+'</div>','fair-finish',fairEarned?'<span class="badge">获得新印章</span>':'','');
@@ -19201,25 +19903,25 @@ function fordHUD(){
  btn('fordOrder','<small>下一张'+ico('next',18)+'</small><span id="fcNext"></span>','fc-next','查看本局 10 张牌及补牌顺序')+
  '<div class="fc-center"><div class="fc-hand" id="fcHand"></div><div class="fc-bar">'+fordDrop('')+'<b id="fcEnergy"></b>'+fordMeter('fcFill')+'<strong id="fcRate"></strong></div></div>'+
  '<div class="fc-ask" id="fcCommand"></div>'+
- '</div></div>'+siegeButtons()+fairBoard()+'<div id="fcRead" hidden></div><div id="fcOffline" hidden></div>';
- fordHand=fordPartnerHand=fordBar='';fordUpdate();
+ '</div></div>'+siegeButtons()+studyButtons()+fairBoard()+'<div id="fcRead" hidden></div><div id="fcOffline" hidden></div>';
+ studyClear();fordHand=fordPartnerHand=fordBar='';fordUpdate();
 }
 function fordUpdate(){
  const g=game;if(!g?.ford)return;
  if(g.play==='pick'){fordSetup(g);return}
- const p=g.players[me],mate=g.players[1-me],hand=p.deck.slice(0,5).join(),buddy=mate.deck.slice(0,4).join();
+ const p=g.players[me],mate=g.players[1-me],hand=p.deck.slice(0,5).map(k=>k+'-'+p.ranks[k]).join(),buddy=mate.deck.slice(0,4).join();
  if(hand!==fordHand){
    fordHand=hand;
    const root=$('fcHand');
    for(let s=0;s<4;s++){
      const k=p.deck[s],el=root.children[s];
-     if(el&&+el.dataset.k===k)continue;
+     if(el&&+el.dataset.k===k&&+el.dataset.rank===p.ranks[k])continue;
      const temp=document.createElement('template');
-     temp.innerHTML=btn('fordCard:'+s,fordPrint(k,false),'fc-tile',fordTitle(k));
-     const node=temp.content.firstChild;node.dataset.k=k;
+     temp.innerHTML=btn('fordCard:'+s,fordPrint(k,false,p.ranks[k]),'fc-tile',fordTitle(k)+'，'+p.ranks[k]+' 星');
+     const node=temp.content.firstChild;node.dataset.k=k;node.dataset.rank=p.ranks[k];
      if(el)el.replaceWith(node);else root.append(node);
    }
-   $('fcNext').innerHTML=fordPrint(p.deck[4],false);
+   $('fcNext').innerHTML=fordPrint(p.deck[4],false,p.ranks[p.deck[4]]);
  }
  if(fordPartnerHand!==buddy){
    fordPartnerHand=buddy;
@@ -19228,7 +19930,7 @@ function fordUpdate(){
  setText('fcHP',g.hp);
  const life=$('fcHP').parentNode;
  life.style.setProperty('--health',String(g.hp/FORD.egg));life.classList.toggle('hurt',g.hp<=FORD.egg*.42);
- siegeHUD(g,p,mate);
+ studyUpdate(g,p);siegeHUD(g,p,mate);
  setText('fcEnergy',Math.floor(p.nectar));
  setText('fcRate',g.rapid?'双倍甘露':'甘露');
  $('fcRate').classList.toggle('double',g.rapid);
@@ -19291,14 +19993,15 @@ class FordPractice extends Coop{
 }
 // Keep the terrain, controls and hit-testing at native resolution. When
 // the renderer struggles for a sustained period, lighten just the moving layer.
-let fordMissed=0,fordEconomy=false,fordPrevDragon=0,fordPrevRoll=null;
+let fordMissed=0,fordEconomy=false,fordPrevDragon=0,fordPrevRoll=null,fordPrevEgg=0;
 function fordCancel(){
  fairHide();
- fordDrag?.handle?.style.removeProperty('--pull');
+ studyClear();
  fordPick=-1;fordDrag=null;fordGuide=null;
  if(game?.ford&&game.play!=='pick'&&$('fcHand'))fordUpdate();
 }
 function fordClose(){
+ studyClear();
  $('game').classList.remove('playing-ford');$('ford').hidden=true;
  $('fordHUD').innerHTML='';$('fordPrep').innerHTML='';
  fordPick=-1;fordDrag=fordPrevious=fordGuide=null;fordBursts=[];
@@ -19309,7 +20012,7 @@ function takeFord(connection,g,frame,changed,was){
  const opening=fresh||old.play==='pick'&&g.play!=='pick';
  me=connection.p;game=g;menuFord=true;
  if(fresh){
-   fairReset();
+   fairReset();studyClear();fordPrevEgg=0;
    fordMissed=0;fordEconomy=false;fordPrevDragon=0;fordPrevRoll=null;
    $('home').hidden=true;$('battle').hidden=true;$('ford').hidden=false;
    $('game').classList.add('playing-ford');
@@ -19324,6 +20027,8 @@ function takeFord(connection,g,frame,changed,was){
    if(g.spicy!==old.spicy&&me===1)message(g.spicy?'房主开启加辣挑战，请重新确认':'房主切换普通挑战，请重新确认',1.9);
    fordPrevious=new Map(old.units.map(u=>[u.id,u]));
    fordPrevDragon=old.dragon&&g.dragon&&g.duets===old.duets?old.dragon.age:0;
+   const wasEgg=old.isle.flight,egg=g.isle.flight;
+   fordPrevEgg=wasEgg&&egg&&wasEgg.lane===egg.lane&&wasEgg.payload===egg.payload&&wasEgg.age<=egg.age?wasEgg.age:0;
    fordPrevRoll=old.resolved===g.resolved?festivalPath(old):null;
    fordInterval=cap(now-fordTime,34,147);
    if(!was&&net.online[1-me])message('同伴回来啦！',1.4);
@@ -19345,6 +20050,13 @@ function takeFord(connection,g,frame,changed,was){
      sound('wave');
    }
    fordUpdate();
+   if(!g.finished&&g.players[me].stars>old.players[me].stars){
+     const pocket=$('starBank').parentNode;
+     const gain=document.createElement('em');
+     gain.textContent='+'+(g.players[me].stars-old.players[me].stars)+' ★';
+     pocket.append(gain);setTimeout(()=>gain.remove(),1180);
+     if(g.isle.uses===old.isle.uses)sound('get');
+   }
  }
  if(frame.guestError&&me===1)message(String(frame.guestError).slice(0,54),1.5,true);
  for(const ev of frame.events)fordEvent(ev);
@@ -19374,7 +20086,7 @@ function fordLoop(dt,now){
 }
 function fordChoose(slot){
  if(!game?.ford||game.finished||game.play==='pick'||modal||slot<0||slot>3)return;
- fairHide();fordPick=fordPick===slot?-1:slot;fordGuide=null;fordUpdate();sound('select');
+ fairHide();studyClear();fordPick=fordPick===slot?-1:slot;fordGuide=null;fordUpdate();sound('select');
 }
 function fordPlace(point){
  if(fordPick<0||!game?.ford||game.finished||modal)return;
@@ -19395,11 +20107,8 @@ function fordDown(e,button){
  if(e.button!==0||game.play==='pick'||fordDrag)return;
  const key=button?.dataset.do||'',gun=key==='fordCannon',hand=gun||key.startsWith('fordCard:');
  if(gun&&(game.players[me].load||!game.combat))return;
- if(!hand&&e.target===$('fordWorld')&&(fairMode||fairTalk)){fordCancel();return}
+ if(!hand&&e.target===$('fordWorld')&&(fairMode||fairTalk||studyOpen)){fordCancel();return}
  const from=toUI(e.clientX,e.clientY);
- if(key==='fordPull:'+me){
-   fordDrag={id:e.pointerId,from,handle:button,pull:0};return;
- }
  if(!hand&&e.target===$('fordWorld')&&fordPick<0){
    fordDrag={id:e.pointerId,from,target:true};return;
  }
@@ -19410,7 +20119,6 @@ function fordDown(e,button){
 function fordMove(e){
  const pt=toUI(e.clientX,e.clientY),d=fordDrag;
  if(d&&d.id!==e.pointerId)return;
- if(d?.handle){siegeDragRing(e,d);return}
  if(d&&d.hand&&!d.active&&dist2(d.from,pt)>14**2){
    fairHide();d.active=true;fordPick=d.slot;fordUpdate();
  }
@@ -19421,13 +20129,6 @@ function fordUp(e){
  const d=fordDrag;fordDrag=null;
  const pt=toUI(e.clientX,e.clientY);
  if(d.target){if(dist2(d.from,pt)<22**2)siegePingPoint(pt);return}
- if(d.handle){
-   d.handle.style.removeProperty('--pull');
-   if(!modal&&!game.finished&&(d.pull>15||pt.y-d.from.y>15)){
-     suppress=performance.now()+180;siegePull(me);
-   }
-   return;
- }
  // A fast swipe can have just down/up when WebView coalesces motion.
  // Taps and tiny slips still follow the ordinary click-to-select path.
  if(!d.active){
@@ -19439,7 +20140,7 @@ function fordUp(e){
  fordPlace(pt);
 }
 function fordBack(){
- if(fordPick>=0||fairMode||fairTalk)fordCancel();
+ if(fordPick>=0||fairMode||fairTalk||studyOpen)fordCancel();
  else if(game.play==='pick')fordAction('fordExit');
  else fordPause();
 }
@@ -19452,7 +20153,8 @@ function fordAction(a,n){
  switch(a){
  case 'fordCard':fordChoose(n);break;
  case 'fordCannon':siegeSelect();break;
- case 'fordPull':siegePull(n);break;
+ case 'fordAimEgg':case 'fordPull':siegePull(a,n);break;
+ case 'fordStudy':case 'fordInspect':case 'fordLearn':studyAct(a,n);break;
  case 'fordReact':case 'fordTalk':case 'fordSpicy':case 'fordScene':case 'fordLaunch':case 'fordSignal':case 'fordWithdraw':case 'fordLight':fairAction(a,n);break;
  case 'fordPing':fordCancel();net.send({op:'ping',lane:n});break;
  case 'fordRules':fordCancel();fordRules();break;
@@ -19478,6 +20180,10 @@ function fordAction(a,n){
    },4500);
    break;
  }
+ case 'fordBookOpen':case 'fordBook':growthBook(n);break;
+ case 'fordBookPick':
+   if(modal==='fordBook'){closeModal();fordAction('fordTake',n)}
+   break;
  case 'fordOrder':fordOrder();break;
  case 'fordPreset':case 'fordTake':case 'fordClear':case 'fordShift':{
    if(game.play!=='pick'||p.ready||fordWaiting||net.bad)return;
@@ -19922,7 +20628,9 @@ function keyPress(e){
    else if(k==='b')fordAction('fordRules');
    else if(k==='enter'&&game.play==='pick'&&!e.target.matches('button'))fordAction('fordReady');
    else if(k==='c'&&game.play==='wave')fordAction('fordCannon');
-   else if(k==='r'&&game.play==='wave')fordAction('fordPull',me);
+   else if(k==='r'&&game.play==='wave')fordAction(game.isle.lead<0?'fordAimEgg':'fordPull',0);
+   else if(k==='t'&&game.play==='wave')fordAction(game.isle.lead<0?'fordAimEgg':'fordPull',1);
+   else if(k==='u'&&game.play!=='pick')fordAction('fordStudy');
    else if(k==='l'&&game.play==='wave')fordAction(game.invite?.owner===me?'fordWithdraw':game.invite?'fordSignal':'fordLight');
    else if(k==='e'&&game.play!=='pick')fordAction('fordTalk');
    else if((k==='arrowup'||k==='arrowdown')&&game.play!=='pick'){
@@ -20034,7 +20742,7 @@ function setupInput(){
  },true);
  document.addEventListener('pointercancel',()=>{clearTimeout(longTimer);if(game?.ford)fordCancel();if(drag)clearSelection();suppress=0});
  document.addEventListener('click',e=>{
-   if(performance.now()<suppress&&(!game?.ford||!e.target.closest('[data-do]')||e.target.closest('[data-do^=fordCard],[data-do=fordCannon],[data-do^=fordPull]')))return;
+   if(performance.now()<suppress&&(!game?.ford||!e.target.closest('[data-do]')||e.target.closest('[data-do^=fordCard],[data-do=fordCannon],[data-do^=fordPull],[data-do^=fordAimEgg]')))return;
    const b=e.target.closest('[data-do]');
    if(b&&!b.disabled&&(!modal||$('veil').contains(b))){action(b.dataset.do);return}
    if(e.target===world&&!modal)worldPress(toLocal(e.clientX,e.clientY),e.shiftKey);

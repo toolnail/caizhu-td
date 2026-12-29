@@ -111,7 +111,7 @@ test('waves grow two at a time with only pig costumes, a stable specialist roste
 });
 test('boss summons escorts once. Defeating him does not end the siege',()=>{
  const g=match(),boss=g.spawn(8,0,1,1152);
- g.hurt(boss,1300,0);boss.ability=0;g.pigSkill(boss,'king');g.pigSkill(boss,'king');assert.equal(g.units.length,3);
+ g.hurt(boss,Math.ceil(boss.max/2),0);boss.ability=0;g.pigSkill(boss,'king');g.pigSkill(boss,'king');assert.equal(g.units.length,3);
  g.hurt(boss,9000,1);g.clean();assert.equal(g.finished,false);assert.ok(g.hp>0);
  const lost=match();steps(lost,5400);assert.equal(lost.play,'loss');assert.equal(lost.hp,0);
 });

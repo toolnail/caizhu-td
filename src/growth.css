@@ -1,0 +1,77 @@
+/* In-battle shelf. The field stays visible. Stars never touch the nectar bar. */
+#ford .study-open{position:absolute;left:calc(50% - 687px);top:127px;width:146px;height:107px;border-radius:29px;border:4px solid #ffe0a2;
+ color:#fff5cf;background:linear-gradient(#3a607a,#19374c);box-shadow:inset 0 4px #ffeebe66,0 0 0 3px #49332d,0 5px #552e21;
+ text-shadow:0 2px #3e1c26;display:grid;justify-items:center;align-content:end;padding-bottom:14px;line-height:1;white-space:nowrap}
+.study-open svg{position:absolute;top:-13px;left:10px;width:71px;transform:rotate(-10deg)}
+.study-open b{position:absolute;right:15px;top:9px;font-size:33px;min-width:43px}
+.study-open span{font-size:25px;padding-bottom:7px}
+.study-open em{position:absolute;left:144px;top:23px;color:#ffed75;background:#774021;border:2px solid #fff1aa;padding:5px 12px;border-radius:25px;font-style:normal;font-size:27px}
+#game:not(.less-motion) .study-open em{animation:star-receipt 1.18s ease-out forwards}
+@keyframes star-receipt{0%{opacity:0;transform:translateY(24px) scale(.6)}22%,71%{opacity:1;transform:translateY(-3px)}100%{opacity:0;transform:translateY(-35px)}}
+.study-open i{position:absolute;width:94px;height:9px;bottom:6px;left:22px;background:linear-gradient(to right,#fff280 var(--fill),#56221870 var(--fill));border-radius:8px;box-shadow:inset 0 1px #3018107d}
+#ford .study-open.bright{border-color:#fff7b2;background:linear-gradient(#e57818,#b83b12);box-shadow:inset 0 5px #fff0ab63,0 4px #813414,0 0 0 3px #763017,0 0 20px 7px #ffd93296}
+#game:not(.less-motion) .study-open.bright svg{animation:ring-bob .7s ease-in-out infinite alternate}
+.fc-face .rank-badge{position:absolute;top:1px;right:1px;font-size:23px;background:#165877;color:#ffe06a;line-height:1;padding:5px 7px;border-radius:12px;box-shadow:0 2px #543024}
+.fc-face .rank-badge.rank3{background:#a73c28;color:#fff099}
+#fcNext .rank-badge,.fc-lineup .rank-badge,.fc-sequence .rank-badge{font-size:20px;padding:4px 5px;top:0;right:0}
+#studyShelf{position:absolute;left:0;right:0;height:193px;bottom:0;background:linear-gradient(#244763,#152e42);border-top:5px solid #ffdb79;box-shadow:0 -4px #4c3022,0 -9px 20px #40211f4a}
+.study-tray{width:calc(100% - 44px);max-width:1640px;margin:auto;display:flex;gap:22px;height:100%;align-items:center;color:#fffaec;font-size:24px;font-weight:700;white-space:nowrap}
+.study-panel{flex:1;min-width:0;display:grid;grid-template-rows:38px 34px 106px}
+.study-info,.study-line{display:flex;align-items:center;gap:18px;line-height:1.13}
+.study-info b{font-size:27px;color:#ffdc73}
+.study-info em{margin-left:auto;font-size:21px;color:#aaddec;font-style:normal}
+.study-line{font-size:23px;color:#fff8d7}
+.study-line b{padding:2px 9px;background:#794225;border-radius:10px;color:#ffe07a}
+#studyCards{display:grid;grid-template-columns:repeat(10,1fr);align-items:end;gap:10px;padding-bottom:3px}
+#ford .study-tile{position:relative;height:93px;border-radius:17px;border:3px solid #ffecba;
+ background:radial-gradient(circle at 45% 27%,#fffce2,#f1c17e);color:#533220;box-shadow:0 3px #071a2b;overflow:hidden}
+.study-tile img{position:absolute;left:50%;top:-2px;height:73px;width:86%;object-fit:contain;transform:translateX(-50%)}
+.study-tile b{position:absolute;right:0;top:0;border-bottom-left-radius:12px;font-size:20px;color:#ffdc74;background:#203e56;padding:0 4px}
+.study-tile span{position:absolute;bottom:0;left:0;right:0;font-size:21px;line-height:26px;background:#fff5dc}
+#ford .study-tile.master b{background:#ab3115;color:#fff690}
+#ford .study-tile.focus{border-color:#fff690;box-shadow:0 0 0 3px #f58a20,0 0 14px 3px #ffd641}
+.study-tile.focus span{background:#ffda55}
+.study-actions{width:178px;display:grid;grid-template-rows:91px 60px;gap:13px}
+#ford .study-actions button{display:flex;flex-flow:column;align-items:center;justify-content:center;line-height:1.3;white-space:nowrap;font-size:26px;border-radius:21px;border:3px solid #ffedac;color:#5b300f;box-shadow:inset 0 4px #fff6bf66,0 4px #081b2e;background:linear-gradient(#fff097,#f5a337)}
+#ford .study-actions .study-back{color:#fffbe3;background:#347986;border-color:#acede1}
+.study-actions small{font-size:21px}
+#ford .study-actions button:disabled{filter:grayscale(.86);opacity:.85}
+#veil .fc-guide{width:1322px;padding:18px 27px 21px}
+#veil .fc-guide .panel-head{margin-bottom:10px}
+#veil .fc-rule-list{gap:8px}
+#veil .fc-rule-list section{padding:6px 10px;gap:10px;align-items:center}
+#veil .fc-rule-list img{width:76px;height:78px}
+#veil .fc-rule-list b{font-size:26px}
+#veil .fc-rule-list p{font-size:22px;line-height:1.22;margin-top:2px}
+#veil .fc-rule-list+.menu-foot{margin-top:10px}
+#veil .fc-guide .menu-foot button{height:60px;min-height:60px;font-size:25px}
+#ford .fc-hand .fc-tile.islander{box-shadow:0 0 0 5px #fffeb6,0 0 29px 10px #ffc127,0 6px #794122}
+#fcHint header{display:flex;align-items:center;justify-content:space-between;gap:3px;line-height:1.1}
+#fcHint header b{white-space:nowrap;font-size:25px}
+#fcHint .study-link{border-radius:14px;padding:3px 9px 4px;font-size:22px;line-height:1.2;white-space:nowrap;box-shadow:0 3px #753a1a,inset 0 2px #ffed9a;border:2px solid #8f4a21;background:#ffc530;color:#633212}
+#veil .talent-book{width:1325px;padding:23px 31px 29px}
+.talent-book .panel-head{margin-bottom:17px}
+.talent-row{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:9px;margin-bottom:18px}
+.talent-row button{position:relative;background:linear-gradient(#fffbe9,#eec98b);border-radius:16px;border:3px solid #986439;height:81px;display:grid;place-items:center}
+.talent-row img{width:67px;height:67px;object-fit:contain}
+.talent-row button i{position:absolute;right:-2px;top:-5px;background:#168774;color:#fff8ae;border:2px solid #fffbdc;font-size:21px;font-style:normal;line-height:25px;width:29px;border-radius:50%}
+.talent-row button.focus{background:#ffce63;box-shadow:0 0 0 4px #ff9e15}
+.talent-sheet{display:grid;grid-template-columns:282px 1fr;gap:24px;align-items:stretch}
+.talent-hero{display:grid;align-content:center;justify-items:center;background:radial-gradient(ellipse at 45% 23%,#fffff2,#baf5e7 55%,#85d7bf);border-radius:32px;border:4px solid #337b66;color:#184d40;gap:5px}
+.talent-hero img{width:232px;height:220px;object-fit:contain}
+.talent-hero b{font-size:34px}
+.talent-hero span{font-size:24px;font-weight:700}
+.talent-notes{display:grid;align-content:space-between;gap:12px;font-size:26px}
+.talent-notes table{width:100%;border-radius:19px;overflow:hidden;border-collapse:collapse;color:#583b25;font-weight:700;font-size:27px;text-align:center;background:#fffbe0}
+.talent-notes th,.talent-notes td{padding:7px;line-height:1.23}
+.talent-notes tbody th{color:#ce6910}
+.talent-notes th:first-child{width:173px}
+.talent-notes thead{background:#276b62;color:#fffad3;font-size:23px}
+.talent-notes tbody tr:nth-child(2){background:#f9e9c4}
+.talent-notes tbody tr:last-child{background:#ffdc74}
+.talent-notes section,.talent-tip{padding:13px 18px;line-height:1.34;border-radius:19px}
+.talent-notes section{background:#8a431e;color:#fffbed}
+.talent-notes section b{color:#fff385}
+.talent-tip{font-size:25px;margin-top:17px;color:#533c23;background:#fff8dc;border:2px solid #c0975d}
+.talent-tip strong{margin-right:20px;color:#087564}
+.talent-book .menu-foot{margin-top:21px}

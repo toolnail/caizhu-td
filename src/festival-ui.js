@@ -85,7 +85,7 @@ function fairSetPiece(g){
    '<span class="fair-pips">'+FORD.themes.map((_,n)=>'<i class="'+(n===k?'now':'')+'"></i>').join('')+'</span></div>'+
    '<div class="fair-mode"><b>'+(g.spicy?'加辣挑战':'普通挑战')+'</b>'+
    (can?btn('fordSpicy',g.spicy?'回普通':'试试加辣','plain switch-heat'):('<small>'+(me?'房主选图':'已锁定')+'</small>'))+'</div>'+
-   '<div class="fair-foe siege-device"><canvas id="isleIcon" width="195" height="180" aria-hidden="true"></canvas><div><b>中岛 · '+ISLANDS[k].name+'</b><span>'+ISLANDS[k].tip+'</span></div></div>'+
+   '<div class="fair-foe siege-device"><canvas id="isleIcon" width="195" height="180" aria-hidden="true"></canvas><div><b>弹弓岛 · '+ISLANDS[k].name+'</b><span>'+ISLANDS[k].tip+'</span></div></div>'+
    '<div class="fair-tip siege-task">'+fairSeal(3)+'<p>合作章 · '+SIEGE_BADGES[k]+'<br><b>完成目标并攻破堡垒</b></p></div></aside>';
 }
 function fairBoard(){
@@ -136,7 +136,7 @@ function fairControls(g,p){
     siege?siege:link>=0&&p.links===0?'队友已出牌，跟上'+fairRoad(link)+'触发同心':
     !g.duets&&full?'四灯齐了，点右下角「放灯合击」':'';
  const show=!!line&&fordPick<0&&!g.finished;
- if(show){setText('fcSignal',line);band.classList.toggle('hazard',!!roll&&!respond&&!fairMode)}
+ if(show){setText('fcSignal',line);band.classList.toggle('hazard',(!!roll||g.isle.raid!==-1&&g.isle.warn<7)&&!respond&&!fairMode)}
  band.hidden=!show;
  $('fcTalk').hidden=!fairTalk;
 }
@@ -151,19 +151,19 @@ function fairAction(a,n){
  }
  if(g.play==='pick')return;
  if(a==='fordTalk'){
-   if(fordPick>=0)fordCancel();
+   if(fordPick>=0||studyOpen)fordCancel();
    fairTalk=!fairTalk;fairMode='';fordUpdate();return;
  }
  if(a==='fordLight'){
    if(g.lights<LANTERN.need){message('两人 3.6 秒内在同一路出牌，点亮一盏灯。集满四盏可合击。',2);return}
-   if(fordPick>=0)fordCancel();
+   if(fordPick>=0||studyOpen)fordCancel();
    fairTalk=false;fairMode=fairMode?'':'pick';fordUpdate();return;
  }
  if(a==='fordSignal'){message('点下方两个按钮之一，选择集中强攻或分守两路。',1.8);return}
  fairHide();
  if(a==='fordReact')net.send({op:'react',k:n});
  if(a==='fordLaunch'){
-   if(fordPick>=0)fordCancel();
+   if(fordPick>=0||studyOpen)fordCancel();
    net.send({op:'light',lane:n});
  }
  if(a==='fordWithdraw')net.send({op:'withdraw'});
@@ -173,14 +173,14 @@ function fairAction(a,n){
 function fairAimRead(){
  if(fordPick<0||!game?.ford||!$('fcRead'))return;
  if(fordPick===SIEGE_SLOT){siegeRead();return}
- const k=game.players[me].deck[fordPick],c=FORD_CARDS[k],pt=fordGuide;
+ const k=game.players[me].deck[fordPick],c=fordStats(game.players[me],k),pt=fordGuide;
  if(!pt||pt.y<97||pt.y>620){
    $('fcRead').classList.remove('bad','lit');
-   setText('fcRead',c.name+' · '+(c.spell?'全场施放':c.post?'原地驻守':'亮区出兵')+'　'+c.tip);return;
+   setText('fcRead',c.name+' · '+(c.spell?'全场施放':c.post?'原地驻守':'亮区出兵')+'　'+(c.top?c.skill+' · '+c.text:c.tip));return;
  }
  const intent=fordIntent(game,me,k,pt);
  const verbs={wind:'吹退',tea:'治疗',fire:'轰击',ice:'冻结'};
- const head=c.spell?verbs[c.spell]+' '+intent.targets.length+' 个目标':c.post?'就地驻守':intent.via?'经中岛包抄':'向前推进';
+ const head=c.spell?verbs[c.spell]+' '+intent.targets.length+' 个目标':c.post?'就地驻守':intent.via?'登岛夺弹弓':game.isle.openLane===intent.lane&&pt.x>823?'空降前线':'向前推进';
  const suffix=intent.link?festivalPath(game)?.lane===intent.lane?' · 同心拦瓜！':' · 触发同心！':'';
  setText('fcRead',intent.error||fairRoad(intent.lane)+' · '+head+suffix);
  $('fcRead').classList.toggle('bad',!!intent.error);
@@ -209,7 +209,7 @@ function fairClock(seconds){
 }
 function fairTotals(stats){
  const siege=countValue(stats.salvos);
- const labels=siege?['击退','连炮','撞门','机关']:['击退','同心','合击','拦瓜'];
+ const labels=siege?['击退','连炮','撞门','发射']:['击退','同心','合击','拦瓜'];
  const counts=siege?[stats.kills,stats.salvos,stats.rams,stats.uses]:[stats.kills,stats.links,stats.duets,stats.stops];
  return '<div class="fair-totals">'+labels.map((label,i)=>
    '<span>'+label+'<b>'+counts[i]+(i?' 次':' 只')+'</b></span>').join('')+'</div>'+

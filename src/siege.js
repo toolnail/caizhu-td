@@ -1,13 +1,13 @@
 // Both players have a cannon. All timers, impacts and objectives are on the
 // room clock. A client submits only a point, never a damage or a hit list.
 const SIEGE={
- x:1338,y:381,hp:4750,oneGuard:.43,load:22,flight:.72,reply:4.5,blast:109,
+ x:1338,y:381,hp:7220,oneGuard:.43,load:22,flight:.72,reply:4.5,blast:109,
  charge:4.4,burst:123,ram:755,reach:235,reinforce:156
 };
 function startSiege(g){
  g.keep={...fordTower(5,SIEGE.x,SIEGE.y,SIEGE.hp),lane:-1,keep:true};
  g.pin=null;g.shells=[];g.mark=null;g.salvos=0;g.rams=0;g.interrupts=0;g.frost=0;
- g.volley=null;g.fuse=8;g.reinforcements=0;
+ g.volley=null;g.fuse=3;g.reinforcements=0;
 }
 function siegeArmor(g){return Number(!!g.towers[3].hp)+Number(!!g.towers[4].hp)}
 function siegeAim(g,who,point){
@@ -97,7 +97,7 @@ function ramStep(g,u,pace){
    const share=Math.floor((hp-g.keep.hp)/2);
    g.players[u.owner].damage-=share;g.players[1-u.owner].damage+=share;
    g.players[u.owner].siege-=share;g.players[1-u.owner].siege+=share;
-   g.rams++;u.hp=0;siegeInterrupt(g);g.frost=Math.max(g.frost,4);
+   g.rams++;u.hp=0;siegeInterrupt(g);g.frost=Math.max(g.frost,2.4);
    g.show(FORD_FX.ram,g.keep,{value:hp-g.keep.hp,owner:u.owner});return;
  }
  const step=(escort===3?84:53)*STEP*pace;
@@ -158,7 +158,7 @@ function siegeStep(g){
    }
    if(target){
      keep.cd=keep.hp<keep.max*.5?.72:.91;
-     g.fire(keep,target);g.hurt(target,g.spicy?88:76,2);
+     g.fire(keep,target);g.hurt(target,g.spicy?116:101,2);
    }
  }
 }

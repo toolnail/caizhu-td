@@ -117,16 +117,7 @@ function islandInk(c,g,t){
  localDraw(c,x,y,1,()=>{
    if(a.active)fairGlow(c,0,-3,129,'#fff69fce','#ffb84800');
    if(a.side!==-1)oval(c,0,-3,81,45,'',a.side===0?'#93ffde':'#ff8561',5);
-   localDraw(c,0,-5,1,()=>islandEmblem(c,g.theme,t,a.active));
-   const busy=isleContested(g)||a.side===0&&(a.has&2);
-   const name=busy?'争夺中':a.active?map.name+'！':a.cool?'恢复 '+Math.ceil(a.cool)+'秒':
-      a.side===2?'夺回中岛':a.lead>=0?'拉环 '+Math.ceil(a.left)+'秒':a.side===0?'双人拉环':map.name;
-   fordBox(c,-63,13,126,34,14,busy?'#a33717':col,'#ffe6a0',2.6);
-   inkText(c,name,0,30,22,'#fff9da');
-   if(a.side===-1||busy||Math.abs(a.meter)<.999){
-     fordBox(c,-52,48,104,10,5,'#4a312a','#fff6d8',1.8);
-     fordBox(c,-50,50,Math.abs(a.meter)*100,6,3,a.meter>=0?'#61f8cf':'#ff6541');
-   }
+   slingFrame(c,g,t);
  });
  if(!prefs.reduce&&!fordEconomy&&a.active){
    for(let i=0;i<13;i++){

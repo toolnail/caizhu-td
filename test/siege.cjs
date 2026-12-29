@@ -92,7 +92,7 @@ test('the mortar locks a place, can be interrupted with a cannon or ice and neve
  }
 });
 test('early counterattack replaces the scheduled king, death reloads both players without ending the match',()=>{
- const g=field();breach(g);breach(g,1);g.units=[];g.hurt(g.keep,2250,1);tick(g,.1);
+ const g=field();breach(g);breach(g,1);g.units=[];g.hurt(g.keep,Math.ceil(g.keep.max*.45),1);tick(g,.1);
  const boss=g.chief;assert.ok(boss&&boss.king);assert.equal(boss.lane,g.finalLane);
  g.queue=[{time:.2,lane:1-g.finalLane,skin:8,track:1}];tick(g,.3);
  assert.equal(g.boss,boss.id);assert.equal(g.units.filter(v=>v.king).length,1);

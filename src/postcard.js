@@ -49,7 +49,7 @@ function fairPrint(k,pic,scene){
  line(c,[[583,740],[583,900]],'#c99657',3);
  const siege=countValue(pic.salvos);
  const stats=siege?[pic.kills,pic.salvos,pic.rams,pic.uses]:[pic.kills,pic.links,pic.duets,pic.stops];
- const labels=siege?['击退菜猪','双人连炮','撞破城门','岛上机关']:['击退菜猪','同心接力','放灯合击','拦住滚瓜'];
+ const labels=siege?['击退菜猪','双人连炮','撞破城门','弹弓发射']:['击退菜猪','同心接力','放灯合击','拦住滚瓜'];
  labels.forEach((label,i)=>{
    const x=714+i*232;
    inkText(c,String(stats[i]),x,775,70,i%2?red:teal);

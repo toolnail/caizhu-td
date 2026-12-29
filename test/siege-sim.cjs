@@ -11,12 +11,15 @@ function simulate(seed,theme,left,right,mode){
  g.act(0,{op:'spicy',on:mode.endsWith('+')});
  for(const [i,d] of [left,right].entries())g.act(i,{op:'ready',cards:fordFill(g.players[i].offer,d)});
  const style=mode.replace('+','');
- if(!['team','direct','casual','solo','rookie'].includes(style))throw Error('Use team, direct, casual, rookie or solo, optionally with +.');
+ if(!['team','direct','untrained','casual','solo','rookie'].includes(style))throw Error('Use team, direct, untrained, casual, rookie or solo, optionally with +.');
+ if(style==='untrained')for(const b of pair)b.skipStudy=true;
  if(style==='direct')for(const b of pair){
    const choose=b.decide.bind(b);
    b.decide=state=>{
      const cmd=choose(state);
-     if(cmd&&midPlan(state,cmd.k,cmd))cmd.y=FORD.lanes[+(cmd.y>=FORD.divider)];
+     if(cmd&&midPlan(state,cmd.k,cmd)){
+       cmd.y=FORD.lanes[+(cmd.y>=FORD.divider)];cmd.x=FORD.edge-14;
+     }
      return cmd;
    };
  }
@@ -33,7 +36,8 @@ function simulate(seed,theme,left,right,mode){
    }
    g.step();peak=Math.max(peak,g.units.filter(u=>u.owner===2).length);
  }
- return {win:+(g.play==='win'),timeout:+!g.finished,seconds:g.time,uses:g.isle.uses,cart:g.rams,shots:g.salvos,peak};
+ const levels=g.players.map(p=>p.ranks.filter(r=>r===3).length);
+ return {trained:(levels[0]+levels[1])/2,win:+(g.play==='win'),timeout:+!g.finished,seconds:g.time,uses:g.isle.uses,cart:g.rams,shots:g.salvos,peak};
 }
 for(const style of styles){
  const results=[],maps=[];
@@ -50,7 +54,7 @@ for(const style of styles){
  const avg=k=>(sum(k)/results.length).toFixed(1);
  const times=results.map(r=>r.seconds).sort((a,b)=>a-b);
  console.log(style, 'wins',sum('win')+'/'+results.length,'not finished in 300s',sum('timeout'),
-   'median duration',Math.round(times[times.length>>1])+'s','mean devices',avg('uses'),
+   'median duration',Math.round(times[times.length>>1])+'s','mean launches',avg('uses'),'mean 3-star cards',avg('trained'),
    'mean ram hits',avg('cart'),'mean salvos',avg('shots'),'max pigs',Math.max(...results.map(r=>r.peak)));
  console.log(maps.join(' | '));
 }

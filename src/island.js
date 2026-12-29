@@ -1,5 +1,5 @@
 // Five fork layouts. Entry and exit distances also change travel times.
-// Both roads meet on the central island. Hold it, then pull one ring per seat.
+// March onto the painted patch. One seat sights a lane, the other picks a payload.
 const ISLANDS=[
  {name:'风车阵',tip:'吹退两路菜猪，宝宝冲刺 7 秒',x:708,west:[418,538],east:[978,893],color:'#5aa865'},
  {name:'樱花泉',tip:'修复蛋堡和哨塔，全队回血加盾',x:684,west:[505,412],east:[921,1020],color:'#e17a93'},
@@ -7,31 +7,40 @@ const ISLANDS=[
  {name:'冰晶钟',tip:'冻结菜猪与哨塔，打断堡垒反击',x:730,west:[536,500],east:[1012,951],color:'#5da5d4'},
  {name:'星火台',tip:'烟花扫过两路，轰击哨塔或堡垒',x:720,west:[470,470],east:[963,963],color:'#8567c1'}
 ];
-const PULL={window:6,cool:21,radius:108,y:379};
+const PULL={window:6,cool:25,radius:108,y:379,rx:136,ry:61};
+function islandBounds(g){return [ISLANDS[g.theme].x-PULL.rx,PULL.y-PULL.ry,2*PULL.rx,2*PULL.ry]}
 function startIsland(g){
- g.isle={side:-1,meter:0,lead:-1,left:0,cool:0,uses:0,active:0,has:0};
+ g.isle={side:-1,meter:0,lead:-1,aim:-1,left:0,cool:0,uses:0,active:0,has:0,
+   flight:null,openLane:-1,openLeft:0,raid:-1,warn:0};
 }
 function midPlan(g,k,point){
  const card=FORD_CARDS[k];
- if(!card.speed||point.x<345||point.x>824||point.y<317||point.y>441)return null;
+ const [x,y,w,h]=islandBounds(g);
+ if(!card.speed||point.x<x||point.x>x+w||point.y<y||point.y>y+h)return null;
  const lane=fordLane(point.y),map=ISLANDS[g.theme];
- return {lane,x:map.west[lane],y:PULL.y+(lane?36:-36)};
+ return {lane,x:map.x-118,y:PULL.y+(lane?31:-31)};
 }
 function isleContested(g){return g.isle.has===3}
-function islandPull(g,who){
+function clearSight(a){a.lead=-1;a.aim=-1;a.left=0}
+function islandPull(g,who,c){
  const a=g.isle;
- if(g.play!=='wave'||a.side!==0)return '行军牌拖到中岛，先夺回机关';
- if(a.cool>0)return '机关恢复中';
+ if(g.play!=='wave'||a.side!==0)return '把行军牌拖到弹弓岛，先占领发射台';
+ if(a.cool>0||a.flight)return '弹弓装填中';
  if(a.has&2)return '先赶走岛上的菜猪';
- if(a.lead===who)return '等待同伴拉动另一环';
- if(a.lead===-1){
-   a.lead=who;a.left=PULL.window;
-   g.show(FORD_FX.pull,{x:ISLANDS[g.theme].x,y:PULL.y},{owner:who});return '';
+ if(![0,1].includes(c.lane))return '请选择一路';
+ if(c.op==='aimEgg'){
+   if(a.lead!==-1)return '已瞄准，请搭档选蛋';
+   a.lead=who;a.left=PULL.window;a.aim=c.lane;
+   g.show(FORD_FX.pull,{x:ISLANDS[g.theme].x,y:PULL.y},{owner:who,lane:c.lane});return '';
  }
- a.lead=-1;a.left=0;a.uses++;a.cool=PULL.cool;
+ if(a.lead!==1-who||c.lane!==a.aim)return '先由搭档选路，另一人发射';
+ if(![0,1].includes(c.payload))return '请选择破城蛋或救援蛋';
+ a.flight={lane:a.aim,payload:c.payload,age:0};
+ clearSight(a);a.uses++;a.cool=PULL.cool;
+ starGrant(g);
  a.active=[7,2.4,6,5,2][g.theme];
  const origin={x:ISLANDS[g.theme].x,y:PULL.y};
- g.show(FORD_FX.device,origin,{style:g.theme});
+ g.show(FORD_FX.device,origin,{style:g.theme,lane:c.lane,value:c.payload});
  if(g.theme===1){
    for(const t of g.towers.slice(0,3))g.mend(t,165,-1);
    for(const u of g.units)if(u.owner!==2&&u.hp){
@@ -69,18 +78,31 @@ function islandStrike(g,t,power){
 function islandStep(g){
  const a=g.isle,center={x:ISLANDS[g.theme].x,y:PULL.y},men=[0,0];
  a.cool=Math.max(0,a.cool-STEP);a.active=Math.max(0,a.active-STEP);
- if(a.lead!==-1&&(a.left=Math.max(0,a.left-STEP))<=0)a.lead=-1;
+ if(a.lead!==-1&&(a.left=Math.max(0,a.left-STEP))<=0)clearSight(a);
+ slingStep(g);
  for(const u of g.units)if(u.hp&&u.path&&near(u,center,PULL.radius)){
    men[+(u.owner===2)]++;
  }
  a.has=+!!men[0]+2*!!men[1];
+ if(a.side===2&&!(a.has&1)&&!a.flight){
+   a.warn=Math.max(0,a.warn-STEP);
+   if(!a.warn){
+     a.flight={lane:a.raid,payload:2,age:0};
+     a.warn=SLING.reload;
+     g.show(FORD_FX.raid,center,{lane:a.raid});
+   }
+ }
  if(!a.has||isleContested(g))return;
  const foe=+!!men[1],dir=foe?-1:1,prev=a.side;
  a.meter=cap(a.meter+dir*STEP*(men[foe]>1?.68:.48),-1,1);
  if(Math.abs(a.meter)===1)a.side=foe?2:0;
  else if(prev===2&&a.meter>=0||prev===0&&a.meter<=0)a.side=-1;
  if(prev!==a.side){
-   if(a.side!==0){a.lead=-1;a.left=0}
+   if(a.side!==0)clearSight(a);
+   if(a.side===2){
+     a.raid=g.units.find(u=>u.hp&&u.owner===2&&u.path&&near(u,center,PULL.radius)).lane;
+     a.warn=SLING.warning;
+   }else{a.raid=-1;a.warn=0}
    if(a.side!==-1)g.show(FORD_FX.island,center,{owner:a.side});
  }
 }
@@ -107,7 +129,7 @@ function islandGoal(g,u){
 }
 // The fourth, map-specific stamp is always a bonus. The castle and the egg
 // alone decide the winner. Keep the three original bits intact for old saves.
-const SIEGE_BADGES=['撞门一次','守住双哨','连炮三次','打断反击','拉环两次'];
+const SIEGE_BADGES=['撞门一次','守住双哨','连炮三次','打断反击','发射两次'];
 function siegeBadge(g){
  if(g.play!=='win')return 0;
  const done=[g.rams>=1,!!(g.towers[1].hp&&g.towers[2].hp),g.salvos>=3,g.interrupts>=1,g.isle.uses>=2];

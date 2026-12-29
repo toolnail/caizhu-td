@@ -1,20 +1,21 @@
 function timeForSiege(){return prefs.reduce?0:visual}
 function islandZone(c,g){
- const x=ISLANDS[g.theme].x;
+ const [x,y,w,h]=islandBounds(g);
  c.save();
- fordBox(c,345,317,479,124,24,'#006a5c48','#fff695',3);
- c.setLineDash([10,9]);line(c,[[347,PULL.y],[821,PULL.y]],'#fff9c2',3);c.setLineDash([]);
+ fordBox(c,x,y,w,h,18,'#006a5cab','#fff695',3);
+ c.setLineDash([10,9]);line(c,[[x,PULL.y],[x+w,PULL.y]],'#fff9c2',3);c.setLineDash([]);
  for(const [side,dy] of [[0,-30],[1,30]]){
    const cy=PULL.y+dy;
-   fordBox(c,380,cy-21,191,42,18,'#115851ee','#fdf9d1',2);
-   inkText(c,'夺岛 → '+(side?'下桥':'上桥'),475,cy,25,'#fff7ce');
-   routeArrow(c,x+63,cy,side?.7:-.7,'#fff08a',1.6);
+   fordBox(c,x+32,cy-21,191,42,18,'#115851ee','#fdf9d1',2);
+   inkText(c,'夺岛 → '+(side?'下路':'上路'),x+127,cy,25,'#fff7ce');
+   routeArrow(c,x+w-26,cy,side?.7:-.7,'#fff08a',1.6);
  }
  c.restore();
 }
 function islandPreview(c,g,pt,lane,tone,t){
  const m=ISLANDS[g.theme],y=FORD.lanes[lane];
- const start=[m.west[lane],PULL.y+(lane?36:-36)];
+ const plan=midPlan(g,g.players[me].deck[fordPick],pt);
+ const start=[plan.x,plan.y];
  const route=[start,[m.x,PULL.y],[m.east[lane],y],[1194,y]];
  c.save();
  line(c,route,'#fff3b484',17);
@@ -117,6 +118,18 @@ function siegeAir(c,g,t,alpha){
 function siegeEvent(e){
  const f=FORD_FX;
  switch(e.k){
+ case f.rank:{
+   const c=FORD_CARDS[e.kid],mine=e.owner===me;
+   if(mine){
+     message(c.name+' ★'+e.style+(e.style===3?' · 解锁「'+TALENTS[e.kid][0]+'」':' · 已强化'),1.36);
+     sound(e.style===3?'bell':'get');
+   }
+   return .12;
+ }
+ case f.spark:return .8;
+ case f.finish:message('决战！双方建筑受到的伤害 +45%',2.4);sound('wave');return .12;
+ case f.raid:sound('boss');return .12;
+ case f.bounce:sound(e.style===2?'ouch':e.style===1?'get':e.value===3?'meteor':'pop');return e.value===3?1.3:.55;
  case f.call:sound(e.ack?'get':'friend');return .18;
  case f.launch:
    note(118,.32,.23,0,'triangle',38);note(316,.39,.105,.055,'sine',762);
@@ -188,12 +201,13 @@ function siegeDeviceSpark(c,e,t){
 function siegeExplosion(c,e,t){
  const f=FORD_FX,k=e.k,x=e.x,y=e.y,fade=cap(3*(1-t),0,1);
  c.save();
- if(k===f.device){
+ if(k>=f.rank)slingBurst(c,e,t,fade);
+ else if(k===f.device){
    siegeDeviceSpark(c,e,t);
-   if(t>.15)siegeLabel(c,x,171,ISLANDS[e.style].name+' · 合力启动','#166057',fade);
+   if(t>.15)siegeLabel(c,x,171,(e.value?'救援蛋':'破城蛋')+' · '+ISLANDS[e.style].name+' +1★','#166057',fade);
  }else if(k===f.island){
    const pig=e.owner===2;
-   siegeLabel(c,x,y-90-22*t,pig?'中岛失守':'夺下中岛',pig?'#ae302a':'#04786a',fade);
+   siegeLabel(c,x,y-90-22*t,pig?'菜猪占岛':'弹弓就绪',pig?'#ae302a':'#04786a',fade);
  }else if(k===f.launch){
    siegePulse(c,145,337,'#ffd739',t,false);
  }else if([f.blast,f.shell,f.ram].includes(k)){

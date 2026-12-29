@@ -11,6 +11,7 @@ class FordPartner{
    const pressure=[0,1].map(l=>{
      const ward=g.towers[l+1],camp=g.towers[l+3],b=g.bonds[l];
      let danger=(l===who?28:0)+(!ward.hp?78:0)+(camp.hp?30:0);
+     if(g.isle.openLane===l&&g.isle.openLeft>0)danger+=310;
      if(allies.some(v=>v.ram&&v.lane===l&&!ramEscort(g,v)))danger+=330;
      if(this.call===l&&this.until>g.time)danger+=365;
      if(roll?.lane===l&&(!b.left||b.owner!==who))danger+=620;
@@ -23,12 +24,13 @@ class FordPartner{
    const threat=pigs.filter(t=>t.lane===lane).sort((a,b)=>a.x-b.x);
    const friends=allies.filter(u=>u.lane===lane);
    const front=friends.some(u=>!u.post&&u.hp>=160&&u.x>325);
-   const right=g.towers[3+lane].hp?FORD.edge:FORD.far;
+   const drop=g.isle.openLane===lane&&g.isle.openLeft>0;
+   const right=drop?SLING.front:g.towers[3+lane].hp?FORD.edge:FORD.far;
    const y=FORD.lanes[lane],x=threat[0]?.x??1410;
-   if(p.nectar<4&&!roll&&!threat.some(u=>u.x<620)&&!g.bonds[lane].left&&g.prep<1)return null;
+   if(p.nectar<4&&!drop&&!roll&&!threat.some(u=>u.x<620)&&!g.bonds[lane].left&&g.prep<1)return null;
    let best=0,order=null;
    for(let slot=0;slot<4;slot++){
-     const k=p.deck[slot],card=FORD_CARDS[k];
+     const k=p.deck[slot],card=fordStats(p,k);
      if(card.cost>p.nectar+.000001)continue;
      let score=34,cx=cap(x-150,204,right-16),cy=y+(slot%3-1)*36;
      if(card.spell){
@@ -62,6 +64,8 @@ class FordPartner{
        if(card.pierce&&threat.some(v=>[2,8,11,14].includes(v.k)))score+=16;
      }
      if(!card.spell&&cx>FORD.edge&&cx<824)cx=cx<720?FORD.edge:824;
+     if(card.speed&&drop&&x>805)cx=cap(cx,849,SLING.front);
+     score+=(card.level-1)*7;
      if(score>best){best=score;order={op:'deploy',slot,k,x:cap(cx,166,1395),y:cap(cy,139,613)}}
    }
    if(order&&FORD_CARDS[order.k].speed&&(this.islandOrder>g.time||x>583&&g.isle.side!==0&&
@@ -86,9 +90,30 @@ class FordPartner{
      return {op:'target',k:pin.k};
    }
    if(a.side===0&&!a.cool&&!(a.has&2)&&a.lead!==who){
-     if(a.lead>=0&&a.left<PULL.window-.82)return {op:'pull'};
+     if(a.lead>=0&&a.left<PULL.window-.82){
+       const help=g.units.some(u=>u.owner===2&&u.hp&&u.lane===a.aim&&u.x<470)&&
+         (g.hp<g.towers[0].max*.75||g.towers[1+a.aim].hp<290);
+       return slingChoice(g,who,+help);
+     }
      if(a.lead<0&&g.time>=(this.nextPull||0)&&(who===0||g.time>5)){
-       this.nextPull=g.time+10;return {op:'pull'};
+       this.nextPull=g.time+10;
+       const urgent=g.units.find(u=>u.owner===2&&u.hp&&u.x<400);
+       const lane=urgent?.lane??(g.towers[3].hp===g.towers[4].hp?who:+(g.towers[4].hp<g.towers[3].hp));
+       return slingChoice(g,who,lane);
+     }
+   }
+   if(!this.skipStudy&&p.stars>=GROW.cost[1]&&g.time>=(this.studyAt||0)){
+     const options=p.deck.filter(k=>upgradeCost(p,k)>0);
+     const weight=k=>{
+       const c=fordStats(p,k);
+       return (c.level-1)*46+(c.speed?16:0)+(c.hp>300?18:0)+
+         g.units.filter(v=>v.owner===who&&v.k===k&&!v.ram).length*13+
+         (p.deck.indexOf(k)<FORD.hand?14:0)+(c.siege?9:0);
+     };
+     const k=options.sort((a,b)=>weight(b)-weight(a))[0];
+     if(k!=null&&upgradeCost(p,k)<=p.stars){
+       this.studyAt=g.time+1.8;
+       return {op:'upgrade',k};
      }
    }
    if(p.load||g.time<3.5)return null;

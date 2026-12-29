@@ -1,6 +1,6 @@
 // Use the same authoritative snapshots for PeerJS, Android nearby, LAN
 // and practice. Only the host needs targeting decisions and action timers.
-const FORD_UNIT_FIELDS='id k owner lane x y max hp hit age march wind ice slow shield boost dir walk runup delivered path ram'.split(' ');
+const FORD_UNIT_FIELDS='id k owner lane x y max hp hit age march wind ice slow shield boost dir walk runup delivered path ram air'.split(' ');
 const FORD_STATS='look nectar played damage healed links ping lock emote asked load shots siege'.split(' ');
 function fordPlayerRow(p){
  const a=row(p,FORD_STATS);
@@ -16,6 +16,9 @@ function fordFrame(g){
    pin:g.pin?[g.pin.k,g.pin.owner,+g.pin.ack,compact(g.pin.left)]:[],
    siege:[g.keep.hp,compact(g.keep.hit),g.salvos,g.rams,g.interrupts,compact(g.frost)],
    isle:row(g.isle,['side','meter','lead','left','cool','uses','active','has']),
+   sling:[g.isle.aim,g.isle.openLane,compact(g.isle.openLeft),g.isle.flight?.lane??-1,
+          g.isle.flight?.payload??-1,compact(g.isle.flight?.age),g.isle.raid,compact(g.isle.warn)],
+   growth:g.players.map(p=>[p.stars,...p.ranks]),
    volley:g.volley?row(g.volley,['x','y','left']):[],
    mark:g.mark?row(g.mark,['x','y','owner','left']):[],
    shells:g.shells.map(s=>[s.x,s.y,s.owner,compact(s.left),+s.pair,s.wall]),
@@ -51,7 +54,17 @@ function fordUnpack(v,old){
  if(![-1,0,2].includes(side)||Math.abs(meter)>1||![-1,0,1].includes(lead)||
     remain<0||remain>PULL.window||cool<0||cool>PULL.cool||!countValue(uses)||active<0||active>7||
     ![0,1,2,3].includes(has)||(lead===-1?remain!==0:side!==0||cool>0))invalid();
- g.isle={side,meter,lead,left:remain,cool,uses,active,has};
+ if(!rowsOK([v.sling],1,8)||!rowsOK(v.growth,2,1+FORD_CARDS.length)||v.growth.length!==2)invalid();
+ const [aim,openLane,openLeft,path,payload,flightAge,raid,warn]=v.sling;
+ if(side===2?![0,1].includes(raid)||warn<0||warn>SLING.reload:raid!==-1||warn!==0)invalid();
+ if((lead===-1?aim!==-1:![0,1].includes(aim))||openLeft<0||openLeft>SLING.open||
+    (openLane===-1?openLeft!==0:![0,1].includes(openLane)||!uses||!cool)||
+    (path===-1?payload!==-1||flightAge!==0:
+      ![0,1].includes(path)||![0,1,2].includes(payload)||openLane!==-1||
+      flightAge<0||flightAge>3*SLING.hop||
+      payload!==2&&(!uses||!cool||Math.abs(cool+flightAge-PULL.cool)>.02)))invalid();
+ const flight=path===-1?null:{lane:path,payload,age:flightAge};
+ g.isle={side,meter,lead,left:remain,cool,uses,active,has,aim,openLane,openLeft,flight,raid,warn};
  g.keep={...prev.keep,hp,hit};Object.assign(g,{salvos,rams,interrupts,frost});
  const point=(a,max,i)=>a[0]>=15&&a[0]<=1425&&a[1]>=97&&a[1]<=620&&a[i]>=0&&a[i]<=max;
  if(v.volley.length&&!point(v.volley,SIEGE.charge,2)||
@@ -74,6 +87,11 @@ function fordUnpack(v,old){
      !Number.isInteger(p.look)||!HERO[p.look]||
      p.nectar<0||p.nectar>10||p.lock<0||p.ping<0||p.emote<0||p.emote>2.4||p.asked<0||p.asked>1.1||p.load<0||p.load>SIEGE.load||p.siege>p.damage||
      ![p.played,p.damage,p.healed,p.links,p.shots,p.siege].every(countValue))invalid();
+   p.stars=v.growth[i][0];p.ranks=v.growth[i].slice(1);
+   if(!countValue(p.stars)||p.ranks.some((rank,k)=>![1,2,3].includes(rank)||
+       rank!==1&&(g.play==='pick'||!p.deck.includes(k))))invalid();
+   const spent=p.ranks.reduce((s,r)=>s+GROW.cost.slice(1,r).reduce((a,b)=>a+b,0),0);
+   if(spent+p.stars!==GROW.start+Math.floor(g.kills/GROW.step)+uses+Number(p.links>0))invalid();
    return p;
  });
  if(g.play==='pick'&&g.players.every(p=>p.ready))invalid();
@@ -94,6 +112,7 @@ function fordUnpack(v,old){
    if(![0,1,2].includes(u.owner)||!countValue(u.id)||ids.has(u.id)||!Number.isInteger(u.k)||!spec||spec.spell||
       ![0,1].includes(u.lane)||!countValue(u.hp)||u.hp>u.max||u.max<1||u.max>10000||
       !a.slice(-3,-1).every(x=>x>=0&&x<=2.6)||u.runup<0||u.runup>150||![0,1].includes(u.delivered)||
+      ![0,1].includes(u.air)||u.air&&(pig||u.ram||u.path||!spec.speed)||
       ![0,1,2,3].includes(u.path)||![0,1].includes(u.ram)||u.ram&&(pig||u.k!==16||u.path)||
       u.x<0||u.x>W||u.y<0||u.y>H||![-1,1].includes(u.dir)||![0,1].includes(a.at(-1))||
       ![0,1].includes(u.walk)||u.shield<0||u.shield>70)invalid();
@@ -110,7 +129,7 @@ function fordUnpack(v,old){
  return g;
 }
 function validFordEvent(e){
- return countValue(e.k)&&e.k<=FORD_FX.call&&e.x>=0&&e.x<=W&&e.y>=0&&e.y<=H&&
+ return countValue(e.k)&&e.k<=FORD_FX.raid&&e.x>=0&&e.x<=W&&e.y>=0&&e.y<=H&&
    (e.owner==null||[-1,0,1,2].includes(e.owner))&&
    (![FORD_FX.shot,FORD_FX.arc].includes(e.k)||(frameValue(e.tx)&&frameValue(e.ty)&&Number.isInteger(e.kid)&&e.kid>=-1&&e.kid<Math.max(FORD_PIGS.length,FORD_CARDS.length)))&&
    (![FORD_FX.flag,FORD_FX.invite].includes(e.k)||[0,1].includes(e.lane)&&[0,1].includes(e.owner))&&
@@ -119,8 +138,12 @@ function validFordEvent(e){
    (![FORD_FX.gust,FORD_FX.photo,FORD_FX.gift,FORD_FX.rush].includes(e.k)||[0,1].includes(e.owner))&&
    (![FORD_FX.blast,FORD_FX.launch].includes(e.k)||[0,1].includes(e.style)&&[0,1].includes(e.owner))&&
    (![FORD_FX.ram,FORD_FX.blast].includes(e.k)||countValue(e.value))&&
-   (e.k!==FORD_FX.island||[0,2].includes(e.owner))&&(e.k!==FORD_FX.pull||[0,1].includes(e.owner))&&
+   (e.k!==FORD_FX.island||[0,2].includes(e.owner))&&(e.k!==FORD_FX.pull||[0,1].includes(e.owner)&&[0,1].includes(e.lane))&&
    (e.k!==FORD_FX.call||countValue(e.style)&&!!SIEGE_CALLS[e.style]&&[0,1].includes(e.owner)&&typeof e.ack==='boolean')&&
-   (e.k!==FORD_FX.device||countValue(e.style)&&!!ISLANDS[e.style])&&
+   (e.k!==FORD_FX.device||countValue(e.style)&&!!ISLANDS[e.style]&&[0,1].includes(e.lane)&&[0,1].includes(e.value))&&
+   (e.k!==FORD_FX.raid||[0,1].includes(e.lane))&&
+   (e.k!==FORD_FX.bounce||[0,1].includes(e.lane)&&[0,1,2].includes(e.style)&&[1,2,3].includes(e.value))&&
+   (![FORD_FX.rank,FORD_FX.spark].includes(e.k)||[0,1].includes(e.owner)&&[2,3].includes(e.style))&&
+   (e.k!==FORD_FX.rank||countValue(e.kid)&&!!FORD_CARDS[e.kid])&&
    (e.k!==FORD_FX.dragon||[1,2,3].includes(e.style));
 }
