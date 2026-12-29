@@ -36,6 +36,7 @@ class FordPractice extends Coop{
 let fordMissed=0,fordEconomy=false,fordPrevDragon=0,fordPrevRoll=null;
 function fordCancel(){
  fairHide();
+ fordDrag?.handle?.style.removeProperty('--pull');
  fordPick=-1;fordDrag=null;fordGuide=null;
  if(game?.ford&&game.play!=='pick'&&$('fcHand'))fordUpdate();
 }
@@ -77,7 +78,7 @@ function takeFord(connection,g,frame,changed,was){
    fordCancel();fordHUD();sound('wave');fordDraw();
  }else{
    if(g.wave>old.wave){
-     if(g.wave===5)message('甘露恢复翻倍，准备迎战猪王！',2.1);
+     if(g.wave===5)message('甘露恢复翻倍，抓紧推进！',2.1);
      sound('wave');
    }
    fordUpdate();
@@ -86,7 +87,7 @@ function takeFord(connection,g,frame,changed,was){
  for(const ev of frame.events)fordEvent(ev);
  if(g.finished&&(fresh||!old.finished)){
    if(modal)closeModal();
-   fairHide();fairRecord(g);fordCancel();endTime=now+1100;sound(g.play==='win'?'win':'lose');
+   fairHide();fairRecord(g);fordCancel();endTime=now+(g.play==='win'&&!prefs.reduce?1890:1100);sound(g.play==='win'?'win':'lose');
  }
  if(g.finished&&modal==='end'&&!net.practice)syncVotes();
 }
@@ -111,6 +112,7 @@ function fordChoose(slot){
 }
 function fordPlace(point){
  if(fordPick<0||!game?.ford||game.finished||modal)return;
+ if(fordPick===SIEGE_SLOT){siegePlace(point);return}
  const who=game.players[me],slot=fordPick,k=who.deck[slot],card=FORD_CARDS[k];
  if(!fordEnvelope(game,k,point).ok){
    message(card.spell?'法术要落在战场内':'请在亮区出兵，拆掉该路猪哨塔后可以过河',1.4,true);
@@ -125,16 +127,24 @@ function fordPlace(point){
 function fordDown(e,button){
  if(e.button===2){fordCancel();return}
  if(e.button!==0||game.play==='pick'||fordDrag)return;
- const key=button?.dataset.do||'',hand=key.startsWith('fordCard:');
+ const key=button?.dataset.do||'',gun=key==='fordCannon',hand=gun||key.startsWith('fordCard:');
+ if(gun&&(game.players[me].load||!game.combat))return;
  if(!hand&&e.target===$('fordWorld')&&(fairMode||fairTalk)){fordCancel();return}
- if(!hand&&!(e.target===$('fordWorld')&&fordPick>=0))return;
  const from=toUI(e.clientX,e.clientY);
- fordDrag={id:e.pointerId,slot:hand?Number(key.split(':')[1]):fordPick,from,hand,active:!hand};
+ if(key==='fordPull:'+me){
+   fordDrag={id:e.pointerId,from,handle:button,pull:0};return;
+ }
+ if(!hand&&e.target===$('fordWorld')&&fordPick<0){
+   fordDrag={id:e.pointerId,from,target:true};return;
+ }
+ if(!hand&&!(e.target===$('fordWorld')&&fordPick>=0))return;
+ fordDrag={id:e.pointerId,slot:gun?SIEGE_SLOT:hand?Number(key.split(':')[1]):fordPick,from,hand,active:!hand};
  if(!hand){fordGuide=from;fairAimRead()}
 }
 function fordMove(e){
  const pt=toUI(e.clientX,e.clientY),d=fordDrag;
  if(d&&d.id!==e.pointerId)return;
+ if(d?.handle){siegeDragRing(e,d);return}
  if(d&&d.hand&&!d.active&&dist2(d.from,pt)>14**2){
    fairHide();d.active=true;fordPick=d.slot;fordUpdate();
  }
@@ -144,6 +154,14 @@ function fordUp(e){
  if(!fordDrag||e.pointerId!==fordDrag.id)return;
  const d=fordDrag;fordDrag=null;
  const pt=toUI(e.clientX,e.clientY);
+ if(d.target){if(dist2(d.from,pt)<22**2)siegePingPoint(pt);return}
+ if(d.handle){
+   d.handle.style.removeProperty('--pull');
+   if(!modal&&!game.finished&&(d.pull>15||pt.y-d.from.y>15)){
+     suppress=performance.now()+180;siegePull(me);
+   }
+   return;
+ }
  // A fast swipe can have just down/up when WebView coalesces motion.
  // Taps and tiny slips still follow the ordinary click-to-select path.
  if(!d.active){
@@ -168,13 +186,15 @@ function fordAction(a,n){
  const p=game.players[me];
  switch(a){
  case 'fordCard':fordChoose(n);break;
+ case 'fordCannon':siegeSelect();break;
+ case 'fordPull':siegePull(n);break;
  case 'fordReact':case 'fordTalk':case 'fordSpicy':case 'fordScene':case 'fordLaunch':case 'fordSignal':case 'fordWithdraw':case 'fordLight':fairAction(a,n);break;
  case 'fordPing':fordCancel();net.send({op:'ping',lane:n});break;
  case 'fordRules':fordCancel();fordRules();break;
  case 'fordTeam':fordCancel();fordTeam();break;
  case 'fordExit':
    if(net.practice&&game.play==='pick'){leaveRoom();lobby();return}
-   dialog('fordLeave',net.practice?'退出练习':'离开双桥合战','home',
+   dialog('fordLeave',net.practice?'退出练习':'离开双桥攻城','home',
     '<div class="stack"><p class="note">'+(net.practice?'这场练习不会保存进度。':!ROOM_SERVER&&me===0?'你是房主，离开会结束双人对局。':'离开后房间会暂停等待队友。')+
     '</p><div class="row center">'+btn('back','继续游戏','btn green')+btn('leaveNow','确认离开','btn danger')+'</div></div>','confirm');
    break;

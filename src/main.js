@@ -413,6 +413,8 @@ function keyPress(e){
    else if(k==='p'||k===' '){e.preventDefault();fordPause()}
    else if(k==='b')fordAction('fordRules');
    else if(k==='enter'&&game.play==='pick'&&!e.target.matches('button')&&fordEdit<0)fordAction('fordReady');
+   else if(k==='c'&&game.play==='wave')fordAction('fordCannon');
+   else if(k==='r'&&game.play==='wave')fordAction('fordPull',me);
    else if(k==='l'&&game.play==='wave')fordAction(game.invite?.owner===me?'fordWithdraw':game.invite?'fordSignal':'fordLight');
    else if(k==='e'&&game.play!=='pick')fordAction('fordTalk');
    else if((k==='arrowup'||k==='arrowdown')&&game.play!=='pick'){
@@ -524,7 +526,7 @@ function setupInput(){
  },true);
  document.addEventListener('pointercancel',()=>{clearTimeout(longTimer);if(game?.ford)fordCancel();if(drag)clearSelection();suppress=0});
  document.addEventListener('click',e=>{
-   if(performance.now()<suppress&&(!game?.ford||!e.target.closest('[data-do]')||e.target.closest('[data-do^=fordCard]')))return;
+   if(performance.now()<suppress&&(!game?.ford||!e.target.closest('[data-do]')||e.target.closest('[data-do^=fordCard],[data-do=fordCannon],[data-do^=fordPull]')))return;
    const b=e.target.closest('[data-do]');
    if(b&&!b.disabled&&(!modal||$('veil').contains(b))){action(b.dataset.do);return}
    if(e.target===world&&!modal)worldPress(toLocal(e.clientX,e.clientY),e.shiftKey);

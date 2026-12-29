@@ -1,12 +1,12 @@
 {
   "name": "caizhu-td",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "private": true,
-  "description": "保卫咸鸭蛋！双桥合战、护送蛋车与经典守点",
+  "description": "保卫咸鸭蛋！双桥攻城、护送蛋车与经典守点",
   "engines": { "node": ">=18" },
   "scripts": {
     "build": "node rebuild.cjs",
     "start": "node server.cjs",
-    "test": "node --test test/mechanics.cjs test/invaders.cjs test/plants.cjs test/rooms.cjs test/escort.cjs test/gait.cjs test/placement.cjs test/babies.cjs test/territory.cjs test/crossings.cjs test/road.cjs test/parade.cjs test/workshop.cjs test/openings.cjs test/wardrobe.cjs test/ford.cjs test/festival.cjs"
+    "test": "node --test test/mechanics.cjs test/invaders.cjs test/plants.cjs test/rooms.cjs test/escort.cjs test/gait.cjs test/placement.cjs test/babies.cjs test/territory.cjs test/crossings.cjs test/road.cjs test/parade.cjs test/workshop.cjs test/openings.cjs test/wardrobe.cjs test/ford.cjs test/festival.cjs test/siege.cjs test/island.cjs"
   }
 }

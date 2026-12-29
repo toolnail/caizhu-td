@@ -4,14 +4,14 @@ const FAIR_SKIES=['#66995d','#da7696','#d36a26','#5085b1','#33427c'];
 let fairMode='',fairPanelKey='',fairTalk=false,fairEarned=0,fairNotice=-1;
 function fairMarks(k){
  const s=profile.fordSeals?.[k];
- return Number.isInteger(s)?s&7:0;
+ return Number.isInteger(s)?s&15:0;
 }
 function fairCount(){
- return FORD.themes.reduce((total,_,k)=>total+[1,2,4].filter(x=>fairMarks(k)&x).length,0);
+ return FORD.themes.reduce((total,_,k)=>total+[1,2,4,8].filter(x=>fairMarks(k)&x).length,0);
 }
 function fairRecord(g){
  const before=fairMarks(g.theme);
- const mask=festivalTrophies(g);
+ const mask=festivalTrophies(g)|siegeBadge(g);
  fairEarned=mask&~before;
  if(!Array.isArray(profile.fordSeals))profile.fordSeals=[];
  if(!Array.isArray(profile.fordSpicy))profile.fordSpicy=[];
@@ -23,7 +23,8 @@ function fairRecord(g){
    // A practice win never replaces a keepsake from a human match.
    if(!prior||!net.practice||prior.practice)profile.fordPictures[g.theme]={
      looks:g.players.map(p=>p.look),practice:!!net.practice,kills:g.kills,links:g.players[0].links,
-     duets:g.duets,stops:g.stops,spicy:g.spicy,time:Math.floor(g.time)
+     duets:g.duets,stops:g.stops,spicy:g.spicy,time:Math.floor(g.time),
+     salvos:g.salvos,rams:g.rams,uses:g.isle.uses,interrupts:g.interrupts
    };
  }
  storePrefs();
@@ -34,11 +35,12 @@ function fairSeal(k){
  '<g stroke-width="3.7">'+[
  '<path d="M32 19C22 19 15 35 21 42C26 49 37 50 43 42C49 34 42 19 32 19ZM22 16L26 21M32 13V18M42 16L38 21"/><circle cx="32" cy="36" r="6" fill="currentColor"/>',
  '<path d="M32 24Q43 20 47 31Q52 42 40 45Q36 47 32 45Q14 49 16 33Q17 22 32 24Q29 17 37 16M31 24Q22 30 28 44M34 24Q42 33 36 44"/>',
- '<path d="M19 19L44 44M45 19L20 44M18 26L27 17M46 26L37 17M20 43L18 46M44 43L46 46"/>'
+ '<path d="M19 19L44 44M45 19L20 44M18 26L27 17M46 26L37 17M20 43L18 46M44 43L46 46"/>',
+ '<path d="M17 39L14 21L24 28L32 16L40 28L50 21L47 39ZM19 45H45"/><circle cx="32" cy="30" r="2"/>'
  ][k]+'</g></g></svg>';
 }
-function fairStampRow(mask,fresh=0){
- return FAIR_SEALS.map((label,i)=>'<span class="fair-award'+(mask&(1<<i)?' on':'')+(fresh&(1<<i)?' new-mark':'')+'">'+fairSeal(i)+label+'</span>').join('');
+function fairStampRow(mask,fresh=0,k=game.theme){
+ return FAIR_SEALS.concat(SIEGE_BADGES[k]).map((label,i)=>'<span class="fair-award'+(mask&(1<<i)?' on':'')+(fresh&(1<<i)?' new-mark':'')+'">'+fairSeal(i)+label+'</span>').join('');
 }
 function fairLamp(small=false){
  return '<svg class="paper-lamp'+(small?' little':'')+'" aria-hidden="true" viewBox="0 0 80 94">'+
@@ -55,11 +57,11 @@ function fairScenery(k){
 function fairAlbum(){
  const order=[4,0,1,2,3];
  dialog('album','双桥游记','book',
-   '<p class="fair-intro">每到一处，和搭档收集三枚印章。陪练也能集章，挑战加辣通关还能盖一枚辣椒章。</p>'+
-   '<div class="fair-book">'+order.map(k=>'<article '+fairScenery(k)+'>'+fairThumbnail(k)+'<h3>'+FORD.themes[k][0]+'</h3><div>'+fairStampRow(fairMarks(k))+'</div>'+
+   '<p class="fair-intro">每张图的第四枚是合作章，完成对应目标并攻破堡垒即可收集。陪练也能集章。</p>'+
+   '<div class="fair-book">'+order.map(k=>'<article '+fairScenery(k)+'>'+fairThumbnail(k)+'<h3>'+FORD.themes[k][0]+'</h3><div>'+fairStampRow(fairMarks(k),0,k)+'</div>'+
     btn('fordPractice:'+k,'去练习'+ico('arrow',24),'btn')+'</article>').join('')+'</div>'+
    '<div class="row menu-foot"><span class="note">印章保存在这台设备上。</span><i class="grow"></i>'+btn('lobby',ico('users')+'和朋友玩','btn primary')+'</div>',
-   'stamp-book','<span class="badge">'+fairCount()+' / 15 枚</span>');
+   'stamp-book','<span class="badge">'+fairCount()+' / 20 枚</span>');
 }
 function fairDust(){
  return '<div class="fair-dust" aria-hidden="true">'+Array.from({length:23},(_,i)=>
@@ -83,8 +85,8 @@ function fairSetPiece(g){
    '<span class="fair-pips">'+FORD.themes.map((_,n)=>'<i class="'+(n===k?'now':'')+'"></i>').join('')+'</span></div>'+
    '<div class="fair-mode"><b>'+(g.spicy?'加辣挑战':'普通挑战')+'</b>'+
    (can?btn('fordSpicy',g.spicy?'回普通':'试试加辣','plain switch-heat'):('<small>'+(me?'房主选图':'已锁定')+'</small>'))+'</div>'+
-   '<div class="fair-foe">'+Art.tag('e8_0')+'<div><b>猪王走'+(g.finalLane?'下桥':'上桥')+'</b><span>'+(g.spicy?'菜猪更强 · 五次滚瓜':'第六波登场 · 三次滚瓜')+'</span></div></div>'+
-   '<div class="fair-tip">'+fairLamp(true)+'<p>同路接力，点亮四盏灯<br><b>一起召唤灯龙！</b></p></div></aside>';
+   '<div class="fair-foe siege-device"><canvas id="isleIcon" width="195" height="180" aria-hidden="true"></canvas><div><b>中岛 · '+ISLANDS[k].name+'</b><span>'+ISLANDS[k].tip+'</span></div></div>'+
+   '<div class="fair-tip siege-task">'+fairSeal(3)+'<p>合作章 · '+SIEGE_BADGES[k]+'<br><b>完成目标并攻破堡垒</b></p></div></aside>';
 }
 function fairBoard(){
  return '<div id="fcSignal" class="fair-signal" hidden></div><div id="fcTalk" hidden>'+
@@ -127,10 +129,11 @@ function fairControls(g,p){
  if(roll&&g.resolved!==fairNotice){fairNotice=g.resolved;sound('friend')}
  const band=$('fcSignal');
  const link=g.bonds.findIndex(b=>b.left>0&&b.owner!==me);
+ const siege=siegeTip(g,p);
  const line=respond?'队友选了'+fairRoad(r.lane)+'　选同路强攻，选另一路分击':
     fairMode?'选择一路，邀请队友一起点灯':roll?fairRoad(roll.lane)+'滚瓜！同路接力拦截　'+Math.max(1,Math.ceil(roll.left))+' 秒':
     waiting?'等待队友合灯 · 超时保留灯火':
-    !p.played?'拖动手牌到左岸出兵':link>=0&&p.links===0?'队友已出牌，跟上'+fairRoad(link)+'触发同心':
+    siege?siege:link>=0&&p.links===0?'队友已出牌，跟上'+fairRoad(link)+'触发同心':
     !g.duets&&full?'四灯齐了，点右下角「放灯合击」':'';
  const show=!!line&&fordPick<0&&!g.finished;
  if(show){setText('fcSignal',line);band.classList.toggle('hazard',!!roll&&!respond&&!fairMode)}
@@ -169,6 +172,7 @@ function fairAction(a,n){
 
 function fairAimRead(){
  if(fordPick<0||!game?.ford||!$('fcRead'))return;
+ if(fordPick===SIEGE_SLOT){siegeRead();return}
  const k=game.players[me].deck[fordPick],c=FORD_CARDS[k],pt=fordGuide;
  if(!pt||pt.y<97||pt.y>620){
    $('fcRead').classList.remove('bad','lit');
@@ -176,7 +180,7 @@ function fairAimRead(){
  }
  const intent=fordIntent(game,me,k,pt);
  const verbs={wind:'吹退',tea:'治疗',fire:'轰击',ice:'冻结'};
- const head=c.spell?verbs[c.spell]+' '+intent.targets.length+' 个目标':c.post?'就地驻守':'向前推进';
+ const head=c.spell?verbs[c.spell]+' '+intent.targets.length+' 个目标':c.post?'就地驻守':intent.via?'经中岛包抄':'向前推进';
  const suffix=intent.link?festivalPath(game)?.lane===intent.lane?' · 同心拦瓜！':' · 触发同心！':'';
  setText('fcRead',intent.error||fairRoad(intent.lane)+' · '+head+suffix);
  $('fcRead').classList.toggle('bad',!!intent.error);
@@ -186,6 +190,7 @@ function fairAimRead(){
 function fairPhotoData(k){
  const pic=profile.fordPictures?.[k];
  return pic&&Array.isArray(pic.looks)&&pic.looks.length===2&&pic.looks.every(n=>Number.isInteger(n)&&HERO[n])&&
+  (pic.salvos==null||['salvos','rams','uses','interrupts'].every(name=>countValue(pic[name])&&pic[name]<1e6))&&
   ['links','duets','stops','kills','time'].every(name=>countValue(pic[name])&&pic[name]<1e6)?pic:null;
 }
 function fairThumbnail(k){
@@ -203,8 +208,12 @@ function fairClock(seconds){
  return Math.floor(seconds/60)+' 分 '+Math.floor(seconds%60)+' 秒';
 }
 function fairTotals(stats){
- return '<div class="fair-totals">'+['击退','同心','合击','拦瓜'].map((label,i)=>
-   '<span>'+label+'<b>'+[stats.kills,stats.links,stats.duets,stats.stops][i]+(i?' 次':' 只')+'</b></span>').join('')+'</div>';
+ const siege=countValue(stats.salvos);
+ const labels=siege?['击退','连炮','撞门','机关']:['击退','同心','合击','拦瓜'];
+ const counts=siege?[stats.kills,stats.salvos,stats.rams,stats.uses]:[stats.kills,stats.links,stats.duets,stats.stops];
+ return '<div class="fair-totals">'+labels.map((label,i)=>
+   '<span>'+label+'<b>'+counts[i]+(i?' 次':' 只')+'</b></span>').join('')+'</div>'+
+   (siege?'<div class="siege-totals">同心 '+stats.links+'　合击 '+stats.duets+'　拦瓜 '+stats.stops+'　打断 '+stats.interrupts+'</div>':'');
 }
 function fairPostcard(k){
  const pic=fairPhotoData(k);
@@ -212,8 +221,8 @@ function fairPostcard(k){
  fairPreparePrint(k);
  dialog('postcard','双桥游记 · 通关合照','heart',
    '<div class="fair-report">'+fairPicture(k,pic.looks,true)+'<section>'+
-   '<h3>一起守住咸鸭蛋！</h3><p class="note">'+(pic.practice?'电脑陪练':'双人联机')+'　·　'+(pic.spicy?'加辣挑战':'普通挑战')+'　·　'+fairClock(pic.time)+'</p>'+
+   '<h3>'+(countValue(pic.salvos)?'菜猪堡垒攻破啦！':'一起守住咸鸭蛋！')+'</h3><p class="note">'+(pic.practice?'电脑陪练':'双人联机')+'　·　'+(pic.spicy?'加辣挑战':'普通挑战')+'　·　'+fairClock(pic.time)+'</p>'+
    '<p class="fair-names">'+pic.looks.map(n=>HERO[n].name).join('　×　')+'</p>'+
-   fairTotals(pic)+'<div class="fair-seals">'+fairStampRow(fairMarks(k))+'</div></section></div>'+
+   fairTotals(pic)+'<div class="fair-seals">'+fairStampRow(fairMarks(k),0,k)+'</div></section></div>'+
    '<div class="row menu-foot"><span class="note">保存到本机 · 仅含装扮和战绩</span><i class="grow"></i>'+btn('back','返回游记','btn')+btn('savePrint:'+k,ico('heart',29)+'保存合照','btn primary')+'</div>','fair-finish souvenir');
 }

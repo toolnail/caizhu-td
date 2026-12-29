@@ -13,7 +13,7 @@ function fordEvent(e){
  if(t===F.flag)message((e.owner===me?'已呼叫':'队友需要你支援')+(e.lane?'下桥':'上桥'),1.6);
  if(t===F.break){
    const lane=e.lane?'下路':'上路';
-   message(e.owner===2?lane+'哨塔已拆 · 双方甘露 +2，可过河出牌！':lane+'失守，快保护蛋堡！',2.3,e.owner!==2);
+   message(e.owner===2?lane+'已打开，甘露 +2！护送车去撞城':lane+'失守，快保护蛋堡！',2.3,e.owner!==2);
  }
  if(t===F.crown)message('南瓜猪王从'+(e.lane?'下桥':'上桥')+'来了！',2);
  if(t===F.alarm)message('猪王发怒，注意护卫！',1.45,true);
@@ -32,10 +32,11 @@ function fordEvent(e){
  if(t===F.gust)soundAttack(TYPES.fan);
  if(prefs.reduce&&[F.hit,F.down,F.boom,F.heal,F.shield].includes(t))return;
  const durations=[.51,.21,.24,.79,.59,.57,.56,1.12,2.35,.73,.37,.24,1.1,1.17,.34,.4,.4,1.17,1.02,1.85,.53,.36,1.24,.37];
- fordBursts.push({...e,duration:durations[t]||.4,age:0});
+ fordBursts.push({...e,duration:t>=F.launch?siegeEvent(e):durations[t]||.4,age:0});
  if(fordBursts.length>150)fordBursts.splice(0,25);
 }
 function fordUnit(c,u,time){
+ if(u.ram){siegeCart(c,u,time);return}
  const pig=u.owner===2,card=pig?null:FORD_CARDS[u.k],team=FORD_TEAM[u.owner];
  const x=u.x,y=u.y,base=y+26,quiet=prefs.reduce;
  const action=quiet?0:sin(PI*cap(1-u.wind/.36,0,1)),reel=quiet?0:sin(PI*cap(u.hit/.17,0,1));
@@ -92,6 +93,7 @@ function fordExplosion(c,e){
  const t=cap(e.age/e.duration,0,1),a=1-t,k=e.k,F=FORD_FX;
  const who=e.owner,team=FORD_TEAM[who]||'#f9ca51',x=e.x,y=e.y-11,r=e.r||46;
  const b=new GardenInk(c);
+ if(k>=F.launch){siegeExplosion(c,e,t);return}
  if(k>F.boom){fairFestivalBurst(c,e,t);return}
  c.save();
  if(k===F.shot||k===F.arc){
@@ -146,6 +148,7 @@ function fordExplosion(c,e){
 }
 function fordFocus(c,g){
  if(fordPick<0||g.finished)return;
+ if(fordPick===SIEGE_SLOT){siegeScope(c,g,timeForSiege());return}
  const k=g.players[me].deck[fordPick],card=FORD_CARDS[k],pt=fordGuide;
  const hue=FORD_TEAM[me];
  if(!card.spell)for(let lane=0;lane<2;lane++){
@@ -157,6 +160,7 @@ function fordFocus(c,g){
    for(const [a,b,w,d] of zones)fordBox(c,a+1,b+2,w-3,d-4,16,hue+'16','#fffad6',4);
    c.restore();
  }
+ if(card.speed)islandZone(c,g);
  if(!pt||pt.y<90||pt.y>620)return;
  const {x,y,error,link,lane,targets}=fordIntent(g,me,k,pt);
  const tone=error?'#f35449':link?'#ffbe28':card.spell?'#28a783':hue;
@@ -167,7 +171,8 @@ function fordFocus(c,g){
  oval(c,x,y,card.range,card.range,'','#fffbdc',2.7);
  c.setLineDash([]);
  if(!card.spell){
-   if(!error&&!card.post){
+   if(!error&&midPlan(g,k,pt)){islandPreview(c,g,pt,lane,tone,t)}
+   else if(!error&&!card.post){
      const right=Math.max(720,Math.min(x+265,1160));
      c.save();c.setLineDash([9,13]);c.lineDashOffset=-t*71;
      line(c,[[x,y],[right,FORD.lanes[lane]]],tone,5);c.restore();
@@ -197,9 +202,11 @@ function fordDraw(now=performance.now()){
    roll.x=lerp(fordPrevRoll.x,roll.x,t);roll.y=lerp(fordPrevRoll.y,roll.y,t);
  }
  fairSweep(c,g,time,roll);
+ siegeEscorts(c,g);siegeWarning(c,g,time);siegeChains(c,g,time);islandInk(c,g,time);
  for(const t of g.towers)fordTowerInk(c,t,g,time);
+ siegeKeep(c,g,time);
  for(const [i,bond] of g.bonds.entries()){
-   const x=719,y=FORD.lanes[i]+(i?-88:85);
+   const x=325,y=i?405:357;
    const link=bond.left>0&&bond.owner===1-me;
    if(!g.boss&&g.finalLane===i&&g.wave>=5&&(g.wave===6||g.left<9)){
      const st=1+.05*sin(time*7);
@@ -229,5 +236,5 @@ function fordDraw(now=performance.now()){
  if(roll)fairPumpkin(c,roll,time);
  for(const e of fordBursts)fordExplosion(c,e);
  if(g.dragon)fairDragon(c,g.dragon,prefs.reduce?0:(fordPrevDragon-g.dragon.age)*(1-t));
- fordFocus(c,g);
+ siegeAir(c,g,time,t);siegeFlag(c,g,time);fordFocus(c,g);
 }

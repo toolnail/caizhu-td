@@ -33,7 +33,7 @@ function fairPrint(k,pic,scene){
  shadow(c,800,547,128);
  Art.paint(c,'egg0',800,397,339);
  inkText(c,'保卫咸鸭蛋！',247,123,51,'#ffd466','#532e24',11);
- inkText(c,'一起守住啦！',800,602,62,cream,'#553025',14);
+ inkText(c,countValue(pic.salvos)?'一起破城啦！':'一起守住啦！',800,602,62,cream,'#553025',14);
  localDraw(c,1396,164,1,()=>{
    oval(c,0,0,101,101,red,'#fff1b5',6);
    oval(c,0,0,89,89,'','#ffdda1',2);
@@ -47,8 +47,10 @@ function fairPrint(k,pic,scene){
  inkText(c,'双桥游记  ·  '+fairClock(pic.time),324,860,32,teal);
  for(const j of [-1,1])fairSpark(c,324+j*171,766,18,'#e49021');
  line(c,[[583,740],[583,900]],'#c99657',3);
- const stats=[pic.kills,pic.links,pic.duets,pic.stops];
- ['击退菜猪','同心接力','放灯合击','拦住滚瓜'].forEach((label,i)=>{
+ const siege=countValue(pic.salvos);
+ const stats=siege?[pic.kills,pic.salvos,pic.rams,pic.uses]:[pic.kills,pic.links,pic.duets,pic.stops];
+ const labels=siege?['击退菜猪','双人连炮','撞破城门','岛上机关']:['击退菜猪','同心接力','放灯合击','拦住滚瓜'];
+ labels.forEach((label,i)=>{
    const x=714+i*232;
    inkText(c,String(stats[i]),x,775,70,i%2?red:teal);
    inkText(c,label,x,865,32,ink);

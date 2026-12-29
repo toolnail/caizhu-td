@@ -1,9 +1,9 @@
-// 双桥合战 uses its own costs and tempo. Character ids link it to the
+// 双桥攻城 uses its own costs and tempo. Character ids link it to the
 // garden's outfits and illustrated props without changing tower stats.
 const FORD={
   lanes:[245,514],river:720,divider:379,edge:616,far:932,
   ready:6,interval:26,waves:6,rapid:104,regen:2.15,link:3.6,
-  egg:1350,post:780,camp:1480,hand:4,
+  egg:1350,post:780,camp:1540,hand:4,
   themes:[['风车溪谷',0],['樱花浅滩',1],['蜂蜜河湾',13],['雪松湖畔',11],['星灯夜市',12]]
 };
 function fordLane(y){return +(y>=FORD.divider)}
@@ -14,10 +14,10 @@ const FORD_CARDS=[
  ['pumpkin','南瓜盾',4,'守护',620,48,59,37,1.16,'落地给附近宝宝各加 65 点护盾。',{shield:65}],
  ['melon','西瓜投手',4,'群攻',137,52,202,70,1.74,'抛出西瓜，砸伤半径 90 内的菜猪。',{splash:90}],
  ['aloe','芦荟医师',3,'治疗',129,56,162,22,1.08,'优先治疗同路受伤的宝宝，也会救队友的宝宝。',{heal:48}],
- ['plane','纸飞机',3,'突袭',164,122,136,37,.76,'对猪哨塔造成双倍伤害，适合跟盾推进。',{siege:2}],
+ ['plane','纸飞机',3,'突袭',164,122,136,37,.76,'对哨塔和菜猪堡垒造成双倍伤害，跟紧盾手。',{siege:2}],
  ['book','魔法书',5,'连锁',178,55,185,68,1.32,'闪电在目标附近弹射，最多命中三只菜猪。',{arc:true}],
  ['mint','薄荷霜',3,'法术',0,0,129,48,0,'冻结圈内的菜猪 3.2 秒。猪王只短暂受冻。',{spell:'ice'}],
- ['rocket','焰火弹',4,'法术',0,0,116,208,0,'焰火落地炸开，重创圈内菜猪，对哨塔伤害减半。',{spell:'fire'}],
+ ['rocket','焰火弹',4,'法术',0,0,116,208,0,'重创圈内菜猪，对哨塔和解锁的堡垒伤害减半。',{spell:'fire'}],
  ['chime','风铃台',3,'驻守',330,0,227,37,.79,'原地守 24 秒，铃音能减缓菜猪的脚步。',{post:true,slow:true}],
  ['bamboo','竹剑客',4,'前排',391,73,73,56,1.06,'剑气横扫近处，适合堵在桥口挡住猪群。',{splash:72}],
  ['carrot','萝卜枪',4,'远射',128,55,243,96,1.57,'远距离单体重击，无视骑士猪的护甲。',{pierce:true}],
@@ -77,7 +77,9 @@ function fordWaves(seed){
      else if(i===total-2)skin=w>2?pick([6,7,special]):special;
      if(w===5&&i===6)skin=8;
      const time=w*FORD.interval+index*(17/(total/2-1))+(i%2)*.74+(index%2?-.53:0);
-     rows.push({time,lane:side,skin,track:(index+side+w)%3});
+     // Detach scouts from the existing wave. Never add a second flood.
+     const mid=i===3+w%2||w>=2&&i===total-3||w>=4&&i===9;
+     rows.push({time,lane:side,skin,track:(index+side+w)%3,mid});
    }
    waves.push({lane,rows});
  }

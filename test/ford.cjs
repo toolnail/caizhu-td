@@ -65,7 +65,7 @@ test('forward foothold belongs to both seats, does not unlock the other road, no
  const g=match();
  assert.ok(drop(g,0,1,872,214));g.hurt(g.towers[3],9999,0);
  assert.deepEqual(g.players.map(p=>p.nectar),[9,9]);
- assert.ok(drop(g,0,1,900,510));assert.ok(drop(g,0,1,704,340));
+ assert.ok(drop(g,0,1,900,510));assert.ok(drop(g,0,1,704,310));
  assert.equal(drop(g,0,1,891,210),'');assert.equal(drop(g,1,0,730,231),'');
  assert.equal(fordEnvelope(g,9,{x:704,y:245}).ok,false);assert.equal(fordEnvelope(g,9,{x:890,y:245}).ok,true);
  assert.equal(fordEnvelope(g,8,{x:701,y:344}).ok,true);assert.equal(g.units[2].lane,0);
@@ -105,10 +105,10 @@ test('waves grow two at a time with only pig costumes, a stable specialist roste
    assert.deepEqual(chief,[[5,raid.waves[5].lane]]);
  }
 });
-test('boss summons escorts once. The egg and the king determine the same result for both players',()=>{
+test('boss summons escorts once. Defeating him does not end the siege',()=>{
  const g=match(),boss=g.spawn(8,0,1,1152);
  g.hurt(boss,1300,0);boss.ability=0;g.pigSkill(boss,'king');g.pigSkill(boss,'king');assert.equal(g.units.length,3);
- g.hurt(boss,9000,1);g.clean();assert.equal(g.play,'win');assert.ok(g.hp>0);
+ g.hurt(boss,9000,1);g.clean();assert.equal(g.finished,false);assert.ok(g.hp>0);
  const lost=match();steps(lost,5400);assert.equal(lost.play,'loss');assert.equal(lost.hp,0);
 });
 test('an offline room freezes, reconnect preserves hand and health, two votes restart with a new theme',()=>{
@@ -148,5 +148,5 @@ test('a coordinated pair can win using ordinary commands, with all events and fr
      assert.equal(r.game.kills,copy.kills);assert.equal(r.game.hp,copy.hp);
    }
  }
- assert.equal(copy.play,'win');assert.equal(copy.wave,6);assert.ok(copy.players.every(p=>p.played>5&&p.links>1));
+ assert.equal(copy.play,'win');assert.equal(copy.keep.hp,0);assert.ok(copy.players.every(p=>p.played>5&&p.links>1));
 });

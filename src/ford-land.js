@@ -52,6 +52,7 @@ function fordGround(g){
    shade.addColorStop(0,'#14213b62');shade.addColorStop(.22,'#14213b00');
    shade.addColorStop(.67,'#331e2000');shade.addColorStop(.86,'#331e207a');
    c.fillStyle=shade;c.fillRect(-outer,0,W+2*outer,H);
+   siegeRoads(c,g);
    for(const y of FORD.lanes){
      for(const dx of [-1,1])for(let n=0;n<2;n++){
        const x=720+dx*(188+n*17);

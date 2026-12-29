@@ -1,0 +1,74 @@
+/* Attach skill controls to fixed world coordinates. The horizontal gutters
+   on wide Android screens belong to the landscape, not the hit regions. */
+#ford .fc-wave{padding:0 18px;gap:13px}
+#fcWave{min-width:0;font-size:27px}
+#fcTime{font-size:25px;min-width:135px;text-align:center}
+#fcTicks{position:relative;isolation:isolate;align-items:center;justify-content:center;min-width:130px}
+#fcTicks .fc-juice{height:38px;border-radius:15px;background:#3d2031}
+#fcTicks .fc-juice i{background:linear-gradient(#ffb95d,#ed5b40 60%,#a42733);transition:width .18s linear}
+#fcTicks.sealed .fc-juice i{background:repeating-linear-gradient(115deg,#935744 0 16px,#814638 16px 32px)}
+#fcTicks.warning .fc-juice{box-shadow:0 0 9px 4px #ff953d}
+#castleLife{position:absolute;text-align:center;line-height:34px;min-width:0;font-size:23px;letter-spacing:1px;text-shadow:0 2px 2px #501524,0 -1px 1px #752534;color:#fffde9}
+#ford .fair-signal,#ford #fcRead{top:111px;font-size:24px;letter-spacing:0;padding:6px 24px;line-height:1.24;min-height:43px;pointer-events:none}
+#ford .egg-gun{position:absolute;left:calc(50% - 690px);top:486px;height:116px;width:147px;
+  border-radius:38px 38px 30px 30px;background:linear-gradient(#334e6b,#162c48);
+  box-shadow:inset 0 4px #b5e5f15c,0 4px #351a28,0 5px 7px #2b1a2a66;
+  border:4px solid #ffda87;font-size:25px;color:#fff9d9;isolation:isolate;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;touch-action:none;
+  gap:2px;padding-bottom:7px;text-shadow:0 2px #382133;cursor:pointer}
+.egg-gun:before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
+  background:linear-gradient(90deg,#215c76 var(--loaded),transparent 0)}
+.egg-gun svg{position:absolute;top:-23px;width:103px;filter:drop-shadow(0 2px 2px #47221a55);pointer-events:none}
+.egg-gun:not(.armed) svg{filter:grayscale(.75) brightness(.82)}
+.egg-gun span{line-height:29px}
+.egg-gun small{line-height:22px;color:#c8edff;font-weight:bold;font-size:21px}
+#ford .egg-gun.armed{border-color:#fff1a1;background:linear-gradient(#e89d31,#b64417);box-shadow:inset 0 4px #fff7b680,0 4px #793121,0 0 0 3px #793121}
+.egg-gun.armed:before{background:linear-gradient(#ffbb4077,#bf350200)}
+.egg-gun.armed small{color:#ffeda1}
+#ford .egg-gun.chosen,#ford .egg-gun.follow{border-color:#fffbd2;box-shadow:0 0 0 4px #ffac2f,0 0 25px 10px #ffd845b5}
+#ford .egg-gun.chosen{background:linear-gradient(#27ab91,#17655a)}
+#siegeLevers{position:absolute;pointer-events:none;left:calc(50% + var(--isle));top:379px}
+#ford .isle-ring{position:absolute;top:-48px;left:-198px;width:105px;height:94px;display:grid;justify-items:center;
+   align-content:center;background:none;border:0;padding:0;isolation:isolate;line-height:1.1;
+   font-size:24px;color:#fff;text-shadow:1px 2px #381f13;touch-action:none;
+   --dye:#106e71;--rim:#a0fff6;--gloss:#20c4bf}
+#ford .isle-ring.seat1{left:93px;--dye:#ae441a;--rim:#ffdd94;--gloss:#ff9b32}
+.isle-ring b{display:grid;place-content:center;width:60px;height:55px;padding-top:2px;position:relative}
+.isle-ring i{position:absolute;top:-5px;left:21px;z-index:-1;
+   width:63px;height:63px;border:6px solid #fed55e;border-radius:50%;background:linear-gradient(var(--gloss),var(--dye));
+   box-shadow:inset 0 0 0 3px var(--dye),0 0 0 3px #4d2f20,0 4px 0 4px #692a15,0 0 17px 7px #ffdc5999}
+.isle-ring span{padding:3px 11px 4px;border-radius:16px;border:2px solid var(--rim);background:var(--dye);font-size:21px;color:white;box-shadow:0 3px 0 #432824b3;white-space:nowrap}
+#ford .isle-ring.peer{filter:saturate(.65) brightness(.85)}
+#ford .isle-ring.pulled{transform:translateY(9px);filter:none}
+#ford .isle-ring.pulled i{background:#146b56;box-shadow:inset 0 4px #123d34,0 1px 0 2px #472b20}
+#ford .isle-ring.reply.mine i{box-shadow:0 0 0 4px #fffddf,0 0 19px 12px #ffba29}
+#game:not(.less-motion) .isle-ring.mine:not(.pulled) i{animation:ring-bob .84s ease-in-out infinite alternate}
+@keyframes ring-bob{to{transform:translateY(-5px)}}
+#ford .isle-ring.mine:active{transform:translateY(9px)}
+#game.less-motion #fcTicks .fc-juice i{transition:none}
+
+.siege-device canvas{width:88px;height:82px;flex-shrink:0}
+#ford .siege-device{gap:5px}
+#ford .siege-device span{line-height:1.17;font-size:21px;margin-right:6px}
+#ford .siege-task .fair-seal{width:66px;height:66px;color:#cf5227;transform:rotate(-13deg)}
+#ford .siege-task b{color:#12625a}
+#veil .fc-guide .fc-rule-list{gap:9px 16px}
+#veil .fc-guide .fc-rule-list section{padding:7px 12px}
+#veil .fc-guide .fc-rule-list p{margin-top:3px;line-height:1.28;font-size:22px}
+#veil .fc-guide .fc-rule-list b{font-size:27px}
+#veil .fc-guide .fc-rule-list img{width:76px;height:76px}
+#veil .fc-guide .panel-head{margin-bottom:11px}
+#veil .fc-guide .menu-foot{margin-top:9px}
+#veil .fair-seals .fair-award{gap:3px;font-size:21px;white-space:nowrap}
+#veil .fair-seals .fair-seal{width:36px;height:36px}
+#veil .fair-seals{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px}
+#veil .fair-scores>div{font-size:22px;gap:12px}
+#veil .siege-totals{font-size:22px;margin-top:8px;text-align:center;color:#784c2a}
+#veil .stamp-book .fair-award{font-size:23px;padding:2px}
+#veil .stamp-book .fair-award .fair-seal{width:42px;height:42px}
+#veil .stamp-book .fair-book{margin:10px 0}
+#veil .fair-scores>div{display:grid;grid-template-columns:60px 1.4fr repeat(4,1fr);justify-items:center;text-align:center;white-space:nowrap;padding:8px 14px;font-size:23px;gap:8px}
+#veil .fair-scores span b{display:block;font-size:24px}
+#veil .fair-scores span:nth-last-child(2){border-radius:14px;min-width:90px;background:#fff6c7a3}
+#ford .isle-ring.mine[style*="--pull"]{transform:translateY(var(--pull))}
+#ford .isle-ring.mine[style*="--pull"] i{animation:none}

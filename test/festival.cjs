@@ -168,7 +168,7 @@ test('snapshot validation rejects impossible lantern, courier and photo state',(
  const state=viewFrame(g),old=unpackFrame(state);assert.equal(old.spicy,true);assert.equal(old.units[0].runup,92);
  for(const edit of [s=>s.fair.pop(),s=>s.fair[1]=5,s=>s.fair[3]=4,s=>s.fair[4]=8,
   s=>s.fair[5]=3,s=>s.fair[7]=NaN,s=>s.fair[8]=1,s=>s.fair[9]=3,s=>s.units[0][18]=151,
-  s=>s.units[0][19]=-1,s=>s.units[0][20]=3,s=>s.players[0][0]=-1]){
+  s=>s.units[0][19]=-1,s=>s.units[0][22]=3,s=>s.players[0][0]=-1]){
    const copy=structuredClone(state);edit(copy);assert.throws(()=>unpackFrame(copy,old));
  }
 });

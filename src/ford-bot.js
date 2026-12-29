@@ -11,11 +11,12 @@ class FordPartner{
    const pressure=[0,1].map(l=>{
      const ward=g.towers[l+1],camp=g.towers[l+3],b=g.bonds[l];
      let danger=(l===who?28:0)+(!ward.hp?78:0)+(camp.hp?30:0);
+     if(allies.some(v=>v.ram&&v.lane===l&&!ramEscort(g,v)))danger+=330;
      if(this.call===l&&this.until>g.time)danger+=365;
      if(roll?.lane===l&&(!b.left||b.owner!==who))danger+=620;
      if(b.left>0&&b.owner!==who)danger+=115;
      for(const u of pigs)if(u.lane===l)danger+=(1.5-u.x/1350)*u.hp+u.king*800;
-     for(const u of allies)if(u.lane===l)danger-=u.hp*.63+(!u.post?45:3);
+     for(const u of allies)if(u.lane===l&&!u.ram)danger-=u.hp*.63+(!u.post?45:3);
      return danger;
    });
    const lane=+(pressure[1]>pressure[0]);
@@ -63,7 +64,50 @@ class FordPartner{
      if(!card.spell&&cx>FORD.edge&&cx<824)cx=cx<720?FORD.edge:824;
      if(score>best){best=score;order={op:'deploy',slot,k,x:cap(cx,166,1395),y:cap(cy,139,613)}}
    }
+   if(order&&FORD_CARDS[order.k].speed&&(this.islandOrder>g.time||x>583&&g.isle.side!==0&&
+       !allies.some(v=>v.path===2&&(v.owner===who||!g.isle.has))&&
+       !allies.some(v=>v.ram&&v.lane===lane&&!ramEscort(g,v))&&
+       (who===1||g.isle.side===2||g.isle.has===2))){
+     this.islandOrder=0;
+     order.x=ISLANDS[g.theme].x;order.y=PULL.y+(lane?33:-33);
+   }
    return order;
+ }
+ // Returns the same tap that a human would make, including aiming at the
+ // partner's last mark. It cannot fire through a sealed gate or pull twice.
+ tactic(g){
+   const who=this.seat,p=g.players[who],a=g.isle;
+   if(!g.combat)return null;
+   const pin=g.pin;
+   if(pin&&pin.owner!==who&&!pin.ack&&pin.left<4.76){
+     const t=siegeTarget(g,pin.k);
+     if(t&&[0,1].includes(t.lane))this.signal(t.lane,g);
+     if(pin.k===6)this.islandOrder=g.time+5;
+     return {op:'target',k:pin.k};
+   }
+   if(a.side===0&&!a.cool&&!(a.has&2)&&a.lead!==who){
+     if(a.lead>=0&&a.left<PULL.window-.82)return {op:'pull'};
+     if(a.lead<0&&g.time>=(this.nextPull||0)&&(who===0||g.time>5)){
+       this.nextPull=g.time+10;return {op:'pull'};
+     }
+   }
+   if(p.load||g.time<3.5)return null;
+   const cannon=t=>({op:'cannon',x:num(t.x),y:num(t.y)});
+   if(g.mark&&g.mark.owner!==who){
+     if(g.mark.left>SIEGE.reply-.93)return null;
+     if(!siegeAim(g,who,g.mark).error)return cannon(g.mark);
+   }
+   if(g.volley&&g.volley.left<SIEGE.charge-.7)return cannon(g.keep);
+   const enemy=g.units.filter(t=>t.owner===2&&t.hp&&t.x<575).sort((a,b)=>a.x-b.x)[0];
+   if(enemy&&(enemy.x<360||enemy.king))return cannon(enemy);
+   if(g.time<(who?6.6:4.2))return null;
+   if(pin&&pin.owner!==who&&[3,4,5].includes(pin.k)){
+     const t=siegeTarget(g,pin.k);if(t&&!siegeAim(g,who,t).error)return cannon(t);
+   }
+   const posts=g.towers.slice(3).filter(t=>t.hp);
+   const building=posts.sort((a,b)=>a.hp-b.hp)[0];
+   const target=building&&g.keep.hp>=600?building:g.keep;
+   return cannon(target);
  }
  lights(g){
    if(g.lights!==LANTERN.need||g.play!=='wave'||g.dragon)return;
@@ -84,6 +128,11 @@ class FordPartner{
  }
  step(g){
    this.lights(g);
+   this.check=(this.check||0)-STEP;
+   if(this.check<=0){
+     this.check=.35;
+     const tactic=this.tactic(g);if(tactic)g.act(this.seat,tactic);
+   }
    if(this.wait>0){this.wait-=STEP;return}
    const cmd=this.decide(g);
    if(!cmd){this.wait=.38;return}

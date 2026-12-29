@@ -1,7 +1,7 @@
 // Use the same authoritative snapshots for PeerJS, Android nearby, LAN
 // and practice. Only the host needs targeting decisions and action timers.
-const FORD_UNIT_FIELDS='id k owner lane x y max hp hit age march wind ice slow shield boost dir walk runup delivered'.split(' ');
-const FORD_STATS='look nectar played damage healed links ping lock emote asked'.split(' ');
+const FORD_UNIT_FIELDS='id k owner lane x y max hp hit age march wind ice slow shield boost dir walk runup delivered path ram'.split(' ');
+const FORD_STATS='look nectar played damage healed links ping lock emote asked load shots siege'.split(' ');
 function fordPlayerRow(p){
  const a=row(p,FORD_STATS);
  // A fraction still regenerating must never display as a playable point.
@@ -12,12 +12,18 @@ function fordFrame(g){
  return {ford:true,seed:g.seed,theme:g.theme,play:g.play,wave:g.wave,prep:compact(g.prep),time:compact(g.time),
    fair:[+g.spicy,g.lights,g.duets,g.stops,g.resolved,g.invite?.owner??-1,g.invite?.lane??-1,
      compact(g.invite?.left),g.dragon?.mask??0,compact(g.dragon?.age)],
+   pin:g.pin?[g.pin.k,g.pin.owner,+g.pin.ack,compact(g.pin.left)]:[],
+   siege:[g.keep.hp,compact(g.keep.hit),g.salvos,g.rams,g.interrupts,compact(g.frost)],
+   isle:row(g.isle,['side','meter','lead','left','cool','uses','active','has']),
+   volley:g.volley?row(g.volley,['x','y','left']):[],
+   mark:g.mark?row(g.mark,['x','y','owner','left']):[],
+   shells:g.shells.map(s=>[s.x,s.y,s.owner,compact(s.left),+s.pair,s.wall]),
    kills:g.kills,boss:g.boss,anger:g.anger,players:g.players.map(fordPlayerRow),
    towers:g.towers.map(t=>[t.hp,compact(t.hit)]),bonds:g.bonds.map(b=>row(b,['owner','left','rally'])),
    units:g.units.map(u=>[...row(u,FORD_UNIT_FIELDS),compact(u.marks[0]),compact(u.marks[1]),+!!u.mini])};
 }
 function fordUnpack(v,old){
- const invalid=()=>{throw Error('双桥合战数据异常')};
+ const invalid=()=>{throw Error('双桥攻城数据异常')};
  if(v.ford!==true||!countValue(v.seed)||v.seed>0xffffffff||!countValue(v.theme)||!FORD.themes[v.theme]||
     !['pick','ready','wave','loss','win'].includes(v.play)||!countValue(v.wave)||v.wave>FORD.waves||
     !countValue(v.boss)||!countValue(v.kills)||![0,1].includes(v.anger)||!frameValue(v.time)||v.time<0||
@@ -36,10 +42,31 @@ function fordUnpack(v,old){
  Object.assign(g,{spicy:!!spicy,lights,duets,stops,resolved,invite:owner===-1?null:{owner,lane,left},dragon:mask?{mask,age}:null});
  const prev=old?.ford&&old.seed===g.seed&&old.theme===g.theme?old:new FordBattle(g.seed,g.theme);
  g.schedule=prev.schedule;
+ if(!rowsOK([v.pin],1,v.pin?.length?4:0)||!rowsOK([v.siege],1,6)||!rowsOK([v.isle],1,8)||!rowsOK(v.shells,2,6)||
+    !rowsOK([v.volley],1,v.volley?.length?3:0)||!rowsOK([v.mark],1,v.mark?.length?4:0))invalid();
+ const [hp,hit,salvos,rams,interrupts,frost]=v.siege;
+ if(![hp,salvos,rams,interrupts].every(countValue)||hp>SIEGE.hp||hit<0||hit>.2||rams>2||frost<0||frost>5)invalid();
+ const [side,meter,lead,remain,cool,uses,active,has]=v.isle;
+ if(![-1,0,2].includes(side)||Math.abs(meter)>1||![-1,0,1].includes(lead)||
+    remain<0||remain>PULL.window||cool<0||cool>PULL.cool||!countValue(uses)||active<0||active>7||
+    ![0,1,2,3].includes(has)||(lead===-1?remain!==0:side!==0||cool>0))invalid();
+ g.isle={side,meter,lead,left:remain,cool,uses,active,has};
+ g.keep={...prev.keep,hp,hit};Object.assign(g,{salvos,rams,interrupts,frost});
+ const point=(a,max,i)=>a[0]>=15&&a[0]<=1425&&a[1]>=97&&a[1]<=620&&a[i]>=0&&a[i]<=max;
+ if(v.volley.length&&!point(v.volley,SIEGE.charge,2)||
+    v.mark.length&&(!point(v.mark,SIEGE.reply,3)||![0,1].includes(v.mark[2])))invalid();
+ g.volley=v.volley.length?fromRow(v.volley,['x','y','left']):null;
+ g.mark=v.mark.length?fromRow(v.mark,['x','y','owner','left']):null;
+ g.shells=v.shells.map(a=>{
+   const [x,y,owner,left,pair,wall]=a;
+   if(!point(a,SIEGE.flight,3)||![0,1].includes(owner)||![0,1].includes(pair)||![0,3,4,5].includes(wall))invalid();
+   return {x,y,owner,left,pair:!!pair,wall};
+ });
  g.players=v.players.map(a=>{
    const p=fromRow(a,FORD_STATS);p.deck=a.slice(-8);p.ready=!!a.at(-9);
    if(![0,1].includes(a.at(-9))||!validFordDeck(p.deck)||!Number.isInteger(p.look)||!HERO[p.look]||
-     p.nectar<0||p.nectar>10||p.lock<0||p.ping<0||p.emote<0||p.emote>2.4||p.asked<0||p.asked>1.1||![p.played,p.damage,p.healed,p.links].every(countValue))invalid();
+     p.nectar<0||p.nectar>10||p.lock<0||p.ping<0||p.emote<0||p.emote>2.4||p.asked<0||p.asked>1.1||p.load<0||p.load>SIEGE.load||p.siege>p.damage||
+     ![p.played,p.damage,p.healed,p.links,p.shots,p.siege].every(countValue))invalid();
    return p;
  });
  g.towers=v.towers.map(([hp,hit],i)=>{
@@ -50,6 +77,8 @@ function fordUnpack(v,old){
    if(![-1,0,1].includes(owner)||left<0||left>FORD.link||rally<0||rally>4.5)invalid();
    return {owner,left,rally};
  });
+ if(g.players[0].siege+g.players[1].siege!==SIEGE.hp-hp||
+    g.play==='win'&&(hp||!g.hp)||g.play==='loss'&&g.hp)invalid();
  const ids=new Set();
  g.units=v.units.map(a=>{
    const u=fromRow(a,FORD_UNIT_FIELDS);
@@ -57,20 +86,33 @@ function fordUnpack(v,old){
    if(![0,1,2].includes(u.owner)||!countValue(u.id)||ids.has(u.id)||!Number.isInteger(u.k)||!spec||spec.spell||
       ![0,1].includes(u.lane)||!countValue(u.hp)||u.hp>u.max||u.max<1||u.max>10000||
       !a.slice(-3,-1).every(x=>x>=0&&x<=2.6)||u.runup<0||u.runup>150||![0,1].includes(u.delivered)||
+      ![0,1,2,3].includes(u.path)||![0,1].includes(u.ram)||u.ram&&(pig||u.k!==16||u.path)||
       u.x<0||u.x>W||u.y<0||u.y>H||![-1,1].includes(u.dir)||![0,1].includes(a.at(-1))||
       ![0,1].includes(u.walk)||u.shield<0||u.shield>70)invalid();
    ids.add(u.id);u.marks=a.slice(-3,-1);u.king=pig&&u.k===8;u.post=!!spec.post;u.mini=!!a.at(-1);
    return u;
  });
+ g.pin=null;
+ if(v.pin.length){
+   const [k,caller,ack,duration]=v.pin;
+   if(!countValue(k)||!SIEGE_CALLS[k]||!siegeTarget(g,k)||![0,1].includes(caller)||
+      ![0,1].includes(ack)||duration<0||duration>5.5)invalid();
+   g.pin={k,owner:caller,ack:!!ack,left:duration};
+ }
  return g;
 }
 function validFordEvent(e){
- return countValue(e.k)&&e.k<=FORD_FX.rush&&e.x>=0&&e.x<=W&&e.y>=0&&e.y<=H&&
+ return countValue(e.k)&&e.k<=FORD_FX.call&&e.x>=0&&e.x<=W&&e.y>=0&&e.y<=H&&
    (e.owner==null||[-1,0,1,2].includes(e.owner))&&
    (![FORD_FX.shot,FORD_FX.arc].includes(e.k)||(frameValue(e.tx)&&frameValue(e.ty)&&Number.isInteger(e.kid)&&e.kid>=-1&&e.kid<Math.max(FORD_PIGS.length,FORD_CARDS.length)))&&
    (![FORD_FX.flag,FORD_FX.invite].includes(e.k)||[0,1].includes(e.lane)&&[0,1].includes(e.owner))&&
    (![FORD_FX.block,FORD_FX.crash].includes(e.k)||[0,1].includes(e.lane))&&
    (e.k!==FORD_FX.react||[0,1].includes(e.owner)&&Number.isInteger(e.style)&&!!LANTERN.calls[e.style])&&
    (![FORD_FX.gust,FORD_FX.photo,FORD_FX.gift,FORD_FX.rush].includes(e.k)||[0,1].includes(e.owner))&&
+   (![FORD_FX.blast,FORD_FX.launch].includes(e.k)||[0,1].includes(e.style)&&[0,1].includes(e.owner))&&
+   (![FORD_FX.ram,FORD_FX.blast].includes(e.k)||countValue(e.value))&&
+   (e.k!==FORD_FX.island||[0,2].includes(e.owner))&&(e.k!==FORD_FX.pull||[0,1].includes(e.owner))&&
+   (e.k!==FORD_FX.call||countValue(e.style)&&!!SIEGE_CALLS[e.style]&&[0,1].includes(e.owner)&&typeof e.ack==='boolean')&&
+   (e.k!==FORD_FX.device||countValue(e.style)&&!!ISLANDS[e.style])&&
    (e.k!==FORD_FX.dragon||[1,2,3].includes(e.style));
 }
